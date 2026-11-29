@@ -288,7 +288,7 @@ async function loadDashboard(user){
     Promise.resolve({data:null,error:null}),
     sb.from('investor_portfolio_summary').select('*').order('investor_alias'),
     sb.from('investor_management_stock_monitor').select('*').order('received_at',{ascending:false}).limit(1000),
-    sb.rpc('get_investor_management_sales_detail'),
+    isManagement ? sb.rpc('get_investor_management_sales_detail') : Promise.resolve({data:[],error:null}),
     sb.from('investor_monthly_report').select('*').order('month_start',{ascending:false}).limit(500),
     sb.from('investor_semester_report').select('*').order('fiscal_year',{ascending:false}).limit(200),
     sb.rpc('get_investor_month_to_date_allocation').then(r=>({...r,data:Array.isArray(r.data)?r.data[0]:r.data})),

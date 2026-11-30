@@ -2300,7 +2300,6 @@ async function hmOpenCentralStockFinancial(){
  }
  const failed=[ob,sd,tr].filter(x=>x?.error);
  if(failed.length){
- if(failed.length){
   const details=failed.map(x=>esc(x.error?.message||'Permintaan data gagal')).join('<br>');
   b.innerHTML='<div class="box"><b style="color:#b42318">Sebagian data laporan gagal dimuat</b><div class="small" style="margin-top:8px">'+details+'</div><button type="button" class="success" onclick="hmOpenCentralStockFinancial()" style="margin-top:12px">Coba Muat Ulang</button></div>';
   return;

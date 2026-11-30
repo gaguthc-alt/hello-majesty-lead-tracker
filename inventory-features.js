@@ -48,8 +48,8 @@
     if(r.error)throw r.error;
     const allLocations=[...new Set(['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store',...(r.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean)])];const locations=allLocations.filter(Boolean).sort((x,y)=>x.localeCompare(y,'id'));
     const options=locations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
-    const html='<div class="small" style="margin-bottom:10px">Pilih lokasi asal dan tujuan. Hanya unit READY yang dapat dipindahkan. Mutasi lokasi tidak mengubah pemilik atau sumber kepemilikan stok.</div>'+
-      '<div class="box"><label>Lokasi Asal</label><select id="hmMutasiFrom" onchange="hmReloadMutasi()"><option value="">— pilih lokasi asal —</option>'+options+'</select><label>Lokasi Tujuan</label><select id="hmMutasiDefault" onchange="hmReloadMutasi()"><option value="">— pilih lokasi tujuan —</option>'+options+'</select><div id="hmMutasiSourceHint" class="small" style="margin-top:7px"></div></div>'+
+    const html='<div class="small" style="margin-bottom:10px">Tentukan apakah stok hanya berpindah lokasi atau kepemilikannya juga dialihkan. Pengalihan kepemilikan akan membuat kewajiban settlement modal kepada pemilik sebelumnya setelah disetujui.</div>'+
+      '<div class="box"><label>Lokasi Asal</label><select id="hmMutasiFrom" onchange="hmReloadMutasi()"><option value="">— pilih lokasi asal —</option>'+options+'</select><label>Lokasi Tujuan</label><select id="hmMutasiDefault" onchange="hmReloadMutasi()"><option value="">— pilih lokasi tujuan —</option>'+options+'</select><label>Jenis Mutasi</label><select id="hmMutasiType"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select><div id="hmMutasiSourceHint" class="small" style="margin-top:7px"></div></div>'+
       '<div id="hmMutasiList"><div class="box">Pilih lokasi asal dan tujuan terlebih dahulu.</div></div>';
     panel('🔄 Mutasi Stok',html);
   }
@@ -76,12 +76,13 @@
     if(!from||!to||from===to)return;
     const btn=[...document.querySelectorAll('#hmMenuPanelBody button')].find(b=>String(b.getAttribute('onclick')||'').includes("hmDoMutasi('"+id+"'"));
     if(btn?.disabled)return;
-    const note=prompt('Catatan mutasi (opsional):')||null;
+    const transferType=document.getElementById('hmMutasiType')?.value||'LOCATION_ONLY';
+    if(transferType==='OWNERSHIP_TRANSFER'&&!confirm('Alihkan kepemilikan stok kepada '+to+'? Setelah disetujui, sistem akan membuat kewajiban settlement modal kepada pemilik sebelumnya.'))return;
     if(btn){btn.disabled=true;btn.textContent='⏳ Memproses mutasi...';}
     try{
-      const r=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:id,p_to_outlet:to.trim()});
+      const r=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:id,p_to_outlet:to.trim(),p_transfer_type:transferType});
       if(r.error)throw r.error;
-      alert('Permintaan mutasi terkirim dan menunggu persetujuan penerima / Management: '+(r.data?.transfer_no||'OK'));
+      alert((transferType==='OWNERSHIP_TRANSFER'?'Permintaan pengalihan kepemilikan':'Permintaan pindah lokasi')+' terkirim dan menunggu persetujuan penerima / Management: '+(r.data?.transfer_no||'OK'));
       await window.hmReloadMutasi();
     }catch(e){
       alert('Mutasi gagal: '+(e?.message||e));

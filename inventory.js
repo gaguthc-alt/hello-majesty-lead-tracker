@@ -2286,7 +2286,7 @@ async function hmOpenCentralStockFinancial(){
  b.innerHTML='<div class="box"><b>Memuat laporan Central Stock...</b><div class="small">Kewajiban, settlement, transaksi penjualan, dan riwayat perpindahan stok.</div></div>';
  $('modal').classList.remove('hidden');
  const money=v=>'Rp'+Number(v||0).toLocaleString('id-ID');
- let ob,sd,salesResult,tr;
+ let ob,sd,tr;
  try{
   [ob,sd,tr]=await Promise.all([
    sb.from('central_stock_obligation_summary').select('*').order('unit_name'),

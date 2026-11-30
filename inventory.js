@@ -2309,9 +2309,13 @@ async function hmOpenCentralStockFinancial(){
  if(transferItemsResult.error)throw transferItemsResult.error;
  const transferItems=transferItemsResult.data||[];
  const unitIds=[...new Set(transferItems.map(x=>x.stock_unit_id).filter(Boolean))];
- const unitsResult=unitIds.length?await sb.from('stock_units').select('id,product_id,color,condition,grade,imei_1,imei_2,ownership_entity').in('id',unitIds):{data:[],error:null};
+ const [unitsResult,centralUnitsResult]=await Promise.all([
+  unitIds.length?sb.from('stock_units').select('id,product_id,color,condition,grade,imei_1,imei_2,ownership_entity').in('id',unitIds):Promise.resolve({data:[],error:null}),
+  sb.from('stock_units').select('id,product_id,color,condition,grade,imei_1,imei_2,ownership_entity').eq('outlet','Central Stock')
+ ]);
  if(unitsResult.error)throw unitsResult.error;
- const units=unitsResult.data||[],productIds=[...new Set(units.map(x=>x.product_id).filter(Boolean))];
+ if(centralUnitsResult.error)throw centralUnitsResult.error;
+ const units=[...new Map([...(unitsResult.data||[]),...(centralUnitsResult.data||[])].map(x=>[x.id,x])).values()],productIds=[...new Set(units.map(x=>x.product_id).filter(Boolean))];
  const productsResult=productIds.length?await sb.from('product_master').select('id,product,variant,color').in('id',productIds):{data:[],error:null};
  if(productsResult.error)throw productsResult.error;
  const productsById=Object.fromEntries((productsResult.data||[]).map(x=>[x.id,x]));
@@ -2331,7 +2335,7 @@ async function hmOpenCentralStockFinancial(){
  const obligationHtml=obligations.length?obligations.map(x=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+esc(x.unit_name||'-')+'</b><b>'+money(x.outstanding_amount)+'</b></div><div class="small">Kewajiban '+money(x.total_obligation)+' • Dibayar '+money(x.paid_amount)+' • '+Number(x.settlement_count||0)+' settlement</div></div>').join(''):'<div class="small">Belum ada kewajiban Central Stock.</div>';
  const settlementHtml=settlements.length?settlements.map(x=>'<div class="lead"><b>'+esc(x.unit_name||'-')+' — '+money(x.obligation_amount)+'</b><div class="small">Status: '+esc(x.status||'-')+' • Dibayar '+money(x.paid_amount)+' • Sisa '+money(x.outstanding_amount)+'</div><div class="small">'+esc(x.note||'')+'</div>'+(Number(x.outstanding_amount)>0?'<button type="button" class="success" data-cs-pay="'+esc(x.settlement_id)+'" data-cs-balance="'+Number(x.outstanding_amount)+'" style="margin-top:8px">Catat Pembayaran</button>':'<span class="badge">LUNAS</span>')+'</div>').join(''):'<div class="small">Belum ada settlement.</div>';
  const salesHtml=sales.length?sales.map(x=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+new Date(x.transaction_at).toLocaleString('id-ID')+'</b><b style="color:'+(Number(x.gross_profit)>=0?'#15803d':'#b42318')+'">'+money(x.gross_profit)+'</b></div><div class="small">Outlet: '+esc(x.outlet||'-')+' • Pemilik stok: '+esc(x.stock_owner_outlet||'-')+'</div><div class="small">Penjualan bersih '+money(x.net_sales)+' • Modal '+money(x.cost)+' • Klasifikasi '+esc(x.stock_flow_classification||'-')+'</div></div>').join(''):(salesResult.error?'<div class="small" style="color:#b45309">Data penjualan belum dapat diakses: '+esc(salesResult.error.message||'izin akses belum tersedia')+'. Ringkasan kewajiban dan settlement tetap dimuat.</div>':'<div class="small">Belum ada transaksi penjualan yang terhubung ke Central Stock.</div>');
- const movementHistoryResult=unitIds.length?await sb.from('stock_movements').select('stock_unit_id,movement_type,created_at,note').in('stock_unit_id',unitIds).eq('movement_type','TRANSFER').order('created_at',{ascending:false}):{data:[],error:null};
+ const centralUnitIds=(centralUnitsResult.data||[]).map(x=>x.id);\n const movementHistoryResult=centralUnitIds.length?await sb.from('stock_movements').select('stock_unit_id,movement_type,created_at,note').in('stock_unit_id',centralUnitIds).eq('movement_type','TRANSFER').order('created_at',{ascending:false}):{data:[],error:null};
  if(movementHistoryResult.error)throw movementHistoryResult.error;
  const linkedUnitIds=new Set(transferItems.map(x=>x.stock_unit_id));
  const historicalMovementHtml=(movementHistoryResult.data||[]).filter(m=>!linkedUnitIds.has(m.stock_unit_id)).map(m=>{

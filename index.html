@@ -3477,6 +3477,7 @@ function hmRunMainMenuAction(action){
   case 'openFinanceSection("payable")': return (typeof window.openFinanceSection==='function' ? window.openFinanceSection('payable') : hmLoadModule('finance').then(()=>window.openFinanceSection('payable')));
   case 'openFinanceSection("payroll")': return (typeof window.openFinanceSection==='function' ? window.openFinanceSection('payroll') : hmLoadModule('finance').then(()=>window.openFinanceSection('payroll')));
   case 'openInventoryDashboard()': return window.openInventoryDashboard();
+  case 'hmOpenCentralStockFinancial()': return (typeof window.hmOpenCentralStockFinancial==='function' ? window.hmOpenCentralStockFinancial() : hmLoadModule('inventory').then(()=>{if(typeof window.hmOpenCentralStockFinancial!=='function')throw new Error('Modul Financial Control Central Stock belum siap.');return window.hmOpenCentralStockFinancial();}));
   case 'openHunterStock()': return window.openHunterStock();
   case 'hmOpenTargetOutlet()': return hmOpenTargetOutlet();
   case 'openTargetSettings()': return (typeof window.openTargetSettings==='function' ? window.openTargetSettings() : Promise.resolve().then(()=>{if(typeof window.openTargetSettings!=='function')throw new Error('Fungsi Pengaturan Target Outlet belum tersedia.');return window.openTargetSettings();}));
@@ -4995,7 +4996,8 @@ window.hmRunStockistJournalReclass = async function(){
      ['🔎','Audit Stok','Pemeriksaan stok fisik dan selisih stok',"hmOpenInventoryFeature('opname')"],
      ['🔄','Mutasi Stok','Perpindahan stok antar outlet',"hmOpenInventoryFeature('mutasi')"],
      ['⚠️','Penyesuaian Stok','Koreksi selisih stok dengan alasan',"hmOpenInventoryFeature('penyesuaian')"],
-     ['🕘','Riwayat Stok','Riwayat aktivitas barang masuk, keluar dan mutasi',"hmOpenInventoryFeature('riwayat')"]
+     ['🕘','Riwayat Stok','Riwayat aktivitas barang masuk, keluar dan mutasi',"hmOpenInventoryFeature('riwayat')"],
+     ['🏦','Financial Control Central Stock','Kewajiban, settlement, profit & loss, dan riwayat transaksi Central Stock','hmOpenCentralStockFinancial()']
    ]],
    ['📦','INVENTORY & STOCK',[
      ['📊','Dashboard Inventory','Ringkasan stok dan inventory seluruh outlet','openInventoryDashboard()'],
@@ -5526,7 +5528,7 @@ window.hmRunStockistJournalReclass = async function(){
      // Product & Stock / Laporan Penjualan / Komisi Tim memakai jalur inline
      // khusus agar tidak bergantung pada modal lama dan tidak tertutup oleh
      // hmCloseMainMenu()/sequence guard.
-     if(action==="openInventorySection('stock')" || action==="openInventorySection('products')" || action==="openInventorySection('sales')" || action==='openTeamCommission()' || action==='openMyClosings()'){
+     if(action==="openInventorySection('stock')" || action==="openInventorySection('products')" || action==="openInventorySection('sales')" || action==='hmOpenCentralStockFinancial()' || action==='openTeamCommission()' || action==='openMyClosings()'){
        if(hmActiveMainMenu===title){
          hmCloseMainMenu();
          return;

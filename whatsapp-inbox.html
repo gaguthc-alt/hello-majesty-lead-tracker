@@ -420,7 +420,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
-let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,canInboxCS=false,canInboxSales=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null;
+let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null;
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function displayPhone(value){
@@ -440,8 +440,8 @@ async function loadInboxProfile(){
   const role=[profile.role,profile.position,profile.access_role,profile.account_role,profile.user_role,profile.department].filter(Boolean).join(' ').trim().toUpperCase().replace(/_/g,' ');
   let canCS=role.includes('CS'),canSales=role.includes('SALES');
   try{
-    const {data:permission,error:permissionError}=await withInboxTimeout(sb.from('team_permissions').select('can_cs,can_sales').eq('name',profile.name||'').eq('outlet',profile.outlet||'').eq('active',true).limit(1).maybeSingle(),'Memuat izin akun',8000);
-    if(!permissionError&&permission){canCS=canCS||permission.can_cs===true;canSales=canSales||permission.can_sales===true;}
+    const {data:permission,error:permissionError}=await withInboxTimeout(sb.from('team_permissions').select('can_cs,can_sales,can_technician').eq('name',profile.name||'').eq('outlet',profile.outlet||'').eq('active',true).limit(1).maybeSingle(),'Memuat izin akun',8000);
+    if(!permissionError&&permission){canCS=canCS||permission.can_cs===true;canSales=canSales||permission.can_sales===true;canInboxTechnician=permission.can_technician===true;}
   }catch(_e){}
   const management=profile.is_management===true||role.includes('MANAGEMENT')||role==='DIVISI'||role.includes('DEVELOPER');
   isInboxManagement=management;
@@ -537,6 +537,15 @@ async function load(quiet=false,force=false){
     );
     if(error)throw error;
     rows=(data||[]);
+    if(canInboxTechnician&&profile?.name){
+      const {data:serviceLeads,error:serviceLeadError}=await withInboxTimeout(
+        sb.from('leads').select('id').eq('need_type','SERVICE').eq('service_pic',profile.name).limit(500),
+        'Memuat penugasan SERVICE',10000
+      );
+      if(serviceLeadError)throw serviceLeadError;
+      const assignedServiceLeadIds=new Set((serviceLeads||[]).map(x=>String(x.id)));
+      rows.forEach(c=>{c._isAssignedService=!!c.lead_id&&assignedServiceLeadIds.has(String(c.lead_id));});
+    }
     await hydrateLeadCustomerNames(rows);
     await loadLatestMessagePreviews();
     // Render chat milik PIC terlebih dahulu. Antrean chat tersedia tidak boleh
@@ -617,17 +626,18 @@ function renderList(){
   const salesName=c.sales_claimed_by?esc(c.sales_claimed_name||'Sales'):'Belum ada';
   const csTag=c.claimed_by?'CS PIC: '+csName:'';
   const salesTag=c.sales_claimed_by?'Sales PIC: '+salesName:'';
-  const ownerTag=c.sales_claimed_by===me.id?' · TANGGUNG JAWAB ANDA':c.claimed_by===me.id&&!c.sales_claimed_by?' · TANGGUNG JAWAB ANDA':'';
+  const ownerTag=c._isAssignedService?' · SERVICE PIC ANDA':c.sales_claimed_by===me.id?' · TANGGUNG JAWAB ANDA':c.claimed_by===me.id&&!c.sales_claimed_by?' · TANGGUNG JAWAB ANDA':'';
   const unread=Number(c.unread_count||0);
   const timestamp=inboxTime(c.last_message_at||c.updated_at||c.last_inbound_at||c.created_at);
   const previewText=c.last_message_preview||'Belum ada pesan';
-  const previewPrefix=['CS','SALES','MANAGEMENT'].includes(c.last_message_sender)?'Anda: ':'';
+  const previewPrefix=['CS','SALES','MANAGEMENT','TECHNICIAN'].includes(c.last_message_sender)?'Anda: ':'';
   const replyState=c.needs_reply?'<span class="tag needs-reply">Belum dibalas</span>':'';
   const sourceChip='<div class="item-source-row"><span class="tag source-tag">Sumber: '+esc(sourceLabel(c))+'</span>'+replyState+'</div>';
   const preview='<div class="item-preview"><span class="item-preview-text">'+esc(previewPrefix+previewText)+'</span></div>';
   const reminderButton=isInboxManagement?'<button type="button" class="btn hm-ask-pic" data-id="'+esc(c.id)+'">💬 TANYA PIC</button>':'';
   const managementSummary=isInboxManagement?'<div class="hm-pic-summary"><div class="hm-pic-cell"><b>CS</b><span>'+(c.claimed_by?csName:'Belum diklaim')+'</span></div><div class="hm-pic-cell"><b>SALES</b><span>'+(c.sales_claimed_by?salesName:'Belum di-claim')+'</span></div></div>':'';
-  const regularAssignment=(c._queue?'<span class="tag">CHAT TERSEDIA</span>':(csTag?'<span class="tag lock">'+csTag+'</span> ':'')+(salesTag?'<span class="tag">'+salesTag+'</span> ':'')+(!csTag&&!salesTag?'<span class="tag lock">BELUM ADA PIC</span>':''))+'<span class="muted">'+esc(c.status||'NEW')+esc(ownerTag)+'</span>';
+  const serviceTag=c._isAssignedService?'<span class="tag">SERVICE · TEKNISI ANDA</span> ':'';
+  const regularAssignment=serviceTag+(c._queue?'<span class="tag">CHAT TERSEDIA</span>':(csTag?'<span class="tag lock">'+csTag+'</span> ':'')+(salesTag?'<span class="tag">'+salesTag+'</span> ':'')+(!csTag&&!salesTag?'<span class="tag lock">BELUM ADA PIC</span>':''))+'<span class="muted">'+esc(c.status||'NEW')+esc(ownerTag)+'</span>';
   const titleRow='<div class="item-title-row"><strong>'+esc(inboxCustomerName(c))+'</strong><span class="item-title-meta">'+(timestamp?'<span class="item-time">'+esc(timestamp)+'</span>':'')+(unread&&!isInboxManagement?'<span class="unread-badge">'+(unread>99?'99+':unread)+'</span>':'')+'</span></div>';
   const managementContent=isInboxManagement?'<div class="management-row"><div class="management-main">'+titleRow+preview+sourceChip+managementSummary+'</div>'+reminderButton+'</div>':titleRow+preview+sourceChip+'<div style="margin-top:7px">'+regularAssignment+'</div>';
   return '<div class="item '+(isInboxManagement?'management-item ':'')+(active?.id===c.id?'sel ':'')+(unread?'has-unread':'')+'" data-id="'+esc(c.id)+'">'+managementContent+'</div>';
@@ -673,7 +683,8 @@ function renderHead(){
  const salesMine=active.sales_claimed_by===me.id;
  const free=!active.claimed_by&&!active.sales_claimed_by;
  const claimAllowed=active.cs_claim_enabled!==false;
- const ownershipIndicator=isInboxManagement?'':(free?(claimAllowed?(canInboxCS?'<button id="claim" class="btn" type="button">Claim Chat</button>':'<span class="tag lock">BELUM ADA PIC</span>'):'<span class="tag lock">CLAIM DITAHAN SEMENTARA</span>'):mine||salesMine?'<span class="tag">PIC ANDA</span>':'<span class="tag lock">Dipegang PIC lain</span>');
+ const mineTechnician=canInboxTechnician&&active._isAssignedService===true;
+ const ownershipIndicator=isInboxManagement?'':mineTechnician?'<span class="tag">SERVICE PIC ANDA</span>':(free?(claimAllowed?(canInboxCS?'<button id="claim" class="btn" type="button">Claim Chat</button>':'<span class="tag lock">BELUM ADA PIC</span>'):'<span class="tag lock">CLAIM DITAHAN SEMENTARA</span>'):mine||salesMine?'<span class="tag">PIC ANDA</span>':'<span class="tag lock">Dipegang PIC lain</span>');
  const leadButton=canInboxCS&&mine?(active.lead_id?'<span class="tag lead-created">✓ Lead sudah dibuat</span>':active.lead_decision==='NOT_LEAD'?'<span class="tag lock">BUKAN LEAD</span>':'<button id="openLeadForm" class="btn" type="button">＋ Buat Lead</button>'):'';
  $('head').innerHTML='<div class="chat-identity"><button type="button" class="chat-back" id="backToInboxList" aria-label="Kembali ke daftar chat">← Kembali</button><div class="chat-title"><b>'+esc(inboxCustomerName(active))+'</b><span class="tag">Sumber: '+esc(sourceLabel(active))+'</span></div></div><div class="chat-meta"><span>'+esc(active.status||'NEW')+'</span><span>CS: '+esc(active.claimed_by?(active.claimed_name||'CS'):'Belum ditetapkan')+'</span><span>Sales: '+esc(active.sales_claimed_by?(active.sales_claimed_name||'Sales'):'Belum di-claim')+'</span></div><div class="actions">'+(isInboxManagement?'<button id="askPicDetail" class="btn" type="button">💬 TANYA PIC</button>':'')+ownershipIndicator+leadButton+(isInboxManagement?'<button id="deleteConversation" class="danger" type="button">🗑 Hapus Percakapan</button>':'')+'</div>';
  if($('backToInboxList'))$('backToInboxList').onclick=returnToInboxList;
@@ -894,6 +905,7 @@ function chatSenderLabel(message){
  if(type==='CS')return 'Customer Service';
  if(type==='SALES')return 'Sales';
  if(type==='MANAGEMENT')return 'Management';
+ if(type==='TECHNICIAN')return 'Teknisi';
  if(type==='SYSTEM')return 'Sistem';
  return type||'Pesan';
 }
@@ -923,7 +935,7 @@ function renderChatMessages(data){
   }
   const canCorrect=String(m.direction||'').toUpperCase()==='OUTBOUND'&&['CS','SALES','MANAGEMENT'].includes(String(m.sender_type||'').toUpperCase())&&String(m.message_type||'text').toLowerCase()==='text'&&!!m.message;
   const correctionButton=canCorrect?'<button type="button" class="hm-correct-message" data-correction="'+esc(m.id)+'" style="margin-top:6px;border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:7px;padding:4px 8px;font-size:11px">Koreksi pesan</button>':'';
-  return '<div class="bubble '+(['CS','SALES','MANAGEMENT'].includes(m.sender_type)?'cs':'')+'">'+contextHtml+(m.message?'<div>'+esc(m.message)+'</div>':'')+(mediaUrl?'<a class="hm-message-media" href="'+esc(mediaUrl)+'" target="_blank" rel="noopener"><img src="'+esc(mediaUrl)+'" alt="" loading="lazy" style="display:block;max-width:min(260px,100%);max-height:320px;object-fit:contain;border-radius:10px;margin-top:6px" onerror="this.closest(\'.hm-message-media\').remove()"></a>':'')+'<div class="muted">'+esc(chatSenderLabel(m))+' · '+new Date(m.created_at).toLocaleString('id-ID')+(m.delivery_status?' · '+esc(m.delivery_status):'')+'</div>'+correctionButton+'</div>';
+  return '<div class="bubble '+(['CS','SALES','MANAGEMENT','TECHNICIAN'].includes(m.sender_type)?'cs':'')+'">'+contextHtml+(m.message?'<div>'+esc(m.message)+'</div>':'')+(mediaUrl?'<a class="hm-message-media" href="'+esc(mediaUrl)+'" target="_blank" rel="noopener"><img src="'+esc(mediaUrl)+'" alt="" loading="lazy" style="display:block;max-width:min(260px,100%);max-height:320px;object-fit:contain;border-radius:10px;margin-top:6px" onerror="this.closest(\'.hm-message-media\').remove()"></a>':'')+'<div class="muted">'+esc(chatSenderLabel(m))+' · '+new Date(m.created_at).toLocaleString('id-ID')+(m.delivery_status?' · '+esc(m.delivery_status):'')+'</div>'+correctionButton+'</div>';
  }).join('')||'<div class="empty">Belum ada pesan pada percakapan ini.</div>';
  $('msgs').querySelectorAll('[data-correction]').forEach(button=>button.addEventListener('click',()=>hmStartCorrection(button.dataset.correction)));
  if(atBottom)$('msgs').scrollTop=$('msgs').scrollHeight;
@@ -989,10 +1001,11 @@ function renderComposer(){
   }
   const mineCS=active.claimed_by===me.id;
   const mineSales=active.sales_claimed_by===me.id;
+  const mineTechnician=canInboxTechnician&&active._isAssignedService===true;
   const management=isInboxManagement===true;
   const csMonitoring=mineCS&&!!active.sales_claimed_by;
-  if(!management&&!mineCS&&!mineSales){el.innerHTML='';return;}
-  if(!management&&csMonitoring){el.innerHTML='';const note=$('footnote');if(note)note.textContent='Mode pantau · balasan dilanjutkan oleh Sales PIC.';return;}
+  if(!management&&!mineCS&&!mineSales&&!mineTechnician){el.innerHTML='';return;}
+  if(!management&&csMonitoring&&!mineTechnician){el.innerHTML='';const note=$('footnote');if(note)note.textContent='Mode pantau · balasan dilanjutkan oleh Sales PIC.';return;}
   // Status jendela WhatsApp tidak dihitung di aplikasi. Sambungan menjadi pemeriksa
   // final saat pengiriman dan akan menolak pesan bebas jika jendela telah berakhir.
   const previous=$('replyText');

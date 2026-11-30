@@ -2286,20 +2286,32 @@ async function hmOpenCentralStockFinancial(){
  b.innerHTML='<div class="box"><b>Memuat laporan Central Stock...</b><div class="small">Kewajiban, settlement, transaksi penjualan, dan riwayat perpindahan stok.</div></div>';
  $('modal').classList.remove('hidden');
  const money=v=>'Rp'+Number(v||0).toLocaleString('id-ID');
- const [ob,sd,sp,tr]=await Promise.all([
-  sb.from('central_stock_obligation_summary').select('*').order('unit_name'),
-  sb.from('central_stock_settlement_detail').select('*').order('created_at',{ascending:false}),
-  sb.from('central_stock_sales_performance').select('*').order('transaction_at',{ascending:false}).limit(100),
-  sb.from('stock_transfers').select('id,transfer_no,from_outlet,to_outlet,status,transfer_type,ownership_from,ownership_to,settlement_id,requested_at').or('from_outlet.eq.Central Stock,to_outlet.eq.Central Stock').order('requested_at',{ascending:false}).limit(100)
- ]);
- for(const x of [ob,sd,sp,tr])if(x.error)throw x.error;
+ let ob,sd,sp,tr;
+ try{
+  [ob,sd,sp,tr]=await Promise.all([
+   sb.from('central_stock_obligation_summary').select('*').order('unit_name'),
+   sb.from('central_stock_settlement_detail').select('*').order('created_at',{ascending:false}),
+   sb.from('central_stock_sales_performance').select('*').order('transaction_at',{ascending:false}).limit(100),
+   sb.from('stock_transfers').select('id,transfer_no,status,transfer_type,ownership_from,ownership_to,settlement_id,requested_at,notes').order('requested_at',{ascending:false}).limit(100)
+  ]);
+ }catch(err){
+  const message=String(err?.message||err||'Kesalahan jaringan tidak diketahui');
+  b.innerHTML='<div class="box"><b style="color:#b42318">Gagal memuat laporan Central Stock</b><div class="small" style="margin-top:8px">'+esc(message)+'</div><button type="button" class="success" onclick="hmOpenCentralStockFinancial()" style="margin-top:12px">Coba Muat Ulang</button></div>';
+  return;
+ }
+ const failed=[ob,sd,sp,tr].filter(x=>x?.error);
+ if(failed.length){
+  const details=failed.map(x=>esc(x.error?.message||'Permintaan data gagal')).join('<br>');
+  b.innerHTML='<div class="box"><b style="color:#b42318">Sebagian data laporan gagal dimuat</b><div class="small" style="margin-top:8px">'+details+'</div><button type="button" class="success" onclick="hmOpenCentralStockFinancial()" style="margin-top:12px">Coba Muat Ulang</button></div>';
+  return;
+ }
  const obligations=ob.data||[],settlements=sd.data||[],sales=sp.data||[],transfers=tr.data||[];
  const totalDue=obligations.reduce((n,x)=>n+Number(x.total_obligation||0),0),totalPaid=obligations.reduce((n,x)=>n+Number(x.paid_amount||0),0),totalBalance=obligations.reduce((n,x)=>n+Number(x.outstanding_amount||0),0),profit=sales.reduce((n,x)=>n+Number(x.gross_profit||0),0);
  const section=(title,content)=>'<div class="box"><h3 style="margin:0 0 10px">'+title+'</h3>'+content+'</div>';
  const obligationHtml=obligations.length?obligations.map(x=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+esc(x.unit_name||'-')+'</b><b>'+money(x.outstanding_amount)+'</b></div><div class="small">Kewajiban '+money(x.total_obligation)+' • Dibayar '+money(x.paid_amount)+' • '+Number(x.settlement_count||0)+' settlement</div></div>').join(''):'<div class="small">Belum ada kewajiban Central Stock.</div>';
  const settlementHtml=settlements.length?settlements.map(x=>'<div class="lead"><b>'+esc(x.unit_name||'-')+' — '+money(x.obligation_amount)+'</b><div class="small">Status: '+esc(x.status||'-')+' • Dibayar '+money(x.paid_amount)+' • Sisa '+money(x.outstanding_amount)+'</div><div class="small">'+esc(x.note||'')+'</div>'+(Number(x.outstanding_amount)>0?'<button type="button" class="success" data-cs-pay="'+esc(x.settlement_id)+'" data-cs-balance="'+Number(x.outstanding_amount)+'" style="margin-top:8px">Catat Pembayaran</button>':'<span class="badge">LUNAS</span>')+'</div>').join(''):'<div class="small">Belum ada settlement.</div>';
  const salesHtml=sales.length?sales.map(x=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+new Date(x.transaction_at).toLocaleString('id-ID')+'</b><b style="color:'+(Number(x.gross_profit)>=0?'#15803d':'#b42318')+'">'+money(x.gross_profit)+'</b></div><div class="small">Outlet: '+esc(x.outlet||'-')+' • Pemilik stok: '+esc(x.stock_owner_outlet||'-')+'</div><div class="small">Penjualan bersih '+money(x.net_sales)+' • Modal '+money(x.cost)+' • Klasifikasi '+esc(x.stock_flow_classification||'-')+'</div></div>').join(''):'<div class="small">Belum ada transaksi penjualan yang terhubung ke Central Stock.</div>';
- const transferHtml=transfers.length?transfers.map(x=>'<div class="lead"><b>'+esc(x.transfer_no||'-')+'</b><div class="small">'+esc(x.from_outlet||'-')+' → '+esc(x.to_outlet||'-')+' • '+esc(x.transfer_type||'-')+' • '+esc(x.status||'-')+'</div><div class="small">Pemilik: '+esc(x.ownership_from||'—')+' → '+esc(x.ownership_to||'—')+' • Settlement: '+(x.settlement_id?'terhubung':'tidak ada')+'</div></div>').join(''):'<div class="small">Belum ada transfer terkait Central Stock.</div>';
+ const transferHtml=transfers.length?transfers.map(x=>'<div class="lead"><b>'+esc(x.transfer_no||'-')+'</b><div class="small">'+esc(x.transfer_type||'-')+' • '+esc(x.status||'-')+' • '+new Date(x.requested_at).toLocaleString('id-ID')+'</div><div class="small">Pemilik: '+esc(x.ownership_from||'—')+' → '+esc(x.ownership_to||'—')+' • Settlement: '+(x.settlement_id?'terhubung':'tidak ada')+'</div>'+(x.notes?'<div class="small">'+esc(x.notes)+'</div>':'')+'</div>').join(''):'<div class="small">Belum ada transfer terkait Central Stock.</div>';
  b.innerHTML='<div class="box"><div class="small">RINGKASAN KEUANGAN CENTRAL STOCK</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px"><div class="stat"><div class="small">Total kewajiban</div><div class="num">'+money(totalDue)+'</div></div><div class="stat"><div class="small">Sudah dibayar</div><div class="num">'+money(totalPaid)+'</div></div><div class="stat"><div class="small">Sisa kewajiban</div><div class="num" style="color:#b42318">'+money(totalBalance)+'</div></div><div class="stat"><div class="small">Laba kotor penjualan terhubung</div><div class="num" style="color:'+(profit>=0?'#15803d':'#b42318')+'">'+money(profit)+'</div></div></div><div class="small" style="margin-top:8px">Laba penjualan belum dikurangi biaya operasional. Perpindahan kepemilikan yang belum memiliki nilai transaksi tidak dihitung sebagai laba/rugi.</div></div>'+
  section('🤝 Kewajiban per Unit',obligationHtml)+section('💸 Settlement & Pembayaran',settlementHtml)+section('📈 Profit & Loss Penjualan',salesHtml)+section('🔄 Riwayat Transfer Central Stock',transferHtml)+
  '<div class="small" style="padding:8px">Catatan: penjualan yang belum terklasifikasi internal/eksternal dan transfer kepemilikan tanpa nilai transaksi harus dilengkapi sebelum laporan laba/rugi final dapat dianggap lengkap.</div>';

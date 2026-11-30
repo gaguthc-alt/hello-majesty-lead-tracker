@@ -968,19 +968,21 @@ async function hmRequestStockTransfer(stockId){
   '<div style="font-size:13px;color:#64748b;margin-bottom:14px">Lokasi asal: <b>'+esc(String(s.outlet||'-'))+'</b></div>'+
   '<label for="hmTransferDestination" style="display:block;font-weight:600;margin-bottom:6px">Pindahkan stok ke</label>'+
   '<select id="hmTransferDestination" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:15px"><option value="">-- Pilih lokasi tujuan --</option>'+targets.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'</select>'+
+  '<label style="display:block;font-weight:600;margin:12px 0 6px">Jenis Mutasi</label><select id="hmTransferType" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:15px"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select>'+
   '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button type="button" id="hmTransferCancel" class="secondary">Batal</button><button type="button" id="hmTransferContinue" class="primary">Lanjutkan</button></div></div>';
  document.body.appendChild(overlay);
- const target=await new Promise(resolve=>{
-  const select=overlay.querySelector('#hmTransferDestination');
+ const selection=await new Promise(resolve=>{
+  const select=overlay.querySelector('#hmTransferDestination'),type=overlay.querySelector('#hmTransferType');
   overlay.querySelector('#hmTransferCancel').onclick=()=>{overlay.remove();resolve(null);};
-  overlay.querySelector('#hmTransferContinue').onclick=()=>{const value=select.value;overlay.remove();resolve(value||null);};
+  overlay.querySelector('#hmTransferContinue').onclick=()=>{const value=select.value;const transferType=type.value;overlay.remove();resolve(value?{target:value,transferType}:null);};
   overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();resolve(null);}});
   select.focus();
  });
- if(!target)return alert('Lokasi tujuan belum dipilih. Pengajuan mutasi dibatalkan.');
- const result=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:stockId,p_to_outlet:target});
+ if(!selection)return alert('Lokasi tujuan belum dipilih. Pengajuan mutasi dibatalkan.');
+ if(selection.transferType==='OWNERSHIP_TRANSFER'&&!confirm('Alihkan kepemilikan kepada '+selection.target+'? Setelah disetujui, sistem akan membuat kewajiban settlement modal kepada pemilik sebelumnya.'))return;
+ const result=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:stockId,p_to_outlet:selection.target,p_transfer_type:selection.transferType});
  if(result.error)return alert('Pengajuan mutasi gagal: '+result.error.message);
- alert('Pengajuan mutasi berhasil. Stok dikunci sampai unit penerima menyetujui.');
+ alert('Pengajuan '+(selection.transferType==='OWNERSHIP_TRANSFER'?'pengalihan kepemilikan':'pindah lokasi')+' berhasil. Stok dikunci sampai pihak berwenang menyetujui.');
  await loadInventoryData();renderInventoryBody();
 }
 async function hmLoadTransferInbox(){

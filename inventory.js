@@ -973,6 +973,14 @@ async function hmRequestStockTransfer(stockId){
  document.body.appendChild(overlay);
  const selection=await new Promise(resolve=>{
   const select=overlay.querySelector('#hmTransferDestination'),type=overlay.querySelector('#hmTransferType');
+  const syncCentralStockRule=()=>{
+   const central=String(s.outlet||'').trim().toLowerCase()==='central stock'||String(select.value||'').trim().toLowerCase()==='central stock';
+   const locationOption=type.querySelector('option[value="LOCATION_ONLY"]');
+   if(locationOption)locationOption.disabled=central;
+   if(central)type.value='OWNERSHIP_TRANSFER';
+  };
+  select.addEventListener('change',syncCentralStockRule);
+  syncCentralStockRule();
   overlay.querySelector('#hmTransferCancel').onclick=()=>{overlay.remove();resolve(null);};
   overlay.querySelector('#hmTransferContinue').onclick=()=>{const value=select.value;const transferType=type.value;overlay.remove();resolve(value?{target:value,transferType}:null);};
   overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();resolve(null);}});

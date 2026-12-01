@@ -172,7 +172,7 @@
     const outletForLead=l=>String(l.outlet||'').trim().toLowerCase()==='majesty refill phone'&&new Date(start)>=new Date('2026-12-01T00:00:00+08:00')?'Hello Majesty':(l.outlet||'-');
     const waSeen=new Set();
     (conversationRows.data||[]).forEach(c=>{
-      const phone=String(c.whatsapp_business_phone||'').replace(/\\D/g,'');
+      const phone=String(c.whatsapp_business_phone||'').replace(/\D/g,'');
       let outlet='';
       const mergedFromDec=new Date(start)>=new Date('2026-12-01T00:00:00+08:00');
       if(phone==='628133183161')outlet=mergedFromDec?'Hello Majesty':'Majesty Refill Phone';
@@ -180,7 +180,7 @@
       else if(phone==='6281330002646')outlet='Majesty Plaza iPhone';
       else return;
       const owner=String(c.whatsapp_account_owner||'').trim()||'-';
-      const customer=String(c.customer_phone||'').replace(/\\D/g,'');
+      const customer=String(c.customer_phone||'').replace(/\D/g,'');
       if(!customer)return;
       const key=outlet.toLowerCase()+'|'+customer;
       if(waSeen.has(key))return;

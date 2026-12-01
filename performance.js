@@ -174,7 +174,9 @@
     (conversationRows.data||[]).forEach(c=>{
       const phone=String(c.whatsapp_business_phone||'').replace(/\\D/g,'');
       let outlet='';
-      if(phone==='628133183161'||phone==='6285177624664')outlet='Hello Majesty';
+      const mergedFromDec=new Date(start)>=new Date('2026-12-01T00:00:00+08:00');
+      if(phone==='628133183161')outlet=mergedFromDec?'Hello Majesty':'Majesty Refill Phone';
+      else if(phone==='6285177624664')outlet='Hello Majesty';
       else if(phone==='6281330002646')outlet='Majesty Plaza iPhone';
       else return;
       const owner=String(c.whatsapp_account_owner||'').trim()||'-';

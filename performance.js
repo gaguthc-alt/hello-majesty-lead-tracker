@@ -155,7 +155,28 @@
         ['claim_cs','handover','claim_sales','cs_closing','sales_closing','hunter_closing'].forEach(k=>x[k]=Number(x[k]||0)+Number(r[k]||0));
       }
     });
-    const result=[...byPerson.values()];
+    let result=[...byPerson.values()];
+    // WA Masuk dihitung dari lead unik yang menerima pesan inbound pada periode laporan.
+    // Leads dihitung dari lead unik yang dibuat pada periode tersebut, berdasarkan CS penanggung jawab.
+    const [leadRows,msgRows,closingResult]=await Promise.all([
+      sb.from('leads').select('lead_id,cs,outlet,created_at').not('lead_id','is',null),
+      sb.from('whatsapp_messages').select('lead_id,created_at').eq('direction','INBOUND').gte('created_at',start).lt('created_at',end).not('lead_id','is',null),
+      sb.rpc('team_closing_breakdown_by_outlet_scoped',{p_start:start,p_end:end})
+    ]);
+    if(leadRows.error)throw leadRows.error;
+    if(msgRows.error)throw msgRows.error;
+    if(closingResult.error)throw closingResult.error;
+    const leadMap=new Map((leadRows.data||[]).map(l=>[String(l.lead_id),l]));
+    const extra=new Map();
+    const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{wa_masuk:0,leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
+    const outletFor=l=>String(l.outlet||'').trim().toLowerCase()==='majesty refill phone'&&new Date(start)>=new Date('2026-12-01T00:00:00+08:00')?'Hello Majesty':(l.outlet||'-');
+    const inboundIds=new Set((msgRows.data||[]).map(m=>String(m.lead_id)));
+    inboundIds.forEach(id=>{const l=leadMap.get(id);if(l)getExtra(l.cs,outletFor(l)).wa_masuk++;});
+    (leadRows.data||[]).filter(l=>new Date(l.created_at)>=new Date(start)&&new Date(l.created_at)<new Date(end)).forEach(l=>getExtra(l.cs,outletFor(l)).leads++);
+    (closingResult.data||[]).forEach(r=>{const x=getExtra(r.employee_name,r.outlet);x.lead_closing=Number(r.lead_closing||0);x.walkin_closing=Number(r.walkin_closing||0);x.unlinked_closing=Number(r.unlinked_closing||0);x.total_closing=Number(r.total_closing||0);});
+    const byKey=new Map(result.map(r=>[String(r.employee_name||'-').trim().toLowerCase()+'|'+String(r.outlet||'-').trim().toLowerCase(),r]));
+    extra.forEach((v,k)=>{const r=byKey.get(k);if(r)Object.assign(r,v);else{const [employee_name,outlet]=k.split('|');const row={employee_name,outlet,claim_cs:0,handover:0,claim_sales:0,cs_closing:0,sales_closing:0,hunter_closing:0,...v};result.push(row);}});
+    result=result.filter(r=>!isStockistOutlet(r.outlet));
     window.__hmTeamPerformanceCache={key:cacheKey,expiresAt:Date.now()+30000,rows:result};
     return result;
   }
@@ -201,13 +222,15 @@
       const rows=await getFunnel(mode);
       lastPerformanceRows=rows;
       let html='<style>.perf-list{display:block}.perf-person-card{border:1px solid #e5e7eb;background:#fff}.perf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.perf-grid>div{background:#f8fafc;border-radius:10px;padding:10px;text-align:center}.perf-grid span{display:block;font-size:11px;color:#64748b}.perf-grid b{display:block;font-size:19px;margin-top:3px}@media(max-width:900px){.perf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';
-      html+='<div class="box"><div class="row" style="justify-content:space-between"><b>📊 PERFORMA LEAD MASING-MASING ORANG</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Handover dihitung dari CS yang menyerahkan lead ke Sales. Sales Closing = HP keluar. Hunter Closing = customer jual HP ke Majesty; komisinya terpisah dari Sales Closing.</div></div>';
+      html+='<div class="box"><div class="row" style="justify-content:space-between"><b>📊 PERFORMA LEAD MASING-MASING ORANG</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Alur: WA Masuk → Claim CS → Leads → Handover → Claim Sales → Closing Lead / Walk-in. CS Closing tetap dihitung untuk komisi, tetapi tidak ditampilkan sebagai KPI performa.</div></div>';
       html+='<div class="perf-list">';
       rows.forEach(r=>{
         html+='<div class="lead perf-person-card" style="margin-top:10px">'+
           '<div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">'+escP(r.employee_name)+'</b></div>'+
           '<div class="perf-grid" style="margin-top:10px">'+
-          '<div><span>👥 Leads</span><b>'+fmt(Number(r.claim_cs||0))+'</b></div>'+
+          '<div><span>📲 WA Masuk</span><b>'+fmt(Number(r.wa_masuk||0))+'</b></div>
+          <div><span>👥 Claim CS</span><b>'+fmt(Number(r.claim_cs||0))+'</b></div>
+          <div><span>🗂️ Leads</span><b>'+fmt(Number(r.leads||0))+'</b></div>'+
           '<div><span>🤝 Handover</span><b>'+fmt(Number(r.handover||0))+'</b></div>'+
           '<div><span>📥 Claim Sales</span><b>'+fmt(Number(r.claim_sales||0))+'</b></div>'+
           '<div><span>🎯 CS Closing</span><b>'+fmt(Number(r.cs_closing||0))+'</b></div>'+

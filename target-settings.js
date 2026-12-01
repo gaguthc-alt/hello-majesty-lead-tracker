@@ -39,8 +39,8 @@
     if(r.error){list.innerHTML='<div style="padding:14px;background:#fff1f0;color:#b42318;border-radius:10px">Gagal memuat target: '+esc(r.error.message)+'</div>';return;}
     const rows=(r.data||[]).filter(x=>x.active===true);
     // Majesty Space adalah lokasi persediaan, bukan outlet operasional bertarget.
-    const known=['Majesty Plaza iPhone','Majesty Refill Phone','Hello Majesty'];
-    const names=[...new Set([...known,...rows.map(x=>x.outlet).filter(x=>!/^Majesty Space$/i.test(String(x||'').trim()))])];
+    const known=['Majesty Plaza iPhone','Hello Majesty'];
+    const names=[...new Set([...known,...rows.map(x=>x.outlet).filter(x=>!/^Majesty Space$/i.test(String(x||'').trim())&&!/^Majesty Refill Phone$/i.test(String(x||'').trim()))])];
     list.innerHTML=names.map((name,i)=>{
       const x=rows.find(a=>a.outlet===name)||{outlet:name,wa_target:0,qualified_target:0,closing_target:0,nominal_target:0,bonus_label:'Liburan',bonus_amount:0,active:true};
       return '<div class="lead" style="margin-top:10px"><b>🏪 '+esc(name)+'</b><div class="small">Target bulanan • '+esc(m)+'</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">'+

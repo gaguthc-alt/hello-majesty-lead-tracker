@@ -302,7 +302,7 @@
       return (lines.length?lines.join(NL):'Belum ada aktivitas')+NL;
     };
     const personLines=rs=>{
-      const activeRows=rs.filter(active).sort((a,b)=>(b.claim+b.handover+b.claimSales+b.cs+b.sales+b.hunter)-(a.claim+a.handover+a.claimSales+a.cs+a.sales+a.hunter));
+      const activeRows=rs.filter(active).sort((a,b)=>(b.wa+b.claim+b.leads+b.handover+b.claimSales+b.leadClosing+b.walkin+b.sales+b.hunter)-(a.wa+a.claim+a.leads+a.handover+a.claimSales+a.leadClosing+a.walkin+a.sales+a.hunter));
       if(!activeRows.length)return 'Belum ada aktivitas'+NL;
       return activeRows.map(r=>{
         const lines=['👤 *'+r.name+'*'];

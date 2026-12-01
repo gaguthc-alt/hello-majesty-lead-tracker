@@ -2041,7 +2041,23 @@ async function openTeamCommission(selectedMonthStart){
  ]);
  if(r.error)throw new Error('Komisi Tim: '+r.error.message);
  if(profitRes.error)throw new Error('Laba Komisi Tim: '+profitRes.error.message);
- const rows=r.data||[];
+ const rawRows=r.data||[];
+ const commissionMergeActive=monthStart>='2026-12-01';
+ // Mulai Desember 2026, Majesty Refill Phone menjadi bagian laporan Hello Majesty.
+ // November dan periode sebelumnya tetap menggunakan outlet serta histori aslinya.
+ let rows=rawRows;
+ if(commissionMergeActive){
+   const merged=new Map();
+   rawRows.filter(x=>['Hello Majesty','Majesty Refill Phone'].includes(String(x.outlet||'').trim())).forEach(x=>{
+     const key=String(x.name||'')+'|Hello Majesty';
+     const current=merged.get(key)||{...x,outlet:'Hello Majesty'};
+     ['cs_commission','cs_closing_commission','sales_commission','freelance_internal_commission','freelance_commission','hunter_commission','checker_commission','content_creator_commission','facilitator_commission','total_commission'].forEach(k=>{
+       current[k]=Number(current[k]||0)+(merged.has(key)?Number(x[k]||0):0);
+     });
+     merged.set(key,current);
+   });
+   rows=[...rawRows.filter(x=>!['Hello Majesty','Majesty Refill Phone'].includes(String(x.outlet||'').trim())),...merged.values()];
+ }
  const rowTotal=x=>Math.round(Number(x.total_commission||0));
  const total=()=>rows.reduce((s,x)=>s+rowTotal(x),0);
  const totalProfit=(profitRes.data||[]).reduce((s,x)=>s+Number(x.gross_profit||0),0);

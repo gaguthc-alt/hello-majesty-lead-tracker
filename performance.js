@@ -293,11 +293,14 @@
     const outletNames=[...new Set([...today,...month].map(r=>r.outlet).filter(x=>x&&x!=='-'))];
     const metrics=t=>{
       const lines=[];
-      if(t.claim)lines.push('👥 Leads: '+fmt(t.claim));
+      if(t.wa)lines.push('📲 WA Masuk: '+fmt(t.wa));
+      if(t.claim)lines.push('👥 Claim CS: '+fmt(t.claim));
+      if(t.leads)lines.push('🗂️ Leads: '+fmt(t.leads));
       if(t.handover)lines.push('🤝 Handover: '+fmt(t.handover));
       if(t.claimSales)lines.push('📥 Claim Sales: '+fmt(t.claimSales));
-      if(t.cs)lines.push('🎯 CS Closing: '+fmt(t.cs));
-      if(t.sales)lines.push('🏆 Closing: '+fmt(t.sales));
+      if(t.leadClosing)lines.push('🏆 Lead Closing: '+fmt(t.leadClosing));
+      if(t.walkin)lines.push('🚶 Walk-in Closing: '+fmt(t.walkin));
+      if(t.sales)lines.push('✅ Total Closing: '+fmt(t.sales));
       if(t.hunter)lines.push('🏹 Hunter: '+fmt(t.hunter));
       return (lines.length?lines.join(NL):'Belum ada aktivitas')+NL;
     };
@@ -306,11 +309,14 @@
       if(!activeRows.length)return 'Belum ada aktivitas'+NL;
       return activeRows.map(r=>{
         const lines=['👤 *'+r.name+'*'];
-        if(r.claim)lines.push('👥 Leads: '+fmt(r.claim));
+        if(r.wa)lines.push('📲 WA Masuk: '+fmt(r.wa));
+        if(r.claim)lines.push('👥 Claim CS: '+fmt(r.claim));
+        if(r.leads)lines.push('🗂️ Leads: '+fmt(r.leads));
         if(r.handover)lines.push('🤝 Handover: '+fmt(r.handover));
         if(r.claimSales)lines.push('📥 Claim Sales: '+fmt(r.claimSales));
-        if(r.cs)lines.push('🎯 CS Closing: '+fmt(r.cs));
-        if(r.sales)lines.push('🏆 Closing: '+fmt(r.sales));
+        if(r.leadClosing)lines.push('🏆 Lead Closing: '+fmt(r.leadClosing));
+        if(r.walkin)lines.push('🚶 Walk-in Closing: '+fmt(r.walkin));
+        if(r.sales)lines.push('✅ Total Closing: '+fmt(r.sales));
         if(r.hunter)lines.push('🏹 Hunter: '+fmt(r.hunter));
         return lines.join(NL);
       }).join(NL+NL)+NL;

@@ -156,23 +156,36 @@
       }
     });
     let result=[...byPerson.values()];
-    // WA Masuk dihitung dari lead unik yang menerima pesan inbound pada periode laporan.
-    // Leads dihitung dari lead unik yang dibuat pada periode tersebut, berdasarkan CS penanggung jawab.
-    const [leadRows,msgRows,closingResult]=await Promise.all([
+    // WA Masuk dihitung dari percakapan baru berdasarkan nomor bisnis penerima,
+    // terpisah dari Lead yang disimpan CS. Rizky + Aca -> Hello Majesty; Tyo -> Plaza.
+    // Periode menggunakan first_inbound_at agar pesan berulang tidak dihitung sebagai pelanggan baru.
+    const [leadRows,conversationRows,closingResult]=await Promise.all([
       sb.from('leads').select('lead_id,cs,outlet,created_at').not('lead_id','is',null),
-      sb.from('whatsapp_messages').select('lead_id,created_at').eq('direction','INBOUND').gte('created_at',start).lt('created_at',end).not('lead_id','is',null),
+      sb.from('chat_conversations').select('customer_phone,whatsapp_account_owner,whatsapp_business_phone,first_inbound_at').gte('first_inbound_at',start).lt('first_inbound_at',end),
       sb.rpc('team_closing_breakdown_by_outlet_scoped',{p_start:start,p_end:end})
     ]);
     if(leadRows.error)throw leadRows.error;
-    if(msgRows.error)throw msgRows.error;
+    if(conversationRows.error)throw conversationRows.error;
     if(closingResult.error)throw closingResult.error;
-    const leadMap=new Map((leadRows.data||[]).map(l=>[String(l.lead_id),l]));
     const extra=new Map();
     const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{wa_masuk:0,leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
-    const outletFor=l=>String(l.outlet||'').trim().toLowerCase()==='majesty refill phone'&&new Date(start)>=new Date('2026-12-01T00:00:00+08:00')?'Hello Majesty':(l.outlet||'-');
-    const inboundIds=new Set((msgRows.data||[]).map(m=>String(m.lead_id)));
-    inboundIds.forEach(id=>{const l=leadMap.get(id);if(l)getExtra(l.cs,outletFor(l)).wa_masuk++;});
-    (leadRows.data||[]).filter(l=>new Date(l.created_at)>=new Date(start)&&new Date(l.created_at)<new Date(end)).forEach(l=>getExtra(l.cs,outletFor(l)).leads++);
+    const outletForLead=l=>String(l.outlet||'').trim().toLowerCase()==='majesty refill phone'&&new Date(start)>=new Date('2026-12-01T00:00:00+08:00')?'Hello Majesty':(l.outlet||'-');
+    const waSeen=new Set();
+    (conversationRows.data||[]).forEach(c=>{
+      const phone=String(c.whatsapp_business_phone||'').replace(/\\D/g,'');
+      let outlet='';
+      if(phone==='628133183161'||phone==='6285177624664')outlet='Hello Majesty';
+      else if(phone==='6281330002646')outlet='Majesty Plaza iPhone';
+      else return;
+      const owner=String(c.whatsapp_account_owner||'').trim()||'-';
+      const customer=String(c.customer_phone||'').replace(/\\D/g,'');
+      if(!customer)return;
+      const key=outlet.toLowerCase()+'|'+customer;
+      if(waSeen.has(key))return;
+      waSeen.add(key);
+      getExtra(owner,outlet).wa_masuk++;
+    });
+    (leadRows.data||[]).filter(l=>new Date(l.created_at)>=new Date(start)&&new Date(l.created_at)<new Date(end)).forEach(l=>getExtra(l.cs,outletForLead(l)).leads++);
     (closingResult.data||[]).forEach(r=>{const x=getExtra(r.employee_name,r.outlet);x.lead_closing=Number(r.lead_closing||0);x.walkin_closing=Number(r.walkin_closing||0);x.unlinked_closing=Number(r.unlinked_closing||0);x.total_closing=Number(r.total_closing||0);});
     const byKey=new Map(result.map(r=>[String(r.employee_name||'-').trim().toLowerCase()+'|'+String(r.outlet||'-').trim().toLowerCase(),r]));
     extra.forEach((v,k)=>{const r=byKey.get(k);if(r)Object.assign(r,v);else{const [employee_name,outlet]=k.split('|');const row={employee_name,outlet,claim_cs:0,handover:0,claim_sales:0,cs_closing:0,sales_closing:0,hunter_closing:0,...v};result.push(row);}});
@@ -283,13 +296,13 @@
     const todayRows=await getFunnel('today');
     const normalize=source=>source.map(r=>({
       name:String(r.employee_name||'-'),outlet:String(r.outlet||r.outlet_name||'-'),
-      claim:Number(r.claim_cs||0),handover:Number(r.handover||0),claimSales:Number(r.claim_sales||0),
-      cs:Number(r.cs_closing||0),sales:Number(r.sales_closing||0),hunter:Number(r.hunter_closing||0)
+      wa:Number(r.wa_masuk||0),leads:Number(r.leads||0),leadClosing:Number(r.lead_closing||0),walkin:Number(r.walkin_closing||0),claim:Number(r.claim_cs||0),handover:Number(r.handover||0),claimSales:Number(r.claim_sales||0),
+      cs:Number(r.cs_closing||0),sales:Number(r.total_closing||r.sales_closing||0),hunter:Number(r.hunter_closing||0)
     }));
     const month=normalize(monthRows),today=normalize(todayRows),NL=String.fromCharCode(10);
-    const blank=()=>({claim:0,handover:0,claimSales:0,cs:0,sales:0,hunter:0});
-    const sum=rs=>rs.reduce((a,r)=>{a.claim+=r.claim;a.handover+=r.handover;a.claimSales+=r.claimSales;a.cs+=r.cs;a.sales+=r.sales;a.hunter+=r.hunter;return a;},blank());
-    const active=r=>r.claim||r.handover||r.claimSales||r.cs||r.sales||r.hunter;
+    const blank=()=>({wa:0,leads:0,leadClosing:0,walkin:0,claim:0,handover:0,claimSales:0,cs:0,sales:0,hunter:0});
+    const sum=rs=>rs.reduce((a,r)=>{['wa','leads','leadClosing','walkin','claim','handover','claimSales','cs','sales','hunter'].forEach(k=>a[k]+=Number(r[k]||0));return a;},blank());
+    const active=r=>r.wa||r.leads||r.claim||r.handover||r.claimSales||r.cs||r.sales||r.hunter;
     const outletNames=[...new Set([...today,...month].map(r=>r.outlet).filter(x=>x&&x!=='-'))];
     const metrics=t=>{
       const lines=[];

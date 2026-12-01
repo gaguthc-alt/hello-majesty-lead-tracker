@@ -228,13 +228,14 @@
         html+='<div class="lead perf-person-card" style="margin-top:10px">'+
           '<div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">'+escP(r.employee_name)+'</b></div>'+
           '<div class="perf-grid" style="margin-top:10px">'+
-          '<div><span>📲 WA Masuk</span><b>'+fmt(Number(r.wa_masuk||0))+'</b></div>
-          <div><span>👥 Claim CS</span><b>'+fmt(Number(r.claim_cs||0))+'</b></div>
-          <div><span>🗂️ Leads</span><b>'+fmt(Number(r.leads||0))+'</b></div>'+
+          '<div><span>📲 WA Masuk</span><b>'+fmt(Number(r.wa_masuk||0))+'</b></div>'+
+          '<div><span>👥 Claim CS</span><b>'+fmt(Number(r.claim_cs||0))+'</b></div>'+
+          '<div><span>🗂️ Leads</span><b>'+fmt(Number(r.leads||0))+'</b></div>'+
           '<div><span>🤝 Handover</span><b>'+fmt(Number(r.handover||0))+'</b></div>'+
           '<div><span>📥 Claim Sales</span><b>'+fmt(Number(r.claim_sales||0))+'</b></div>'+
-          '<div><span>🎯 CS Closing</span><b>'+fmt(Number(r.cs_closing||0))+'</b></div>'+
-          '<div><span>🏆 Closing</span><b>'+fmt(Number(r.sales_closing||0))+'</b></div>'+
+          '<div><span>🏆 Lead Closing</span><b>'+fmt(Number(r.lead_closing||0))+'</b></div>'+
+          '<div><span>🚶 Walk-in Closing</span><b>'+fmt(Number(r.walkin_closing||0))+'</b></div>'+
+          '<div><span>✅ Total Closing</span><b>'+fmt(Number(r.total_closing||r.sales_closing||0))+'</b></div>'+
           '<div><span>🏹 Hunter Closing</span><b>'+fmt(Number(r.hunter_closing||0))+'</b></div>'+
           '</div></div>';
       });

@@ -170,9 +170,12 @@
     const extra=new Map();
     const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{wa_masuk:0,leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
     const outletForLead=l=>String(l.outlet||'').trim().toLowerCase()==='majesty refill phone'&&new Date(start)>=new Date('2026-12-01T00:00:00+08:00')?'Hello Majesty':(l.outlet||'-');
-    const waSeen=new Set();
+    // Satu baris chat_conversations = satu siklus pelanggan.
+    // Resolver webhook membuat baris baru hanya setelah jeda inbound >= 7 hari.
+    // Jangan deduplikasi nomor pelanggan: nomor yang sama dapat memulai siklus
+    // baru lebih dari sekali dalam periode laporan.
     (conversationRows.data||[]).forEach(c=>{
-      const phone=String(c.whatsapp_business_phone||'').replace(/\D/g,'');
+      const phone=String(c.whatsapp_business_phone||'').replace(/\\D/g,'');
       let outlet='';
       const mergedFromDec=new Date(start)>=new Date('2026-12-01T00:00:00+08:00');
       if(phone==='628133183161')outlet=mergedFromDec?'Hello Majesty':'Majesty Refill Phone';
@@ -180,11 +183,6 @@
       else if(phone==='6281330002646')outlet='Majesty Plaza iPhone';
       else return;
       const owner=String(c.whatsapp_account_owner||'').trim()||'-';
-      const customer=String(c.customer_phone||'').replace(/\D/g,'');
-      if(!customer)return;
-      const key=outlet.toLowerCase()+'|'+customer;
-      if(waSeen.has(key))return;
-      waSeen.add(key);
       getExtra(owner,outlet).wa_masuk++;
     });
     (leadRows.data||[]).filter(l=>new Date(l.created_at)>=new Date(start)&&new Date(l.created_at)<new Date(end)).forEach(l=>getExtra(l.cs,outletForLead(l)).leads++);

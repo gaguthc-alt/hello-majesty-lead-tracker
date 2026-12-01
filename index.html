@@ -2156,7 +2156,7 @@ async function openTeamCommissionDetails(encodedName){
  const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
  const [detailResult,reportResult]=await Promise.all([
    sb.rpc('management_team_commission_details_scoped',{p_month_start:monthStart,p_team_name:name}),
-   sb.rpc('management_team_commission_report_scoped',{p_month_start:monthStart})
+   sb.rpc('management_team_commission_report_v2_scoped',{p_month_start:monthStart})
  ]);
  if(detailResult.error)return alert('Rincian komisi error: '+detailResult.error.message);
  if(reportResult.error)return alert('Rekap komisi error: '+reportResult.error.message);

@@ -26,9 +26,35 @@
     // Stockist (Majesty Cell, Majesty Gadget, Majesty Store) tidak masuk
     // kartu budget, rincian anggota, maupun total komisi tim.
     const internalOutlets=new Set(['majesty plaza iphone','majesty refill phone','hello majesty']);
-    return (Array.isArray(x.data)?x.data:[]).filter(r=>
+    const rows=(Array.isArray(x.data)?x.data:[]).filter(r=>
       internalOutlets.has(String(r.outlet||'').trim().toLowerCase())
     );
+    // Konsolidasi organisasi berlaku mulai Desember 2026. Riwayat November
+    // dan sebelumnya tetap menampilkan outlet asal tanpa perubahan.
+    if(monthStart()<'2026-12-01')return rows;
+    const mergedOutlets=new Set(['hello majesty','majesty refill phone']);
+    const profitByOutlet=new Map();
+    rows.filter(r=>mergedOutlets.has(String(r.outlet||'').trim().toLowerCase())).forEach(r=>{
+      const key=String(r.outlet||'').trim().toLowerCase();
+      profitByOutlet.set(key,Math.max(profitByOutlet.get(key)||0,Number(r.outlet_profit||0)));
+    });
+    const combinedProfit=(profitByOutlet.get('hello majesty')||0)+(profitByOutlet.get('majesty refill phone')||0);
+    const fields=['cs_commission','cs_closing_commission','sales_commission','freelance_internal_commission','freelance_commission','hunter_commission','checker_commission','content_creator_commission','facilitator_commission','total_commission'];
+    const people=new Map();
+    rows.filter(r=>mergedOutlets.has(String(r.outlet||'').trim().toLowerCase())).forEach(r=>{
+      const key=String(r.name||'').trim().toLowerCase();
+      if(!key)return;
+      const current=people.get(key)||{...r,outlet:'Hello Majesty',outlet_profit:combinedProfit};
+      fields.forEach(field=>{
+        current[field]=Number(current[field]||0)+(people.has(key)?Number(r[field]||0):0);
+      });
+      current.outlet_profit=combinedProfit;
+      people.set(key,current);
+    });
+    return [
+      ...rows.filter(r=>!mergedOutlets.has(String(r.outlet||'').trim().toLowerCase())),
+      ...people.values()
+    ];
   }
 
   function buildText(rows){

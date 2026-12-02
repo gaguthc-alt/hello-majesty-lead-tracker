@@ -383,12 +383,12 @@ function renderReports(){
         if(!active.length)return ['<tr><td>'+esc(m.label)+' · Berjalan</td><td colspan="5">Belum ada modal investor aktif.</td></tr>'];
         return active.map(p=>{
           const share=Number(p.net_investment||0)/total*100;
-          return '<tr><td>'+esc(m.label)+' · <span class="pill gold">BERJALAN · ESTIMASI</span></td><td>'+esc(p.investor_name||p.investor_alias||'-')+'</td><td>'+money(liveProfit)+'</td><td>'+money(livePool)+'</td><td>'+share.toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(livePool*share/100)+'</b></td></tr>';
+          return '<tr><td>'+esc(m.label)+' · <span class="pill gold">BERJALAN</span></td><td>'+esc(p.investor_name||p.investor_alias||'-')+'</td><td>'+money(liveProfit)+'</td><td>'+money(livePool)+'</td><td>'+share.toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(livePool*share/100)+'</b></td></tr>';
         });
       }
       const own=portfolioRows.find(p=>p.investor_id===investorId);
       if(!own)return ['<tr><td>'+esc(m.label)+' · Berjalan</td><td colspan="5">Belum ada data investasi untuk akun ini.</td></tr>'];
-      return ['<tr><td>'+esc(m.label)+' · <span class="pill gold">BERJALAN · ESTIMASI</span></td><td>'+esc(own.investor_name||own.investor_alias||'Investor')+'</td><td>'+money(liveProfit)+'</td><td>'+money(livePool)+'</td><td>'+Number(liveAllocation?.investor_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(liveAllocation?.investor_allocation_estimate||0)+'</b></td></tr>'];
+      return ['<tr><td>'+esc(m.label)+' · <span class="pill gold">BERJALAN</span></td><td>'+esc(own.investor_name||own.investor_alias||'Investor')+'</td><td>'+money(liveProfit)+'</td><td>'+money(livePool)+'</td><td>'+Number(liveAllocation?.investor_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(liveAllocation?.investor_allocation_estimate||0)+'</b></td></tr>'];
     }
     return ['<tr><td>'+esc(m.label)+'</td><td colspan="5">Belum ada data.</td></tr>'];
   });

@@ -685,7 +685,7 @@
       if(stockRes.error) throw stockRes.error;
       if(masterRes.error) throw masterRes.error;
       if(itemRes.error) throw itemRes.error;
-      const units=stockRes.data||[], masters=masterRes.data||[], data=itemRes.data||{};
+      const units=(stockRes.data||[]).filter(u=>String(u.outlet||"").trim().toLowerCase()!=="central stock"), masters=masterRes.data||[], data=itemRes.data||{};
       if(!data.ok) throw new Error(data.error||'Daftar item Accurate gagal dimuat.');
       const items=Array.isArray(data.items)?data.items:[];
       window.__hmPurchaseQueue=units; window.__hmPurchaseItems=items;
@@ -762,6 +762,7 @@
       if(!isFinanceAdmin()) throw new Error('Akses sync ditolak.');
       const u=(window.__hmPurchaseQueue||[]).find(x=>String(x.id)===String(stockId));
       if(!u) throw new Error('Unit pembelian tidak ditemukan. Muat ulang antrean.');
+      if(String(u.outlet||"").trim().toLowerCase()==="central stock") throw new Error("Central Stock tidak boleh disinkronkan ke Accurate melalui antrean pembelian outlet.");
       const select=document.getElementById('hm-purchase-map-'+stockId);
       if(select&&select.value) await window.hmSavePurchaseMapping(stockId);
       const latest=await sb.from('stock_units').select('accurate_item_id,accurate_item_no').eq('id',stockId).single();

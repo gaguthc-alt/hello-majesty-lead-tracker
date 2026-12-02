@@ -531,8 +531,14 @@ async function load(quiet=false,force=false){
     await inboxLoadPromise;
   }
   inboxLoadPromise=(async()=>{try{
+    let conversationQuery=sb.from('chat_conversations').select('id,customer_name,customer_phone,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,sales_response_state,sales_sla_warning_at,sales_sla_overdue_at,sales_sla_released_at,cs_claim_enabled');
+    // Ambil semua percakapan yang menjadi tanggung jawab user, tanpa terpotong
+    // oleh 200 chat terbaru milik PIC lain. RLS tetap menjadi lapisan otorisasi.
+    if(!isInboxManagement&&(canInboxCS||canInboxSales)){
+      conversationQuery=conversationQuery.or('claimed_by.eq.'+me.id+',sales_claimed_by.eq.'+me.id);
+    }
     const {data,error}=await withInboxTimeout(
-      sb.from('chat_conversations').select('id,customer_name,customer_phone,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,sales_response_state,sales_sla_warning_at,sales_sla_overdue_at,sales_sla_released_at,cs_claim_enabled').order('updated_at',{ascending:false}).limit(200),
+      conversationQuery.order('updated_at',{ascending:false}).limit(500),
       'Memuat daftar percakapan',12000
     );
     if(error)throw error;

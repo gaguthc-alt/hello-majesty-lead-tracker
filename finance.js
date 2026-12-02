@@ -814,7 +814,7 @@ window.openFinanceSection=async function(section){
           // CS Handover is the remainder after CS Closing; do not double-count cs_commission.
           // Keep Payroll aligned with Komisi Tim, including Freelance Internal and Checker.
           commission=commissionRows.reduce((sum,row)=>{
-            const handover=Math.max(Number(row.cs_commission||0)-Number(row.cs_closing_commission||0),0);
+            const handover=Number(row.cs_commission||0);
             return sum+handover+
               Number(row.cs_closing_commission||0)+
               Number(row.sales_commission||0)+

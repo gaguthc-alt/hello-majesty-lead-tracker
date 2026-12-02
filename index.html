@@ -4119,7 +4119,7 @@ function renderRoleHome(){
   const financeHiddenTitles=['Finance','Laporan Finance','Hutang & Piutang','Accounting','Konfirmasi Pencairan Finance'];
   if(financeHiddenTitles.includes(title))return;
   const financeKeepTitles=['Kas & Bank','Komisi Tim'];
-  if(stockistUser && !financeKeepTitles.includes(title))return;
+  if(stockistUser && !financeKeepTitles.includes(title) && !(title==='Lead Chatting' && (cs||sales)))return;
   if(!cards.some(x=>x[1]===title))cards.push([icon,title,desc,fn]);
  };
  // Kas & Bank dan Payroll tampil untuk semua role selama pembatasan Finance sementara.

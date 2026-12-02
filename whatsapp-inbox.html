@@ -1248,7 +1248,7 @@ async function sendLocationText(message){
   const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{conversation_id:active.id,message}});
   if(error||!data?.success)throw new Error(data?.error||error?.message||'Lokasi gagal dikirim.');
   const panel=$('chatLocationPanel');if(panel)panel.style.display='none';
-  await loadMessages?.();
+  await loadMessages(true);
  }catch(error){alert(error.message||'Lokasi gagal dikirim.');}
  finally{if(button)button.disabled=false;}
 }

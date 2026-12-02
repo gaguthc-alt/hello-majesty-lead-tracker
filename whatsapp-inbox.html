@@ -1076,7 +1076,7 @@ function selectedApprovedTemplate(){
 function renderSelectedTemplateFields(){
   const t=selectedApprovedTemplate(),host=$('waTemplateFields');if(!t||!host)return;
   const body=String(t.content||'');
-  const nums=[...body.matchAll(/\\{\\{(\\d+)\\}\\}/g)].map(m=>Number(m[1]));
+  const nums=[...body.matchAll(/\{\{(\d+)\}\}/g)].map(m=>Number(m[1]));
   const count=nums.length?Math.max(...nums):0;
   const unsupported=(t.header_type&&String(t.header_type).toUpperCase()!=='TEXT')||(Array.isArray(t.buttons)&&t.buttons.length>0);
   host.innerHTML=Array.from({length:count},(_,i)=>'<label class="field-label">Variabel {{'+(i+1)+'}}<input id="waTemplateVar'+(i+1)+'" maxlength="500" placeholder="Isi variabel '+(i+1)+'"></label>').join('')+
@@ -1088,7 +1088,7 @@ function renderSelectedTemplateFields(){
 function updateTemplatePreview(){
   const t=selectedApprovedTemplate(),el=$('waTemplatePreview');if(!t||!el)return;
   let preview=String(t.content||'');
-  const nums=[...preview.matchAll(/\\{\\{(\\d+)\\}\\}/g)].map(m=>Number(m[1]));
+  const nums=[...preview.matchAll(/\{\{(\d+)\}\}/g)].map(m=>Number(m[1]));
   const count=nums.length?Math.max(...nums):0;
   for(let i=1;i<=count;i++){const value=$('waTemplateVar'+i)?.value.trim()||'['+'Variabel '+i+']';preview=preview.replaceAll('{{'+i+'}}',value);}
   el.textContent=preview||'Template tanpa isi teks yang dapat ditampilkan.';
@@ -1111,9 +1111,10 @@ async function loadApprovedTemplates(){
   }finally{updateWhatsAppWindowUI();}
 }
 async function sendApprovedTemplate(){
+  const panel=$('waTemplatePanel');
   const t=selectedApprovedTemplate();if(!t||!active)return;
   const body=String(t.content||'');
-  const nums=[...body.matchAll(/\\{\\{(\\d+)\\}\\}/g)].map(m=>Number(m[1]));
+  const nums=[...body.matchAll(/\{\{(\d+)\}\}/g)].map(m=>Number(m[1]));
   const count=nums.length?Math.max(...nums):0;
   const parameters=[];
   let preview=body;

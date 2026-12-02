@@ -4126,7 +4126,7 @@ function renderRoleHome(){
  add('💵','Kas & Bank','Saldo, mutasi & perpindahan dana','openFinanceSection("cashbank")');
  
 
- if(cs && !mg && !developer){
+ if((cs||window.hmCanSales) && !mg && !developer){
    add('💬','Lead Chatting','Percakapan pelanggan • claim dan kelola chat','hmOpenHelloMajestyChat()');
  }
  if(mg || developer){

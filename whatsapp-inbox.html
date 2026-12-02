@@ -416,7 +416,14 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
  }
 }
 
-.wa-window-status{font-size:12px;margin:8px 0 4px;padding:8px 10px;border-radius:9px;background:#e8f7ef;color:#087b58;line-height:1.45}.wa-window-status.expired{background:#fff2df;color:#925b0a}.wa-window-status.checking{background:#eef3f8;color:#526174}.wa-template-panel{margin:8px 0;padding:12px;border:1px solid #ead9b8;border-radius:10px;background:#fffaf0}.wa-template-panel select,.wa-template-panel input{width:100%;padding:10px;border:1px solid #d7e0e3;border-radius:8px;font:inherit;margin:5px 0 9px}.wa-template-panel .template-vars{display:grid;gap:6px}.wa-template-panel .template-preview{font-size:12px;color:#526174;white-space:pre-wrap;margin:8px 0}.wa-template-panel .template-send{margin-top:8px}</style></head><body>
+.wa-window-status{font-size:12px;margin:8px 0 4px;padding:8px 10px;border-radius:9px;background:#e8f7ef;color:#087b58;line-height:1.45}.wa-window-status.expired{background:#fff2df;color:#925b0a}.wa-window-status.checking{background:#eef3f8;color:#526174}.wa-template-panel{margin:8px 0;padding:12px;border:1px solid #ead9b8;border-radius:10px;background:#fffaf0}.wa-template-panel select,.wa-template-panel input{width:100%;padding:10px;border:1px solid #d7e0e3;border-radius:8px;font:inherit;margin:5px 0 9px}.wa-template-panel .template-vars{display:grid;gap:6px}.wa-template-panel .template-preview{font-size:12px;color:#526174;white-space:pre-wrap;margin:8px 0}.wa-template-panel .template-send{margin-top:8px}
+.hm-media-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.hm-media-add{min-width:44px!important;width:44px;height:44px;border:1px solid #cfe4de!important;border-radius:12px!important;background:#eff8f5!important;color:#087f70!important;font-size:24px!important;font-weight:500!important;padding:0!important}
+.hm-media-hint{font-size:11px;color:#718096;line-height:1.35}
+.hm-media-preview{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0}
+.hm-media-chip{display:flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #dce8e4;border-radius:10px;background:#f6faf8;font-size:11px;max-width:100%}
+.hm-media-chip button{border:0;background:transparent;color:#b42318;padding:2px 4px;min-width:0!important}
+@media(max-width:760px){.hm-media-add{width:42px;height:42px}.hm-media-chip{font-size:10px}}</style></head><body>
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
@@ -1204,13 +1211,34 @@ function renderComposer(){
     updateWhatsAppWindowUI();
     return;
   }
-  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan untuk pelanggan…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
+  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><input id="chatMediaFiles" type="file" accept="image/jpeg,image/png,video/mp4" multiple hidden><span class="hm-media-hint">Foto JPG/PNG maks. 5 MB · Video MP4 maks. 16 MB · hingga 5 file</span></div><div id="chatMediaPreview" class="hm-media-preview"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
   const input=$('replyText');const button=$('sendReply');
   input.value=draft;
+  $('addChatMedia').onclick=()=>$('chatMediaFiles').click();
+  $('chatMediaFiles').addEventListener('change',handleChatMediaSelection);
+  renderChatMediaPreview();
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendReply();}});
   button.onclick=sendReply;
   updateWhatsAppWindowUI();
   if(hadFocus&&!input.disabled){input.focus();try{input.setSelectionRange(selectionStart,selectionEnd);}catch(_e){}}
+}
+let selectedChatFiles=[];
+function handleChatMediaSelection(event){
+ const incoming=Array.from(event.target.files||[]);event.target.value='';
+ for(const file of incoming){
+  const isImage=['image/jpeg','image/png'].includes(file.type),isVideo=file.type==='video/mp4';
+  if(!isImage&&!isVideo){alert('Format tidak didukung. Gunakan foto JPG/PNG atau video MP4.');continue;}
+  const max=isVideo?16*1024*1024:5*1024*1024;
+  if(file.size>max){alert(file.name+' melebihi batas '+(isVideo?'16 MB':'5 MB')+'.');continue;}
+  if(selectedChatFiles.length>=5){alert('Maksimal 5 file dalam satu pengiriman.');break;}
+  selectedChatFiles.push(file);
+ }
+ renderChatMediaPreview();
+}
+function renderChatMediaPreview(){
+ const host=$('chatMediaPreview');if(!host)return;
+ host.innerHTML=selectedChatFiles.map((file,index)=>'<span class="hm-media-chip"><span>'+(file.type==='video/mp4'?'🎬':'🖼️')+' '+esc(file.name)+' · '+(file.size/1048576).toFixed(1)+' MB</span><button type="button" data-remove-media="'+index+'" aria-label="Hapus file">×</button></span>').join('');
+ host.querySelectorAll('[data-remove-media]').forEach(button=>button.addEventListener('click',()=>{selectedChatFiles.splice(Number(button.dataset.removeMedia),1);renderChatMediaPreview();}));
 }
 let replySendInFlight=false;
 let replyBlockedAfterUnknown=false;
@@ -1218,7 +1246,7 @@ window.hmPendingStockShare=window.hmPendingStockShare||null;
 async function sendReply(){
   const input=$('replyText'),button=$('sendReply');if(!input||!button||!active)return;
   if(replySendInFlight||replyBlockedAfterUnknown)return;
-  const message=input.value.trim();if(!message){alert('Ketik pesan terlebih dahulu.');return;}
+  const message=input.value.trim();const filesToSend=selectedChatFiles.slice();if(!message&&!filesToSend.length){alert('Tulis pesan atau pilih foto/video terlebih dahulu.');return;}
   if(message.length>1000){alert('Pesan maksimal 1.000 karakter.');return;}
   const windowState=getWhatsAppWindowState(active);
   if(!windowState.active){
@@ -1232,7 +1260,17 @@ async function sendReply(){
     const pendingStock=window.hmPendingStockShare;
     const mediaUrls=pendingStock&&pendingStock.media_urls?.length?pendingStock.media_urls:[];
     if(pendingStock?.stock_id&&!mediaUrls.length)throw new Error('Foto stok belum siap. Pesan tidak dikirim agar tidak hanya deskripsi yang terkirim. Buka ulang Kirim ke Leads Chat dari detail stok.');
-    const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{conversation_id:active.id,message,media_urls:mediaUrls,stock_id:pendingStock?.stock_id||null}});
+    const uploadedMedia=[];
+    for(const file of filesToSend){
+      const ext=file.type==='video/mp4'?'mp4':(file.type==='image/png'?'png':'jpg');
+      const path=me.id+'/'+active.id+'/'+crypto.randomUUID()+'.'+ext;
+      const {error:uploadError}=await sb.storage.from('chat-media').upload(path,file,{contentType:file.type,upsert:false});
+      if(uploadError)throw new Error('Gagal mengunggah '+file.name+': '+uploadError.message);
+      const {data:publicData}=sb.storage.from('chat-media').getPublicUrl(path);
+      if(!publicData?.publicUrl)throw new Error('URL media tidak berhasil dibuat.');
+      uploadedMedia.push({media_url:publicData.publicUrl,message_type:file.type==='video/mp4'?'video':'image'});
+    }
+    const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{conversation_id:active.id,message,media_urls:mediaUrls,media_items:uploadedMedia,stock_id:pendingStock?.stock_id||null}});
     if(error) {
       // A transport failure can happen after the messaging provider accepted the message.
       // Never invite an immediate retry when the provider outcome is uncertain.
@@ -1267,12 +1305,13 @@ async function sendReply(){
     }
     if(!data?.success)throw new Error(data?.error||'Pesan gagal dikirim.');
     input.value='';
+    if(filesToSend.length){selectedChatFiles=[];renderChatMediaPreview();}
     if(pendingStock){try{sessionStorage.removeItem(pendingStock.key);}catch(_e){}window.hmPendingStockShare=null;}
     replyBlockedAfterUnknown=false;
     await loadMessages();
     await load(true);
     if(data.warning)alert(data.warning);
-    if(data.media_sent>0)alert('Deskripsi dan '+data.media_sent+' foto stok berhasil dikirim ke pelanggan.');
+    if(data.media_sent>0)alert(data.media_sent+' media berhasil dikirim ke pelanggan.');
   }catch(e){
     alert(e.message||'Pesan gagal dikirim.');
     const current=$('sendReply');

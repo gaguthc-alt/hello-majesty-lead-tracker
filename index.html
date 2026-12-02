@@ -7309,11 +7309,7 @@ async function salesResult(id){
  updateFinanceBox();
  $('closingSalesNo').onclick=()=>{document.querySelectorAll('.closingSalesMember').forEach(x=>x.checked=false);$('closingSalesPicker').classList.add('hidden');$('closingSalesNo').classList.remove('secondary');$('closingSalesYes').classList.add('secondary')};
  $('closingSalesYes').onclick=()=>{$('closingSalesPicker').classList.remove('hidden');$('closingSalesYes').classList.remove('secondary');$('closingSalesNo').classList.add('secondary')};
- $('sr').onchange=()=>{$('sdb').classList.toggle('hidden',$('sr').value!=='POTENSIAL');$('sob').classList.toggle('hidden',$('sr').value!=='GAGAL');$('stockBox').classList.toggle('hidden',$('sr').value!=='CLOSING');$('buybackBox').classList.toggle('hidden',$('sr').value!=='BUYBACK')};
- const followUpDateInput=$('sd');
- const openFollowUpCalendar=()=>{if(!followUpDateInput)return;try{if(typeof followUpDateInput.showPicker==='function')followUpDateInput.showPicker();else{followUpDateInput.focus();followUpDateInput.click();}}catch(e){followUpDateInput.focus();}};
- $('sdPick')?.addEventListener('click',openFollowUpCalendar);
- followUpDateInput?.addEventListener('click',()=>{try{if(typeof followUpDateInput.showPicker==='function')followUpDateInput.showPicker();}catch(e){/* Native picker may already be open. */}});
+ $('sr').onchange=()=>{$('sob').classList.toggle('hidden',$('sr').value!=='GAGAL');$('stockBox').classList.toggle('hidden',$('sr').value!=='CLOSING');$('buybackBox').classList.toggle('hidden',$('sr').value!=='BUYBACK')};
  $('saveSBtn').onclick=()=>{if(isStockWalkinClosing){submitStockClosingApproval(leadId);return;}saveS(leadId);};
  modal.classList.remove('hidden');
  // Pulihkan draft Walk-In yang sebelumnya gagal dikirim. Draft hanya berlaku 24 jam

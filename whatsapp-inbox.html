@@ -289,6 +289,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 }
 
 .hm-location-inner #chatLocationPreview,#chatLocationPreview{grid-column:1/-1}.hm-location-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #b8dcd3;border-radius:10px;background:#effaf6}.hm-location-selected button{border:0;border-radius:9px;padding:12px 18px;background:#087f70;color:white;font-weight:700;cursor:pointer}.hm-location-empty{color:#68737d;font-size:13px;padding:8px 2px}
+.hm-form-preview{grid-column:1/-1;white-space:pre-wrap;max-height:220px;overflow:auto;padding:10px;border:1px solid #d7dde5;border-radius:9px;font-size:13px}.hm-location-panel-inner>#insertTradeInForm{grid-column:1/-1;background:#087f70;color:white;border:0;text-align:center;font-weight:700}.hm-location-panel-inner>#insertTradeInForm:disabled{opacity:.45}
 .hm-location-panel{padding:10px 12px;border-top:1px solid #e5e7eb;background:var(--panel,#fff)}.hm-location-panel-inner{display:grid;grid-template-columns:1fr auto;gap:8px}.hm-location-panel-inner>strong{align-self:center}.hm-location-panel-inner>button,.hm-outlet-location-choice{border:1px solid #d7dde5;border-radius:10px;padding:10px 12px;background:var(--card,#fff);color:inherit;text-align:left}.hm-location-panel-inner>#sendMyLocation,.hm-location-panel-inner>#outletLocationSearch,.hm-location-panel-inner>#outletLocationChoices{grid-column:1/-1}.hm-location-panel-inner>#outletLocationSearch{padding:10px;border:1px solid #d7dde5;border-radius:9px;min-width:0}.hm-location-panel-inner>#outletLocationChoices{display:grid;gap:6px;max-height:180px;overflow:auto}.hm-outlet-location-choice{width:100%;cursor:pointer}.hm-media-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* Final mobile chat viewport sizing: eliminate unused white strip above composer */
 @media(max-width:760px){
@@ -1215,9 +1216,10 @@ function renderComposer(){
     updateWhatsAppWindowUI();
     return;
   }
-  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><button type="button" id="shareChatLocation" class="hm-media-add" aria-label="Bagikan lokasi" title="Bagikan lokasi">⌖</button><input id="chatMediaFiles" type="file" accept="image/jpeg,image/png,video/mp4" multiple hidden><span class="hm-media-hint">Foto/video · Bagikan lokasi</span></div><div id="chatLocationPanel" class="hm-location-panel" style="display:none"></div><div id="chatMediaPreview" class="hm-media-preview"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
+  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="openChatForms" class="hm-media-add" title="Kirim form" aria-label="Kirim form">Form</button><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><button type="button" id="shareChatLocation" class="hm-media-add" aria-label="Bagikan lokasi" title="Bagikan lokasi">⌖</button><input id="chatMediaFiles" type="file" accept="image/jpeg,image/png,video/mp4" multiple hidden><span class="hm-media-hint">Foto/video · Bagikan lokasi</span></div><div id="chatLocationPanel" class="hm-location-panel" style="display:none"></div><div id="chatFormsPanel" class="hm-location-panel" style="display:none"></div><div id="chatMediaPreview" class="hm-media-preview"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
   const input=$('replyText');const button=$('sendReply');
   input.value=draft;
+  $('openChatForms').onclick=showChatFormsPanel;
   $('addChatMedia').onclick=()=>$('chatMediaFiles').click();
   $('shareChatLocation').onclick=showChatLocationPanel;
   $('chatMediaFiles').addEventListener('change',handleChatMediaSelection);
@@ -1226,6 +1228,23 @@ function renderComposer(){
   button.onclick=sendReply;
   updateWhatsAppWindowUI();
   if(hadFocus&&!input.disabled){input.focus();try{input.setSelectionRange(selectionStart,selectionEnd);}catch(_e){}}
+}
+function showChatFormsPanel(){
+ const host=$('chatFormsPanel');if(!host)return;
+ host.style.display='block';
+ host.innerHTML='<div class="hm-location-panel-inner"><strong>Pilih Form</strong><button type="button" id="closeChatForms" aria-label="Tutup">×</button><button type="button" class="hm-outlet-location-choice" id="chooseTradeInForm">📱 Form Data Tukar Tambah</button><div id="chatFormPreview" class="hm-form-preview">Pilih form untuk menyiapkan pesan.</div><button type="button" id="insertTradeInForm" disabled>Masukkan ke Pesan</button></div>';
+ $('closeChatForms').onclick=()=>{host.style.display='none';};
+ $('chooseTradeInForm').onclick=()=>{
+  $('chatFormPreview').textContent="📱 *FORM DATA TUKAR TAMBAH*\n*HELLO MAJESTY*\n\nMohon bantu isi data HP yang ingin ditukar:\n\n*DATA HP*\n1. Merek & Tipe :\n2. Kapasitas :\n3. Warna :\n4. Battery Health :\n5. Kondisi fisik :\n6. Minus :\n7. Kelengkapan :\n8. Garansi :\n9. Face ID :\n10. True Tone :\n11. Signal :\n12. Kamera :\n13. Speaker & Mic :\n14. Charging :\n15. Lama Pemakaian :\n\n*HP YANG DIINGINKAN*\n16. Tipe HP :\n17. Estimasi budget / tambah dana :\n\nSilakan isi langsung di bawah pertanyaan tersebut dan kirim kembali ya 🙏\n\nSetelah data kami terima, tim Sales akan bantu cek dan koordinasi untuk estimasi tukar tambah.\n\n*Hello Majesty*\n*Management System*\n*Built on Trust*";
+  $('insertTradeInForm').disabled=false;
+ };
+ $('insertTradeInForm').onclick=()=>{
+  const input=$('replyText');if(!input)return;
+  input.value="📱 *FORM DATA TUKAR TAMBAH*\n*HELLO MAJESTY*\n\nMohon bantu isi data HP yang ingin ditukar:\n\n*DATA HP*\n1. Merek & Tipe :\n2. Kapasitas :\n3. Warna :\n4. Battery Health :\n5. Kondisi fisik :\n6. Minus :\n7. Kelengkapan :\n8. Garansi :\n9. Face ID :\n10. True Tone :\n11. Signal :\n12. Kamera :\n13. Speaker & Mic :\n14. Charging :\n15. Lama Pemakaian :\n\n*HP YANG DIINGINKAN*\n16. Tipe HP :\n17. Estimasi budget / tambah dana :\n\nSilakan isi langsung di bawah pertanyaan tersebut dan kirim kembali ya 🙏\n\nSetelah data kami terima, tim Sales akan bantu cek dan koordinasi untuk estimasi tukar tambah.\n\n*Hello Majesty*\n*Management System*\n*Built on Trust*";
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  host.style.display='none';
+  input.focus();
+ };
 }
 let selectedChatLocation=null;
 function renderSelectedChatLocation(){

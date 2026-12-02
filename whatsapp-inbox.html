@@ -1229,18 +1229,25 @@ function renderComposer(){
   updateWhatsAppWindowUI();
   if(hadFocus&&!input.disabled){input.focus();try{input.setSelectionRange(selectionStart,selectionEnd);}catch(_e){}}
 }
+const CHAT_FORM_TEMPLATES={
+ tradein:"📱 *FORM DATA TUKAR TAMBAH*\n*HELLO MAJESTY*\n\nMohon bantu isi data HP yang ingin ditukar:\n\n*DATA HP*\n1. Merek & Tipe :\n2. Kapasitas :\n3. Warna :\n4. Battery Health :\n5. Kondisi fisik :\n6. Minus :\n7. Kelengkapan :\n8. Garansi :\n9. Face ID :\n10. True Tone :\n11. Signal :\n12. Kamera :\n13. Speaker & Mic :\n14. Charging :\n15. Lama Pemakaian :\n\n*HP YANG DIINGINKAN*\n16. Tipe HP :\n17. Estimasi budget / tambah dana :\n\nSilakan isi langsung di bawah pertanyaan tersebut dan kirim kembali ya 🙏\n\nSetelah data kami terima, tim Sales akan bantu cek dan koordinasi untuk estimasi tukar tambah.\n\n*Hello Majesty*\n*Management System*\n*Built on Trust*",
+ sell:"📱 *FORM DATA JUAL HP*\n*HELLO MAJESTY*\n\nMohon bantu isi data HP yang ingin dijual:\n\n*DATA HP*\n1. Merek & Tipe :\n2. Kapasitas :\n3. Warna :\n4. Battery Health :\n5. Kondisi fisik :\n6. Minus :\n7. Kelengkapan :\n8. Garansi :\n9. Face ID :\n10. True Tone :\n11. Signal :\n12. Kamera :\n13. Speaker & Mic :\n14. Charging :\n15. Lama Pemakaian :\n\nSilakan isi langsung di bawah pertanyaan tersebut dan kirim kembali ya 🙏\n\nSetelah data kami terima, tim Sales akan bantu cek kondisi dan koordinasi untuk estimasi harga beli HP.\n\n*Hello Majesty*\n*Management System*\n*Built on Trust*"
+};
 function showChatFormsPanel(){
  const host=$('chatFormsPanel');if(!host)return;
+ let selectedForm=null;
  host.style.display='block';
- host.innerHTML='<div class="hm-location-panel-inner"><strong>Pilih Form</strong><button type="button" id="closeChatForms" aria-label="Tutup">×</button><button type="button" class="hm-outlet-location-choice" id="chooseTradeInForm">📱 Form Data Tukar Tambah</button><div id="chatFormPreview" class="hm-form-preview">Pilih form untuk menyiapkan pesan.</div><button type="button" id="insertTradeInForm" disabled>Masukkan ke Pesan</button></div>';
+ host.innerHTML='<div class="hm-location-panel-inner"><strong>Pilih Form</strong><button type="button" id="closeChatForms" aria-label="Tutup">×</button><button type="button" class="hm-outlet-location-choice" data-form="tradein">📱 Form Data Tukar Tambah</button><button type="button" class="hm-outlet-location-choice" data-form="sell">📱 Form Data Jual HP</button><div id="chatFormPreview" class="hm-form-preview">Pilih form untuk menyiapkan pesan.</div><button type="button" id="insertSelectedChatForm" disabled>Masukkan ke Pesan</button></div>';
  $('closeChatForms').onclick=()=>{host.style.display='none';};
- $('chooseTradeInForm').onclick=()=>{
-  $('chatFormPreview').textContent="📱 *FORM DATA TUKAR TAMBAH*\n*HELLO MAJESTY*\n\nMohon bantu isi data HP yang ingin ditukar:\n\n*DATA HP*\n1. Merek & Tipe :\n2. Kapasitas :\n3. Warna :\n4. Battery Health :\n5. Kondisi fisik :\n6. Minus :\n7. Kelengkapan :\n8. Garansi :\n9. Face ID :\n10. True Tone :\n11. Signal :\n12. Kamera :\n13. Speaker & Mic :\n14. Charging :\n15. Lama Pemakaian :\n\n*HP YANG DIINGINKAN*\n16. Tipe HP :\n17. Estimasi budget / tambah dana :\n\nSilakan isi langsung di bawah pertanyaan tersebut dan kirim kembali ya 🙏\n\nSetelah data kami terima, tim Sales akan bantu cek dan koordinasi untuk estimasi tukar tambah.\n\n*Hello Majesty*\n*Management System*\n*Built on Trust*";
-  $('insertTradeInForm').disabled=false;
- };
- $('insertTradeInForm').onclick=()=>{
+ host.querySelectorAll('[data-form]').forEach(button=>button.onclick=()=>{
+  selectedForm=button.dataset.form;
+  $('chatFormPreview').textContent=CHAT_FORM_TEMPLATES[selectedForm];
+  $('insertSelectedChatForm').disabled=false;
+ });
+ $('insertSelectedChatForm').onclick=()=>{
+  if(!selectedForm)return;
   const input=$('replyText');if(!input)return;
-  input.value="📱 *FORM DATA TUKAR TAMBAH*\n*HELLO MAJESTY*\n\nMohon bantu isi data HP yang ingin ditukar:\n\n*DATA HP*\n1. Merek & Tipe :\n2. Kapasitas :\n3. Warna :\n4. Battery Health :\n5. Kondisi fisik :\n6. Minus :\n7. Kelengkapan :\n8. Garansi :\n9. Face ID :\n10. True Tone :\n11. Signal :\n12. Kamera :\n13. Speaker & Mic :\n14. Charging :\n15. Lama Pemakaian :\n\n*HP YANG DIINGINKAN*\n16. Tipe HP :\n17. Estimasi budget / tambah dana :\n\nSilakan isi langsung di bawah pertanyaan tersebut dan kirim kembali ya 🙏\n\nSetelah data kami terima, tim Sales akan bantu cek dan koordinasi untuk estimasi tukar tambah.\n\n*Hello Majesty*\n*Management System*\n*Built on Trust*";
+  input.value=CHAT_FORM_TEMPLATES[selectedForm];
   input.dispatchEvent(new Event('input',{bubbles:true}));
   host.style.display='none';
   input.focus();

@@ -2944,7 +2944,7 @@ function hmOpenTradeInline(){
  '<label>17. Estimasi Budget / Tambah Dana</label><input id="hmtt_budget" placeholder="Contoh: tambah Rp5.000.000">'+
  '<div class="small" style="margin-top:12px">Silakan isi langsung pada form di atas lalu kirim kembali. Setelah data kami terima, tim Sales akan bantu cek dan koordinasi untuk estimasi tukar tambah.</div>'+
  '<div style="margin-top:12px;font-weight:700">Hello Majesty<br>Management System<br>Built on Trust</div>'+
- '<button id="hmtt_wa" style="width:100%;margin-top:8px" type="button" onclick="sendTradeInlineWA()">📤 Share ke WhatsApp</button>'+
+ '<button id="hmtt_wa" style="width:100%;margin-top:8px" type="button" onclick="sendTradeInlineWA()">📤 Share ke WhatsApp</button>\n <button id="hmtt_leadchat" style="width:100%;margin-top:8px" type="button" onclick="sendTradeInlineToLeadChat()">💬 Kirim ke Lead Chatting</button>'+
  '<p id="hmtt_msg" class="small"></p></div>';
  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(typeof hmMoveViewsInline==='function')hmMoveViewsInline('Form Tukar Tambah');panel.scrollIntoView({behavior:'smooth',block:'start'});}));
 }
@@ -3020,6 +3020,42 @@ function sendSellPhoneInlineWA(){
  '*Hello Majesty*','*Management System*','*Built on Trust*'
  ].join(String.fromCharCode(10));
  location.href='https://api.whatsapp.com/send?text='+encodeURIComponent(msg);
+}
+function sendTradeInlineToLeadChat(){
+ const val=id=>String(document.getElementById(id)?.value||'').trim();
+ const lines=[
+ '📱 *DATA TUKAR TAMBAH — HELLO MAJESTY*','',
+ '*DATA HP CUSTOMER*',
+ 'Nama Customer: '+(val('hmtt_customer')||'-'),
+ 'No. WhatsApp: '+(val('hmtt_whatsapp')||'-'),
+ '1. Merek & Tipe: '+(val('hmtt_device')||'-'),
+ '2. Kapasitas: '+(val('hmtt_capacity')||'-'),
+ '3. Warna: '+(val('hmtt_color')||'-'),
+ '4. Battery Health: '+(val('hmtt_bh')||'-'),
+ '5. Kondisi fisik: '+(val('hmtt_condition')||'-'),
+ '6. Minus: '+(val('hmtt_minus')||'-'),
+ '7. Kelengkapan: '+(val('hmtt_completeness')||'-'),
+ '8. Garansi: '+(val('hmtt_warranty')||'-'),
+ '9. Face ID: '+(val('hmtt_faceid')||'-'),
+ '10. True Tone: '+(val('hmtt_truetone')||'-'),
+ '11. Signal: '+(val('hmtt_signal')||'-'),
+ '12. Kamera: '+(val('hmtt_camera')||'-'),
+ '13. Speaker & Mic: '+(val('hmtt_speaker')||'-'),
+ '14. Charging: '+(val('hmtt_charging')||'-'),
+ '15. Lama Pemakaian: '+(val('hmtt_usage')||'-'),
+ '',
+ '*HP YANG DIINGINKAN*',
+ '16. Tipe HP: '+(val('hmtt_wanted')||'-'),
+ '17. Estimasi Budget / Tambah Dana: '+(val('hmtt_budget')||'-'),
+ '',
+ 'Mohon bantu cek kondisi dan koordinasikan estimasi tukar tambah. 🙏',
+ '*Hello Majesty — Built on Trust*'
+ ].join(String.fromCharCode(10));
+ const key='hm_trade_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
+ try{sessionStorage.setItem(key,JSON.stringify({message:lines,created_at:Date.now()}));}
+ catch(e){alert('Tidak dapat menyiapkan pesan. Periksa izin penyimpanan browser.');return;}
+ const w=window.open('whatsapp-inbox.html?trade_share='+encodeURIComponent(key),'_blank');
+ if(!w){alert('Popup diblokir. Izinkan pop-up untuk app.hello-majesty.com lalu coba lagi.');sessionStorage.removeItem(key);}
 }
 function sendTradeInlineWA(){
  const msg=[

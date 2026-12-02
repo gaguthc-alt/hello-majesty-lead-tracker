@@ -353,7 +353,10 @@ Deno.serve(async (req: Request) => {
   const outboundMedia = [
     ...mediaUrls.map((url) => ({ media_url: url, message_type: "image" })),
     ...mediaItems,
-  ].slice(0, 5);
+  ];
+  if (outboundMedia.length > 5) {
+    return json({ error: "Maksimal 5 media dalam satu pengiriman." }, 400);
+  }
   if (action === "send_text" && !message && !outboundMedia.length) {
     return json({ error: "Tulis pesan atau lampirkan media terlebih dahulu." }, 400);
   }

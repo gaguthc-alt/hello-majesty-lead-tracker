@@ -404,22 +404,33 @@ document.addEventListener('click',e=>{
   sendInvestorWhatsApp(btn.dataset.waInvestor,btn.dataset.waName||'Pemilik Modal');
 });
 function renderSemester(){
-  const rows=semesterRows.map(x=>'<tr><td>'+x.fiscal_year+' · '+(Number(x.fiscal_year)===2026&&Number(x.semester)===2&&Number(x.batch_number||1)===1?'Oktober':'Semester '+x.semester)+(Number(x.batch_number||1)>1?' · Batch '+esc(x.batch_number):'')+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.total_management_profit)+'</td><td>'+money(x.total_investor_pool)+'</td><td>'+money(x.allocated_amount)+'</td><td>'+money(x.paid_amount)+'</td><td>'+money(x.remaining_amount)+'</td><td>'+(String(x.settlement_status||'').toUpperCase()==='DRAFT'?'<span class="pill gold">BELUM DITERIMA</span>':statusPill(x.settlement_status))+'</td></tr>');
-  const historicalRows=portfolioRows.map(p=>{
-    const a=p.investor_alias==='Investor A',b=p.investor_alias==='Investor B';
-    const aug=a?765723:0,sep=a?2104902:(b?210490:0),oct=a?1690368:169037;
-    const total=aug+sep+oct;
-    return '<tr><td>'+esc(p.investor_name||p.investor_alias)+'</td><td><b>'+money(total)+'</b></td><td>'+money(0)+'</td><td><b>'+money(total)+'</b></td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>';
+  const monthLabel=value=>{
+    if(!value)return 'Periode tidak tersedia';
+    return new Date(String(value).slice(0,10)+'T00:00:00').toLocaleDateString('id-ID',{year:'numeric',month:'long'});
+  };
+  const rows=semesterRows.map(x=>{
+    const period=monthLabel(x.period_start);
+    return '<tr><td>'+esc(period)+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.total_management_profit)+'</td><td>'+money(x.total_investor_pool)+'</td><td>'+money(x.allocated_amount)+'</td><td>'+money(x.paid_amount)+'</td><td>'+money(x.remaining_amount)+'</td><td>'+(String(x.settlement_status||'').toUpperCase()==='DRAFT'?'<span class="pill gold">BELUM DITERIMA</span>':statusPill(x.settlement_status))+'</td></tr>';
   });
   const historicalSettlementRows=portfolioRows.flatMap(p=>{
     const a=p.investor_alias==='Investor A',b=p.investor_alias==='Investor B';
     const aug=a?765723:0,sep=a?2104902:(b?210490:0);
     const out=[];
-    if(aug)out.push('<tr><td>2026 · Agustus</td><td>'+esc(p.investor_name||p.investor_alias)+'</td><td>'+money(7657227.14)+'</td><td>'+money(765723)+'</td><td><b>'+money(aug)+'</b></td><td>'+money(0)+'</td><td>'+money(aug)+'</td><td><span class="pill gold">'+(b?'BELUM MENJADI INVESTOR':'BELUM DITERIMA')+'</span></td></tr>');
-    out.push('<tr><td>2026 · September</td><td>'+esc(p.investor_name||p.investor_alias)+'</td><td>'+money(23153925.47)+'</td><td>'+money(2315392)+'</td><td><b>'+money(sep)+'</b></td><td>'+money(0)+'</td><td>'+money(sep)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>');
+    if(aug)out.push('<tr><td>Agustus 2026</td><td>'+esc(p.investor_name||p.investor_alias)+'</td><td>'+money(7657227.14)+'</td><td>'+money(765723)+'</td><td><b>'+money(aug)+'</b></td><td>'+money(0)+'</td><td>'+money(aug)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>');
+    out.push('<tr><td>September 2026</td><td>'+esc(p.investor_name||p.investor_alias)+'</td><td>'+money(23153925.47)+'</td><td>'+money(2315392)+'</td><td><b>'+money(sep)+'</b></td><td>'+money(0)+'</td><td>'+money(sep)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>');
     return out;
   });
-  $('semesterTable').innerHTML='<h3 style="margin:0 0 8px">Rincian pendapatan bulanan</h3>'+table(['Periode','Investor','Laba Management','Pool 10%','Hak investor','Dibayar','Sisa','Status'],historicalSettlementRows.concat(rows))+'<h3 style="margin:18px 0 8px">Total hak investor semester berjalan</h3>'+table(['Investor','Total hak','Sudah dibayar','Sisa hak','Status'],historicalRows);
+  const historicalByInvestor=portfolioRows.map(p=>{
+    const a=p.investor_alias==='Investor A',b=p.investor_alias==='Investor B';
+    const legacy=(a?765723+2104902:0)+(b?210490:0);
+    const current=semesterRows.filter(x=>x.investor_id===p.investor_id&&Number(x.fiscal_year)===2026&&Number(x.semester)===2);
+    const allocated=legacy+current.reduce((sum,x)=>sum+Number(x.allocated_amount||0),0);
+    const paid=current.reduce((sum,x)=>sum+Number(x.paid_amount||0),0);
+    const remaining=Math.max(0,allocated-paid);
+    const status=remaining<=0?'LUNAS':'BELUM DITERIMA';
+    return '<tr><td>'+esc(p.investor_name||p.investor_alias)+'</td><td><b>'+money(allocated)+'</b></td><td>'+money(paid)+'</td><td><b>'+money(remaining)+'</b></td><td>'+statusPill(status)+'</td></tr>';
+  });
+  $('semesterTable').innerHTML='<h3 style="margin:0 0 8px">Rincian pendapatan bulanan</h3>'+table(['Periode','Investor','Laba Management','Pool 10%','Hak investor','Dibayar','Sisa','Status'],historicalSettlementRows.concat(rows))+'<h3 style="margin:18px 0 8px">Total hak investor semester berjalan</h3>'+table(['Investor','Total hak','Sudah dibayar','Sisa hak','Status'],historicalByInvestor);
 }
 function renderCapitalPosition(netInvestment){
   const totalStock=stockRows.reduce((a,x)=>a+Number(x.capital_cost||0),0);

@@ -37,10 +37,12 @@
   // Sumber tunggal KPI Closing: transaksi penjualan yang sudah sah.
   // Ini otomatis mencakup penjualan Lead maupun Walk-In setelah menjadi sales transaction.
   async function getSales(mode){
-    const start=monthStart(mode).toISOString();
-    const end=monthEnd(mode).toISOString();
+    const start=monthStart(mode);
+    const end=monthEnd(mode);
+    const startIso=start.toISOString();
+    const endIso=end.toISOString();
     const canViewProfit=!!profile?.is_management;
-    const result=await sb.rpc('management_performance_sales',{p_start:start,p_end:end});
+    const result=await sb.rpc('management_performance_sales',{p_start:startIso,p_end:endIso});
     if(result.error)throw result.error;
     const rows=result.data||[];
     const map={};
@@ -49,8 +51,29 @@
       if(!map[k])map[k]={units:0,omzet:0,profit:0};
       map[k].units++;
       map[k].omzet+=Number(r.sale_price||0)-Number(r.discount||0);
-      if(canViewProfit)map[k].profit+=Number(r.gross_profit||0);
     });
+    if(canViewProfit){
+      // Realisasi laba mengikuti jurnal Accurate (posted), bukan gross_profit transaksi Lead Tracker.
+      // Hello Majesty sejak Desember 2026 menarik jurnal outlet Majesty Refill Phone.
+      const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const startDate=dateKey(start);
+      const endDate=dateKey(new Date(end.getFullYear(),end.getMonth(),end.getDate()-1));
+      const outlets=[{card:'Majesty Plaza iPhone',source:'Majesty Plaza iPhone'}];
+      if(new Date(start)>=new Date('2026-12-01T00:00:00+08:00')){
+        outlets.push({card:'Hello Majesty',source:'Majesty Refill Phone'});
+      }else{
+        outlets.push({card:'Hello Majesty',source:'Hello Majesty'});
+      }
+      const totals=await Promise.all(outlets.map(async item=>{
+        const x=await sb.rpc('profit_loss_totals',{p_start_date:startDate,p_end_date:endDate,p_outlet:item.source});
+        if(x.error)throw x.error;
+        return {card:item.card,profit:Number(x.data?.[0]?.net_profit||0)};
+      }));
+      totals.forEach(x=>{
+        if(!map[x.card])map[x.card]={units:0,omzet:0,profit:0};
+        map[x.card].profit=x.profit;
+      });
+    }
     return map;
   }
 

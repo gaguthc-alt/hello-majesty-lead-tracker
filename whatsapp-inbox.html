@@ -611,10 +611,12 @@ async function loadLatestMessagePreviews(){
   rows.forEach(c=>{c.last_message_preview='';c.last_message_sender='';c.last_message_at=null;c.needs_reply=false;});
   if(!ids.length)return;
   try{
-    const {data,error}=await withInboxTimeout(sb.from('chat_messages').select('conversation_id,message,sender_type,message_type,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000),'Memuat pesan terakhir',10000);
+    // Ambil satu pesan terakhir untuk setiap percakapan di server.
+    // Hindari limit global 1.000 pesan yang bisa membuat percakapan lama
+    // tidak mendapat preview saat total pesan inbox sangat banyak.
+    const {data,error}=await withInboxTimeout(sb.rpc('hm_get_latest_chat_previews',{p_conversation_ids:ids}),'Memuat pesan terakhir',12000);
     if(error)throw error;
-    const latest=new Map();
-    for(const m of data||[]){if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m);}
+    const latest=new Map((data||[]).map(m=>[m.conversation_id,m]));
     rows.forEach(c=>{const m=latest.get(c.id);if(!m)return;const type=String(m.message_type||'text').toLowerCase();const preview=String(m.message||'').trim()||(type==='image'?'📷 Foto':type==='video'?'🎥 Video':type==='audio'?'🎤 Pesan suara':type==='document'?'📎 Dokumen':type==='reaction'?'Reaksi':'Media');c.last_message_preview=preview;c.last_message_sender=String(m.sender_type||'').toUpperCase();c.last_message_at=m.created_at;c.needs_reply=c.last_message_sender==='CUSTOMER';});
   }catch(error){console.warn('Preview pesan terakhir belum termuat:',error);}
 }

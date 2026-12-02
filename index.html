@@ -3411,7 +3411,7 @@ async function hmOpenLeadTracker(){
  try{
   const {data:conversations,error}=await sb.from('chat_conversations')
    .select('lead_id,status,last_inbound_at,first_inbound_at,created_at')
-   .not('lead_id','is',null);
+   .not('lead_id','is',null).limit(5000);
   if(error)throw error;
   const cutoff=Date.now()-7*24*60*60*1000;
   const activeIds=new Set((conversations||[]).filter(x=>{

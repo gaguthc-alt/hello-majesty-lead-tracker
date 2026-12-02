@@ -485,6 +485,17 @@ async function init(){try{
   if(error)throw error;me=data.user;if(!me)throw Error('Sesi login tidak valid.');
   await loadInboxProfile();
   await load();
+  const tradeShareKey=new URLSearchParams(location.search).get('trade_share');
+  if(tradeShareKey){
+    try{
+      const rawDraft=sessionStorage.getItem(tradeShareKey);
+      const draft=rawDraft?JSON.parse(rawDraft):null;
+      if(draft&&Date.now()-Number(draft.created_at||0)<10*60*1000&&typeof draft.message==='string'){
+        window.hmPendingTradeDraft={key:tradeShareKey,message:draft.message};
+        alert('Data tukar tambah siap dikirim. Pilih percakapan pelanggan yang benar. Pesan baru masuk ke kolom balasan dan belum terkirim sampai Anda menekan tombol Kirim.');
+      }else alert('Draft tukar tambah tidak ditemukan atau sudah kedaluwarsa. Silakan ulangi dari Form Tukar Tambah.');
+    }catch(e){alert('Draft tukar tambah gagal dibuka. Silakan ulangi dari Form Tukar Tambah.');}
+  }
   const requestedConversation=new URLSearchParams(location.search).get('conversation');
   if(requestedConversation&&rows.some(x=>x.id===requestedConversation))await openChat(requestedConversation);
    const stockShareKey=new URLSearchParams(location.search).get('stock_share');
@@ -665,6 +676,11 @@ async function openChat(id){
  if(cached)renderChatMessages(cached);
  else $('msgs').innerHTML='<div class="empty">Memuat pesan…</div>';
  await loadMessages(true);
+ if(window.hmPendingTradeDraft?.message){
+  const draft=$('replyText');
+  if(draft){draft.value=window.hmPendingTradeDraft.message;draft.focus();draft.scrollIntoView({behavior:'smooth',block:'center'});}
+ }
+
  await markConversationRead(id);
  await refreshUnreadCounts();
  renderList();

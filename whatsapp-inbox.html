@@ -566,6 +566,23 @@ async function load(quiet=false,force=false){
     );
     if(error)throw error;
     rows=(data||[]);
+    // Hydrate lead type and service PIC so Management sees the correct owner label.
+    const linkedLeadIds=[...new Set(rows.map(c=>String(c.lead_id||'')).filter(Boolean))];
+    if(linkedLeadIds.length){
+      const {data:linkedLeads,error:linkedLeadError}=await withInboxTimeout(
+        sb.from('leads').select('id,need_type,service_pic,service_claimed_by').in('id',linkedLeadIds),
+        'Memuat informasi PIC lead',10000
+      );
+      if(linkedLeadError)throw linkedLeadError;
+      const leadById=new Map((linkedLeads||[]).map(l=>[String(l.id),l]));
+      rows.forEach(c=>{
+        const linkedLead=leadById.get(String(c.lead_id||''));
+        if(linkedLead){
+          c._leadNeedType=linkedLead.need_type||'';
+          c._servicePic=linkedLead.service_pic||linkedLead.service_claimed_by||'';
+        }
+      });
+    }
      // Semua tampilan Lead Chat hanya menampilkan siklus yang masih aktif.
      // Percakapan CLOSED atau tanpa aktivitas inbound selama 7 hari disembunyikan,
      // termasuk dari Management. Riwayat chat tetap tersimpan di database.
@@ -732,7 +749,9 @@ function renderHead(){
  const mineTechnician=canInboxTechnician&&active._isAssignedService===true;
  const ownershipIndicator=isInboxManagement?'':mineTechnician?'<span class="tag">SERVICE PIC ANDA</span>':(free?(claimAllowed?(canInboxCS?'<button id="claim" class="btn" type="button">Claim Chat</button>':'<span class="tag lock">BELUM ADA PIC</span>'):'<span class="tag lock">CLAIM DITAHAN SEMENTARA</span>'):mine||salesMine?'<span class="tag">PIC ANDA</span>':'<span class="tag lock">Dipegang PIC lain</span>');
  const leadButton=canInboxCS&&mine?(active.lead_id?'<span class="tag lead-created">✓ Lead sudah dibuat</span>':active.lead_decision==='NOT_LEAD'?'<span class="tag lock">BUKAN LEAD</span>':'<button id="openLeadForm" class="btn" type="button">＋ Buat Lead</button>'):'';
- $('head').innerHTML='<div class="chat-identity"><button type="button" class="chat-back" id="backToInboxList" aria-label="Kembali ke daftar chat">← Kembali</button><div class="chat-title"><b>'+esc(inboxCustomerName(active))+'</b><span class="tag">Sumber: '+esc(sourceLabel(active))+'</span></div></div><div class="chat-meta"><span>'+esc(active.status||'NEW')+'</span><span>CS: '+esc(active.claimed_by?(active.claimed_name||'CS'):'Belum ditetapkan')+'</span><span>Sales: '+esc(active.sales_claimed_by?(active.sales_claimed_name||'Sales'):'Belum di-claim')+'</span></div><div class="actions">'+(isInboxManagement?'<button id="askPicDetail" class="btn" type="button">💬 TANYA PIC</button>':'')+ownershipIndicator+leadButton+(isInboxManagement?'<button id="deleteConversation" class="danger" type="button">🗑 Hapus Percakapan</button>':'')+'</div>';
+ const isServiceLead=String(active._leadNeedType||'').trim().toUpperCase()==='SERVICE';
+ const handlerLabel=isServiceLead?'<span>Teknisi: '+esc(active._servicePic||'Belum di-claim')+'</span>':'<span>Sales: '+esc(active.sales_claimed_by?(active.sales_claimed_name||'Sales'):'Belum di-claim')+'</span>';
+ $('head').innerHTML='<div class="chat-identity"><button type="button" class="chat-back" id="backToInboxList" aria-label="Kembali ke daftar chat">← Kembali</button><div class="chat-title"><b>'+esc(inboxCustomerName(active))+'</b><span class="tag">Sumber: '+esc(sourceLabel(active))+'</span></div></div><div class="chat-meta"><span>'+esc(active.status||'NEW')+'</span><span>CS: '+esc(active.claimed_by?(active.claimed_name||'CS'):'Belum ditetapkan')+'</span>'+handlerLabel+'</div><div class="actions">'+(isInboxManagement?'<button id="askPicDetail" class="btn" type="button">💬 TANYA PIC</button>':'')+ownershipIndicator+leadButton+(isInboxManagement?'<button id="deleteConversation" class="danger" type="button">🗑 Hapus Percakapan</button>':'')+'</div>';
  if($('backToInboxList'))$('backToInboxList').onclick=returnToInboxList;
  if($('openLeadForm'))$('openLeadForm').onclick=()=>{leadReviewOpenFor=active.id;renderLeadReview();$('leadReview')?.scrollIntoView({behavior:'smooth',block:'start'});};
  if($('claim'))$('claim').onclick=claim;

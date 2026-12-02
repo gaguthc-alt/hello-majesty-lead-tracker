@@ -416,7 +416,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
  }
 }
 
-</style></head><body>
+.wa-window-status{font-size:12px;margin:8px 0 4px;padding:8px 10px;border-radius:9px;background:#e8f7ef;color:#087b58;line-height:1.45}.wa-window-status.expired{background:#fff2df;color:#925b0a}.wa-window-status.checking{background:#eef3f8;color:#526174}</style></head><body>
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
@@ -1019,6 +1019,43 @@ async function loadMessages(quiet=false){
  return task;
 }
 
+function getWhatsAppWindowState(conversation){
+  const lastInbound=Date.parse(conversation?.last_inbound_at||'');
+  if(!Number.isFinite(lastInbound))return {active:false,neverOpened:true,remainingMs:0,expiresAt:null};
+  const expiresAt=lastInbound+24*60*60*1000;
+  // Conservative two-minute buffer accounts for webhook delivery and clock skew.
+  const remainingMs=expiresAt-Date.now()-2*60*1000;
+  return {active:remainingMs>0,neverOpened:false,remainingMs:Math.max(0,remainingMs),expiresAt};
+}
+function formatWindowRemaining(ms){
+  const total=Math.max(0,Math.floor(ms/1000));
+  const h=Math.floor(total/3600),m=Math.floor((total%3600)/60);
+  return h>0?h+'j '+m+'m':m+' menit';
+}
+function updateWhatsAppWindowUI(){
+  if(!active)return;
+  const state=getWhatsAppWindowState(active);
+  const status=$('waWindowStatus'),input=$('replyText'),button=$('sendReply');
+  if(status){
+    if(state.active){
+      status.className='wa-window-status';
+      status.textContent='● Jendela WhatsApp aktif · sisa '+formatWindowRemaining(state.remainingMs)+'. Hitungan dimulai dari pesan masuk terakhir pelanggan.';
+    }else{
+      status.className='wa-window-status expired';
+      status.textContent=state.neverOpened
+        ?'🔒 Belum ada pesan masuk dari pelanggan. Untuk memulai percakapan, wajib gunakan template WhatsApp yang disetujui Meta.'
+        :'🔒 Jendela 24 jam telah berakhir. Pesan bebas dikunci; gunakan template WhatsApp yang disetujui Meta.';
+    }
+  }
+  if(input){
+    input.disabled=!state.active||replySendInFlight||replyBlockedAfterUnknown;
+    input.placeholder=state.active?'Ketik balasan untuk pelanggan…':'Jendela tertutup · template approved diperlukan';
+  }
+  if(button&&!replySendInFlight&&!replyBlockedAfterUnknown){
+    button.disabled=!state.active;
+    button.textContent=state.active?'Kirim':'Template diperlukan';
+  }
+}
 function renderComposer(){
   const el=$('compose');if(!el)return;
   if(!active){el.innerHTML='';return;}
@@ -1035,8 +1072,6 @@ function renderComposer(){
   const csMonitoring=mineCS&&!!active.sales_claimed_by;
   if(!management&&!mineCS&&!mineSales&&!mineTechnician){el.innerHTML='';return;}
   if(!management&&csMonitoring&&!mineTechnician){el.innerHTML='';const note=$('footnote');if(note)note.textContent='Mode pantau · balasan dilanjutkan oleh Sales PIC.';return;}
-  // Status jendela WhatsApp tidak dihitung di aplikasi. Sambungan menjadi pemeriksa
-  // final saat pengiriman dan akan menolak pesan bebas jika jendela telah berakhir.
   const previous=$('replyText');
   const draft=previous?previous.value:'';
   const hadFocus=!!previous&&document.activeElement===previous;
@@ -1045,16 +1080,16 @@ function renderComposer(){
   const existing=el.querySelector('#replyText');
   const desiredMode='reply';
   if(existing&&existing.dataset.mode===desiredMode){
-    const button=$('sendReply');
-    if(button)button.disabled=false;
+    updateWhatsAppWindowUI();
     return;
   }
-  el.innerHTML='<div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan untuk pelanggan…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
+  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan untuk pelanggan…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
   const input=$('replyText');const button=$('sendReply');
   input.value=draft;
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendReply();}});
   button.onclick=sendReply;
-  if(hadFocus){input.focus();try{input.setSelectionRange(selectionStart,selectionEnd);}catch(_e){}}
+  updateWhatsAppWindowUI();
+  if(hadFocus&&!input.disabled){input.focus();try{input.setSelectionRange(selectionStart,selectionEnd);}catch(_e){}}
 }
 let replySendInFlight=false;
 let replyBlockedAfterUnknown=false;
@@ -1064,6 +1099,12 @@ async function sendReply(){
   if(replySendInFlight||replyBlockedAfterUnknown)return;
   const message=input.value.trim();if(!message){alert('Ketik pesan terlebih dahulu.');return;}
   if(message.length>1000){alert('Pesan maksimal 1.000 karakter.');return;}
+  const windowState=getWhatsAppWindowState(active);
+  if(!windowState.active){
+    updateWhatsAppWindowUI();
+    alert('Jendela layanan WhatsApp 24 jam sudah berakhir atau belum dibuka. Pesan bebas tidak dikirim. Gunakan template WhatsApp yang disetujui Meta.');
+    return;
+  }
   replySendInFlight=true;
   button.disabled=true;button.textContent='Mengirim…';
   try{
@@ -1086,7 +1127,12 @@ async function sendReply(){
       }catch(_e){}
       const responseStatus=Number(error.context?.status||0);
       if(serverCode==='WHATSAPP_24H_WINDOW_EXPIRED'){
+        updateWhatsAppWindowUI();
         alert((serverError||'Batas waktu layanan WhatsApp 24 jam telah berakhir.')+'\n\n'+(serverGuidance||'Gunakan template WhatsApp yang telah disetujui untuk menghubungi pelanggan kembali.'));
+        return;
+      }
+      if(serverCode==='WHATSAPP_WINDOW_STATUS_UNAVAILABLE'){
+        alert((serverError||'Status jendela WhatsApp belum dapat diverifikasi. Pesan belum dikirim.')+'\n\n'+(serverGuidance||'Coba periksa kembali beberapa saat lagi.'));
         return;
       }
       if(!error.context || responseStatus>=500 || serverCode==='SEND_STATUS_UNKNOWN'){
@@ -1146,6 +1192,8 @@ async function refreshInboxManually(){
     button.title='Muat ulang percakapan';
   }
 }
+// Local-only countdown: no network polling or repeated database requests.
+setInterval(updateWhatsAppWindowUI,30000);
 window.refreshInboxManually=refreshInboxManually;
 $('reload').addEventListener('click',refreshInboxManually);
 $('reload').title='Muat ulang percakapan';$('search').oninput=renderList;$('backToDashboard').onclick=()=>{const dashboardUrl=new URL('index.html',window.location.href).href;if(window.opener&&!window.opener.closed){try{window.opener.focus();}catch(e){}window.close();setTimeout(()=>{if(!window.closed)window.location.replace(dashboardUrl);},300);return;}window.location.replace(dashboardUrl);};const HM_CHAT_TEMP_PAUSED = false;

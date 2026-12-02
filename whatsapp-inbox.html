@@ -290,6 +290,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 
 .hm-location-inner #chatLocationPreview,#chatLocationPreview{grid-column:1/-1}.hm-location-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #b8dcd3;border-radius:10px;background:#effaf6}.hm-location-selected button{border:0;border-radius:9px;padding:12px 18px;background:#087f70;color:white;font-weight:700;cursor:pointer}.hm-location-empty{color:#68737d;font-size:13px;padding:8px 2px}
 .hm-form-preview{grid-column:1/-1;white-space:pre-wrap;max-height:220px;overflow:auto;padding:10px;border:1px solid #d7dde5;border-radius:9px;font-size:13px}.hm-location-panel-inner>#insertTradeInForm{grid-column:1/-1;background:#087f70;color:white;border:0;text-align:center;font-weight:700}.hm-location-panel-inner>#insertTradeInForm:disabled{opacity:.45}
+.hm-form-panel .hm-location-panel-inner{display:flex;flex-direction:column;gap:10px}.hm-form-panel .hm-form-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.hm-form-panel .hm-form-panel-head strong{font-size:16px}.hm-form-panel .hm-form-panel-head #closeChatForms{width:40px;height:40px;flex:0 0 40px;padding:0;text-align:center;font-size:22px;border-radius:10px}.hm-form-panel .hm-form-options{display:grid;grid-template-columns:1fr;gap:8px}.hm-form-panel .hm-form-options .hm-outlet-location-choice{width:100%;min-height:48px;padding:12px 14px;font-size:15px;text-align:left}.hm-form-panel .hm-form-options .hm-outlet-location-choice.is-selected{border-color:#0b8878;background:#e8f7f2;color:#086b60;font-weight:700}.hm-form-panel .hm-form-preview{white-space:pre-wrap;max-height:220px;overflow:auto;padding:12px;border:1px solid #d7dde5;border-radius:10px;font-size:13px;line-height:1.5;background:var(--card,#fff)}.hm-form-panel #insertSelectedChatForm{width:100%;min-height:48px;padding:12px 16px;background:#087f70;color:#fff;border:0;border-radius:10px;text-align:center;font-weight:700}.hm-form-panel #insertSelectedChatForm:disabled{opacity:.45}
 .hm-location-panel{padding:10px 12px;border-top:1px solid #e5e7eb;background:var(--panel,#fff)}.hm-location-panel-inner{display:grid;grid-template-columns:1fr auto;gap:8px}.hm-location-panel-inner>strong{align-self:center}.hm-location-panel-inner>button,.hm-outlet-location-choice{border:1px solid #d7dde5;border-radius:10px;padding:10px 12px;background:var(--card,#fff);color:inherit;text-align:left}.hm-location-panel-inner>#sendMyLocation,.hm-location-panel-inner>#outletLocationSearch,.hm-location-panel-inner>#outletLocationChoices{grid-column:1/-1}.hm-location-panel-inner>#outletLocationSearch{padding:10px;border:1px solid #d7dde5;border-radius:9px;min-width:0}.hm-location-panel-inner>#outletLocationChoices{display:grid;gap:6px;max-height:180px;overflow:auto}.hm-outlet-location-choice{width:100%;cursor:pointer}.hm-media-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* Final mobile chat viewport sizing: eliminate unused white strip above composer */
 @media(max-width:760px){
@@ -1236,12 +1237,16 @@ const CHAT_FORM_TEMPLATES={
 function showChatFormsPanel(){
  const host=$('chatFormsPanel');if(!host)return;
  let selectedForm=null;
+ host.classList.add('hm-form-panel');
  host.style.display='block';
- host.innerHTML='<div class="hm-location-panel-inner"><strong>Pilih Form</strong><button type="button" id="closeChatForms" aria-label="Tutup">×</button><button type="button" class="hm-outlet-location-choice" data-form="tradein">📱 Form Data Tukar Tambah</button><button type="button" class="hm-outlet-location-choice" data-form="sell">📱 Form Data Jual HP</button><div id="chatFormPreview" class="hm-form-preview">Pilih form untuk menyiapkan pesan.</div><button type="button" id="insertSelectedChatForm" disabled>Masukkan ke Pesan</button></div>';
+ host.innerHTML='<div class="hm-location-panel-inner"><div class="hm-form-panel-head"><strong>Pilih Form</strong><button type="button" id="closeChatForms" aria-label="Tutup">×</button></div><div class="hm-form-options"><button type="button" class="hm-outlet-location-choice" data-form="tradein">📱 Form Data Tukar Tambah</button><button type="button" class="hm-outlet-location-choice" data-form="sell">📱 Form Data Jual HP</button></div><div id="chatFormPreview" class="hm-form-preview" hidden></div><button type="button" id="insertSelectedChatForm" disabled>Masukkan ke Pesan</button></div>';
  $('closeChatForms').onclick=()=>{host.style.display='none';};
  host.querySelectorAll('[data-form]').forEach(button=>button.onclick=()=>{
   selectedForm=button.dataset.form;
-  $('chatFormPreview').textContent=CHAT_FORM_TEMPLATES[selectedForm];
+  host.querySelectorAll('[data-form]').forEach(item=>item.classList.toggle('is-selected',item===button));
+  const preview=$('chatFormPreview');
+  preview.textContent=CHAT_FORM_TEMPLATES[selectedForm];
+  preview.hidden=false;
   $('insertSelectedChatForm').disabled=false;
  });
  $('insertSelectedChatForm').onclick=()=>{

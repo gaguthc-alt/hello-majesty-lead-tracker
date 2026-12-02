@@ -416,7 +416,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
  }
 }
 
-.wa-window-status{font-size:12px;margin:8px 0 4px;padding:8px 10px;border-radius:9px;background:#e8f7ef;color:#087b58;line-height:1.45}.wa-window-status.expired{background:#fff2df;color:#925b0a}.wa-window-status.checking{background:#eef3f8;color:#526174}</style></head><body>
+.wa-window-status{font-size:12px;margin:8px 0 4px;padding:8px 10px;border-radius:9px;background:#e8f7ef;color:#087b58;line-height:1.45}.wa-window-status.expired{background:#fff2df;color:#925b0a}.wa-window-status.checking{background:#eef3f8;color:#526174}.wa-template-panel{margin:8px 0;padding:12px;border:1px solid #ead9b8;border-radius:10px;background:#fffaf0}.wa-template-panel select,.wa-template-panel input{width:100%;padding:10px;border:1px solid #d7e0e3;border-radius:8px;font:inherit;margin:5px 0 9px}.wa-template-panel .template-vars{display:grid;gap:6px}.wa-template-panel .template-preview{font-size:12px;color:#526174;white-space:pre-wrap;margin:8px 0}.wa-template-panel .template-send{margin-top:8px}</style></head><body>
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
@@ -1036,6 +1036,8 @@ function updateWhatsAppWindowUI(){
   if(!active)return;
   const state=getWhatsAppWindowState(active);
   const status=$('waWindowStatus'),input=$('replyText'),button=$('sendReply');
+  const templatePanel=$('waTemplatePanel');
+  if(templatePanel)templatePanel.style.display=state.active?'none':'block';
   if(status){
     if(state.active){
       status.className='wa-window-status';
@@ -1052,9 +1054,89 @@ function updateWhatsAppWindowUI(){
     input.placeholder=state.active?'Ketik balasan untuk pelanggan…':'Jendela tertutup · template approved diperlukan';
   }
   if(button&&!replySendInFlight&&!replyBlockedAfterUnknown){
-    button.disabled=!state.active;
-    button.textContent=state.active?'Kirim':'Template diperlukan';
+    button.disabled=false;
+    button.textContent=state.active?'Kirim':'Pilih Template';
+    button.onclick=state.active?sendReply:loadApprovedTemplates;
   }
+}
+let hmWaApprovedTemplates=[];
+function renderApprovedTemplateForm(){
+  const panel=$('waTemplatePanel');if(!panel)return;
+  if(!hmWaApprovedTemplates.length){panel.innerHTML='<div class="muted">Belum ada template WhatsApp berstatus APPROVED pada nomor ini.</div>';return;}
+  const options=hmWaApprovedTemplates.map((t,i)=>'<option value="'+i+'">'+esc(t.template_name||t.name||'Template')+' · '+esc(t.language||'id')+'</option>').join('');
+  panel.innerHTML='<label class="field-label" for="waTemplateSelect">Pilih template approved</label><select id="waTemplateSelect">'+options+'</select><div id="waTemplateFields" class="template-vars"></div><div id="waTemplatePreview" class="template-preview"></div><button id="waTemplateSend" class="btn template-send" type="button">Kirim Template</button>';
+  $('waTemplateSelect').onchange=renderSelectedTemplateFields;
+  $('waTemplateSend').onclick=sendApprovedTemplate;
+  renderSelectedTemplateFields();
+}
+function selectedApprovedTemplate(){
+  const index=Number($('waTemplateSelect')?.value||0);
+  return hmWaApprovedTemplates[index]||null;
+}
+function renderSelectedTemplateFields(){
+  const t=selectedApprovedTemplate(),host=$('waTemplateFields');if(!t||!host)return;
+  const body=String(t.content||'');
+  const nums=[...body.matchAll(/\\{\\{(\\d+)\\}\\}/g)].map(m=>Number(m[1]));
+  const count=nums.length?Math.max(...nums):0;
+  const unsupported=(t.header_type&&String(t.header_type).toUpperCase()!=='TEXT')||(Array.isArray(t.buttons)&&t.buttons.length>0);
+  host.innerHTML=Array.from({length:count},(_,i)=>'<label class="field-label">Variabel {{'+(i+1)+'}}<input id="waTemplateVar'+(i+1)+'" maxlength="500" placeholder="Isi variabel '+(i+1)+'"></label>').join('')+
+    (unsupported?'<div class="muted" style="color:#a15b18">Template ini memiliki header media atau tombol dinamis yang belum didukung oleh form ini. Pilih template teks sederhana.</div>':'');
+  const send=$('waTemplateSend');if(send)send.disabled=unsupported;
+  updateTemplatePreview();
+  host.querySelectorAll('input').forEach(input=>input.addEventListener('input',updateTemplatePreview));
+}
+function updateTemplatePreview(){
+  const t=selectedApprovedTemplate(),el=$('waTemplatePreview');if(!t||!el)return;
+  let preview=String(t.content||'');
+  const nums=[...preview.matchAll(/\\{\\{(\\d+)\\}\\}/g)].map(m=>Number(m[1]));
+  const count=nums.length?Math.max(...nums):0;
+  for(let i=1;i<=count;i++){const value=$('waTemplateVar'+i)?.value.trim()||'['+'Variabel '+i+']';preview=preview.replaceAll('{{'+i+'}}',value);}
+  el.textContent=preview||'Template tanpa isi teks yang dapat ditampilkan.';
+}
+async function loadApprovedTemplates(){
+  const button=$('sendReply'),panel=$('waTemplatePanel');
+  if(!active||!panel)return;
+  if(button){button.disabled=true;button.textContent='Memuat…';}
+  panel.innerHTML='<div class="muted">Memuat template approved…</div>';
+  try{
+    const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{action:'list_templates',conversation_id:active.id}});
+    if(error)throw error;
+    if(!data?.success)throw new Error(data?.error||'Template tidak dapat dimuat.');
+    hmWaApprovedTemplates=Array.isArray(data.templates)?data.templates:[];
+    const simple=hmWaApprovedTemplates.filter(t=>!(t.header_type&&String(t.header_type).toUpperCase()!=='TEXT')&&!(Array.isArray(t.buttons)&&t.buttons.length));
+    hmWaApprovedTemplates=simple;
+    renderApprovedTemplateForm();
+  }catch(e){
+    panel.innerHTML='<div class="muted" style="color:#a15b18">'+esc(e.message||'Gagal memuat template.')+'</div>';
+  }finally{updateWhatsAppWindowUI();}
+}
+async function sendApprovedTemplate(){
+  const t=selectedApprovedTemplate();if(!t||!active)return;
+  const body=String(t.content||'');
+  const nums=[...body.matchAll(/\\{\\{(\\d+)\\}\\}/g)].map(m=>Number(m[1]));
+  const count=nums.length?Math.max(...nums):0;
+  const parameters=[];
+  let preview=body;
+  for(let i=1;i<=count;i++){
+    const value=$('waTemplateVar'+i)?.value.trim()||'';
+    if(!value){alert('Isi semua variabel template terlebih dahulu.');return;}
+    parameters.push({type:'text',text:value});
+    preview=preview.replaceAll('{{'+i+'}}',value);
+  }
+  const components=count?[{type:'body',parameters}]:[];
+  const send=$('waTemplateSend');if(send){send.disabled=true;send.textContent='Mengirim…';}
+  try{
+    const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{
+      action:'send_template',conversation_id:active.id,
+      template:{name:t.template_name||t.name,language:{code:t.language||'id'},...(components.length?{components}:{})},
+      template_preview:preview||('Template WhatsApp: '+(t.template_name||t.name))
+    }});
+    if(error)throw error;
+    if(!data?.success)throw new Error(data?.error||'Template gagal dikirim.');
+    panel.innerHTML='<div class="muted">✓ Template berhasil dikirim.</div>';
+    await loadMessages();await load(true);
+  }catch(e){alert(e.message||'Template gagal dikirim.');}
+  finally{updateWhatsAppWindowUI();const send=$('waTemplateSend');if(send)send.disabled=false;}
 }
 function renderComposer(){
   const el=$('compose');if(!el)return;
@@ -1083,7 +1165,7 @@ function renderComposer(){
     updateWhatsAppWindowUI();
     return;
   }
-  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan untuk pelanggan…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
+  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan untuk pelanggan…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
   const input=$('replyText');const button=$('sendReply');
   input.value=draft;
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendReply();}});

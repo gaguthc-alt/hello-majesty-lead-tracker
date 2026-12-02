@@ -288,6 +288,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
  }
 }
 
+.hm-location-panel{padding:10px 12px;border-top:1px solid #e5e7eb;background:var(--panel,#fff)}.hm-location-panel-inner{display:grid;grid-template-columns:1fr auto;gap:8px}.hm-location-panel-inner>strong{align-self:center}.hm-location-panel-inner>button,.hm-outlet-location-choice{border:1px solid #d7dde5;border-radius:10px;padding:10px 12px;background:var(--card,#fff);color:inherit;text-align:left}.hm-location-panel-inner>#sendMyLocation,.hm-location-panel-inner>#outletLocationSearch,.hm-location-panel-inner>#outletLocationChoices{grid-column:1/-1}.hm-location-panel-inner>#outletLocationSearch{padding:10px;border:1px solid #d7dde5;border-radius:9px;min-width:0}.hm-location-panel-inner>#outletLocationChoices{display:grid;gap:6px;max-height:180px;overflow:auto}.hm-outlet-location-choice{width:100%;cursor:pointer}.hm-media-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* Final mobile chat viewport sizing: eliminate unused white strip above composer */
 @media(max-width:760px){
  body.mobile-chat-open .wrap>.detail{
@@ -1213,16 +1214,59 @@ function renderComposer(){
     updateWhatsAppWindowUI();
     return;
   }
-  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><input id="chatMediaFiles" type="file" accept="image/jpeg,image/png,video/mp4" multiple hidden><span class="hm-media-hint">Foto JPG/PNG maks. 5 MB · Video MP4 maks. 16 MB · hingga 5 file</span></div><div id="chatMediaPreview" class="hm-media-preview"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
+  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><button type="button" id="shareChatLocation" class="hm-media-add" aria-label="Bagikan lokasi" title="Bagikan lokasi">⌖</button><input id="chatMediaFiles" type="file" accept="image/jpeg,image/png,video/mp4" multiple hidden><span class="hm-media-hint">Foto/video · Bagikan lokasi</span></div><div id="chatLocationPanel" class="hm-location-panel" style="display:none"></div><div id="chatMediaPreview" class="hm-media-preview"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
   const input=$('replyText');const button=$('sendReply');
   input.value=draft;
   $('addChatMedia').onclick=()=>$('chatMediaFiles').click();
+  $('shareChatLocation').onclick=showChatLocationPanel;
   $('chatMediaFiles').addEventListener('change',handleChatMediaSelection);
   renderChatMediaPreview();
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendReply();}});
   button.onclick=sendReply;
   updateWhatsAppWindowUI();
   if(hadFocus&&!input.disabled){input.focus();try{input.setSelectionRange(selectionStart,selectionEnd);}catch(_e){}}
+}
+async function showChatLocationPanel(){
+ const host=$('chatLocationPanel');if(!host)return;
+ host.style.display='block';host.innerHTML='<div class="hm-location-panel-inner"><strong>Bagikan lokasi</strong><button type="button" id="closeChatLocation" aria-label="Tutup">×</button><button type="button" id="sendMyLocation">⌖ Lokasi Saya</button><input id="outletLocationSearch" type="search" placeholder="Cari outlet…"><div id="outletLocationChoices">Memuat outlet…</div></div>';
+ $('closeChatLocation').onclick=()=>{host.style.display='none';};
+ $('sendMyLocation').onclick=sendMyChatLocation;
+ const {data,error}=await sb.from('outlets').select('code,name,google_maps_url,latitude,longitude').eq('active',true).not('google_maps_url','is',null).order('name');
+ const list=$('outletLocationChoices');
+ if(error||!Array.isArray(data)){list.textContent='Daftar outlet belum dapat dimuat.';return;}
+ const render=(q='')=>{
+  const filtered=data.filter(o=>String(o.name||'').toLowerCase().includes(q.toLowerCase()));
+  list.innerHTML=filtered.length?filtered.map((o,i)=>'<button type="button" class="hm-outlet-location-choice" data-outlet-index="'+data.indexOf(o)+'">'+esc(o.name)+'</button>').join(''):'<span>Tidak ada outlet yang cocok.</span>';
+  list.querySelectorAll('[data-outlet-index]').forEach(btn=>btn.onclick=()=>sendOutletChatLocation(data[Number(btn.dataset.outletIndex)]));
+ };
+ $('outletLocationSearch').addEventListener('input',e=>render(e.target.value));render();
+}
+async function sendLocationText(message){
+ if(!active?.id)return;
+ const button=$('shareChatLocation');if(button)button.disabled=true;
+ try{
+  const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{conversation_id:active.id,message}});
+  if(error||!data?.success)throw new Error(data?.error||error?.message||'Lokasi gagal dikirim.');
+  const panel=$('chatLocationPanel');if(panel)panel.style.display='none';
+  await loadMessages?.();
+ }catch(error){alert(error.message||'Lokasi gagal dikirim.');}
+ finally{if(button)button.disabled=false;}
+}
+async function sendOutletChatLocation(outlet){
+ if(!outlet?.google_maps_url)return;
+ await sendLocationText('Lokasi '+outlet.name+': '+outlet.google_maps_url);
+}
+async function sendMyChatLocation(){
+ if(!navigator.geolocation){alert('Perangkat ini tidak mendukung GPS.');return;}
+ const button=$('sendMyLocation');if(button){button.disabled=true;button.textContent='Mengambil lokasi…';}
+ navigator.geolocation.getCurrentPosition(async position=>{
+  const lat=position.coords.latitude,lon=position.coords.longitude;
+  const url='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon);
+  await sendLocationText('Lokasi Saya: '+url);
+ },error=>{
+  alert(error.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk browser.':'Lokasi perangkat tidak dapat diperoleh. Coba lagi di area terbuka.');
+  if(button){button.disabled=false;button.textContent='⌖ Lokasi Saya';}
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
 let selectedChatFiles=[];
 function handleChatMediaSelection(event){

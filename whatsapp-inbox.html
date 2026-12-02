@@ -288,6 +288,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
  }
 }
 
+.hm-location-inner #chatLocationPreview,#chatLocationPreview{grid-column:1/-1}.hm-location-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #b8dcd3;border-radius:10px;background:#effaf6}.hm-location-selected button{border:0;border-radius:9px;padding:12px 18px;background:#087f70;color:white;font-weight:700;cursor:pointer}.hm-location-empty{color:#68737d;font-size:13px;padding:8px 2px}
 .hm-location-panel{padding:10px 12px;border-top:1px solid #e5e7eb;background:var(--panel,#fff)}.hm-location-panel-inner{display:grid;grid-template-columns:1fr auto;gap:8px}.hm-location-panel-inner>strong{align-self:center}.hm-location-panel-inner>button,.hm-outlet-location-choice{border:1px solid #d7dde5;border-radius:10px;padding:10px 12px;background:var(--card,#fff);color:inherit;text-align:left}.hm-location-panel-inner>#sendMyLocation,.hm-location-panel-inner>#outletLocationSearch,.hm-location-panel-inner>#outletLocationChoices{grid-column:1/-1}.hm-location-panel-inner>#outletLocationSearch{padding:10px;border:1px solid #d7dde5;border-radius:9px;min-width:0}.hm-location-panel-inner>#outletLocationChoices{display:grid;gap:6px;max-height:180px;overflow:auto}.hm-outlet-location-choice{width:100%;cursor:pointer}.hm-media-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* Final mobile chat viewport sizing: eliminate unused white strip above composer */
 @media(max-width:760px){
@@ -1226,46 +1227,52 @@ function renderComposer(){
   updateWhatsAppWindowUI();
   if(hadFocus&&!input.disabled){input.focus();try{input.setSelectionRange(selectionStart,selectionEnd);}catch(_e){}}
 }
+let selectedChatLocation=null;
+function renderSelectedChatLocation(){
+ const preview=$('chatLocationPreview');if(!preview)return;
+ preview.innerHTML=selectedChatLocation?'<div class="hm-location-selected"><span>'+esc(selectedChatLocation.label)+'</span><button type="button" id="sendSelectedChatLocation">Kirim Lokasi</button></div>':'<span class="hm-location-empty">Pilih Lokasi Saya atau salah satu outlet. Lokasi belum dikirim.</span>';
+ const send=$('sendSelectedChatLocation');if(send)send.onclick=async()=>{if(!selectedChatLocation)return;await sendLocationText(selectedChatLocation.message);};
+}
 async function showChatLocationPanel(){
  const host=$('chatLocationPanel');if(!host)return;
- host.style.display='block';host.innerHTML='<div class="hm-location-panel-inner"><strong>Bagikan lokasi</strong><button type="button" id="closeChatLocation" aria-label="Tutup">×</button><button type="button" id="sendMyLocation">⌖ Lokasi Saya</button><div id="outletLocationChoices">Memuat outlet…</div></div>';
+ selectedChatLocation=null;
+ host.style.display='block';host.innerHTML='<div class="hm-location-panel-inner"><strong>Bagikan lokasi</strong><button type="button" id="closeChatLocation" aria-label="Tutup">×</button><button type="button" id="sendMyLocation">⌖ Pilih Lokasi Saya</button><div id="outletLocationChoices">Memuat outlet…</div><div id="chatLocationPreview"></div></div>';
  $('closeChatLocation').onclick=()=>{host.style.display='none';};
- $('sendMyLocation').onclick=sendMyChatLocation;
+ $('sendMyLocation').onclick=selectMyChatLocation;
  const {data,error}=await sb.from('outlets').select('code,name,internal_label,google_maps_url,latitude,longitude').eq('active',true).not('google_maps_url','is',null).order('name');
  const list=$('outletLocationChoices');
  if(error||!Array.isArray(data)){list.textContent='Daftar outlet belum dapat dimuat.';return;}
- const render=(q='')=>{
-  const filtered=data.filter(o=>String(o.internal_label||o.name||'').toLowerCase().includes(q.toLowerCase()));
-  list.innerHTML=filtered.length?filtered.map((o,i)=>'<button type="button" class="hm-outlet-location-choice" data-outlet-index="'+data.indexOf(o)+'">'+esc(o.internal_label||o.name)+'</button>').join(''):'<span>Tidak ada outlet yang cocok.</span>';
-  list.querySelectorAll('[data-outlet-index]').forEach(btn=>btn.onclick=()=>sendOutletChatLocation(data[Number(btn.dataset.outletIndex)]));
- };
- render();
+ list.innerHTML=data.map((o,i)=>'<button type="button" class="hm-outlet-location-choice" data-outlet-index="'+i+'">'+esc(o.internal_label||o.name)+'</button>').join('');
+ list.querySelectorAll('[data-outlet-index]').forEach(btn=>btn.onclick=()=>{
+  const outlet=data[Number(btn.dataset.outletIndex)];
+  selectedChatLocation={label:outlet.internal_label||outlet.name,message:'Lokasi '+(outlet.internal_label||outlet.name)+': '+outlet.google_maps_url};
+  renderSelectedChatLocation();
+ });
+ renderSelectedChatLocation();
 }
 async function sendLocationText(message){
  if(!active?.id)return;
- const button=$('shareChatLocation');if(button)button.disabled=true;
+ const button=$('sendSelectedChatLocation');if(button){button.disabled=true;button.textContent='Mengirim…';}
  try{
   const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{conversation_id:active.id,message}});
   if(error||!data?.success)throw new Error(data?.error||error?.message||'Lokasi gagal dikirim.');
   const panel=$('chatLocationPanel');if(panel)panel.style.display='none';
+  selectedChatLocation=null;
   await loadMessages(true);
- }catch(error){alert(error.message||'Lokasi gagal dikirim.');}
- finally{if(button)button.disabled=false;}
+ }catch(error){alert(error.message||'Lokasi gagal dikirim.');if(button){button.disabled=false;button.textContent='Kirim Lokasi';}}
 }
-async function sendOutletChatLocation(outlet){
- if(!outlet?.google_maps_url)return;
- await sendLocationText('Lokasi '+(outlet.internal_label||outlet.name)+': '+outlet.google_maps_url);
-}
-async function sendMyChatLocation(){
+function selectMyChatLocation(){
  if(!navigator.geolocation){alert('Perangkat ini tidak mendukung GPS.');return;}
  const button=$('sendMyLocation');if(button){button.disabled=true;button.textContent='Mengambil lokasi…';}
- navigator.geolocation.getCurrentPosition(async position=>{
+ navigator.geolocation.getCurrentPosition(position=>{
   const lat=position.coords.latitude,lon=position.coords.longitude;
   const url='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon);
-  await sendLocationText('Lokasi Saya: '+url);
+  selectedChatLocation={label:'Lokasi Saya siap dibagikan',message:'Lokasi Saya: '+url};
+  renderSelectedChatLocation();
+  if(button){button.disabled=false;button.textContent='⌖ Perbarui Lokasi Saya';}
  },error=>{
   alert(error.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk browser.':'Lokasi perangkat tidak dapat diperoleh. Coba lagi di area terbuka.');
-  if(button){button.disabled=false;button.textContent='⌖ Lokasi Saya';}
+  if(button){button.disabled=false;button.textContent='⌖ Pilih Lokasi Saya';}
  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
 let selectedChatFiles=[];

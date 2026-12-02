@@ -3440,9 +3440,9 @@ function hmOpenLeadHandover(){
     const type=String(l.need_type||'').trim().toUpperCase();
     const handoverAt=l.sales_handover_at;
     const handedOver=!!handoverAt;
-    const ready=['QUALIFIED','POTENSIAL'].includes(q)||st==='QUALIFIED'||!!String(l.sales_claimed_by||'').trim();
+    const ready=!!String(l.cs_claimed_by||'').trim()||!!String(l.sales_claimed_by||'').trim();
     const salesReported=['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(sales);
-    return type!=='SERVICE' && handedOver && ready && !salesReported;
+    return type!=='SERVICE' && handedOver && !salesReported;
   });
   t.textContent='🤝 Lead Handover';
   b.innerHTML='<div class="small" style="margin-bottom:10px">Pantauan CS atas lead yang sudah di-handover. Lead tetap tampil meski sudah di-claim Sales, sampai Sales melaporkan hasilnya.</div>'+
@@ -6913,7 +6913,7 @@ function card(l){
  const canClaimCS=available&&!mg;
  const q=!mg&&l.cs_claimed_by===profile?.name&&l.status_lead==='CS LOCK'&&!l.qualification_result;
  const canRequalify=!mg&&l.cs_claimed_by===profile?.name&&l.status_lead==='CS LOCK'&&String(l.qualification_result||'').toUpperCase()==='POTENSIAL'&&!l.sales_claimed_by;
- const sh=!mg&&l.need_type!=='SERVICE'&&!l.sales_claimed_by&&['QUALIFIED','POTENSIAL'].includes(l.qualification_result)&&(l.cs_claimed_by===profile?.name||((!l.cs_claimed_by||l.sales_handover_at)&&window.hmCanSales));
+ const sh=!mg&&l.need_type!=='SERVICE'&&!l.sales_claimed_by&&!l.sales_handover_at&&l.cs_claimed_by===profile?.name;
  const sr=!mg&&l.sales_claimed_by===profile?.name&&(l.status_lead==='HANDLE'||(l.status_lead==='HASIL'&&String(l.sales_result||'').toUpperCase()==='POTENSIAL'));
  const isFac=!!window.hmCanFacilitator||String(profile?.role||'').toUpperCase()==='FACILITATOR';
  const isService=String(l.need_type||'').trim().toUpperCase()==='SERVICE';
@@ -6946,7 +6946,7 @@ function card(l){
  '</div>')+
  '<div class="row">'+
  (canClaimCS?'<button class="success" onclick="claimCS(\''+esc(l.lead_id)+'\')">Claim CS</button>':'')+
- ((q||canRequalify)?'<button type="button" class="success" onclick="window.qualify(\''+esc(l.lead_id)+'\')">'+(canRequalify?'↻ Ubah Qualification':'✓ Qualification')+'</button>':'')+
+ 
  (sv?'<button class="success" onclick="handoverService(\''+esc(l.lead_id)+'\')">🔧 Handover ke Teknisi</button>':'')+
  (sh?'<button class="success" onclick="handoverSales(\''+esc(l.lead_id)+'\')">'+(l.sales_handover_at?'📲 Kirim Ulang ke WA':'🤝 Handover & Kirim ke WA')+'</button>':'')+
  (sr?'<button type="button" class="success" onclick="window.salesResult(\''+esc(l.lead_id)+'\')">'+(String(l.sales_result||'').toUpperCase()==='POTENSIAL'?'↻ Ubah Hasil Sales':'Hasil Sales')+'</button><button class="secondary" onclick="shareSalesClaim(\''+esc(l.lead_id)+'\')">📢 Kirim ke WA Group</button>':'')+

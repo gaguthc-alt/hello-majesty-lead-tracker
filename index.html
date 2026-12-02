@@ -6892,20 +6892,22 @@ window.openFacilitatorReports=openFacilitatorReports;
 window.shareFacilitatorReport=shareFacilitatorReport;
 window.shareFacilitatorStock=shareFacilitatorStock;
 
-async function hmOpenLeadChat(leadUuid){
+async function hmOpenLeadChat(leadUuid,conversationId){
   try{
     const id=String(leadUuid||'').trim();
-    if(!id)return alert('Lead belum memiliki ID database.');
-    const {data,error}=await sb.from('chat_conversations').select('id').eq('lead_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle();
-    if(error)throw error;
-    if(!data?.id)return alert('Percakapan Chat untuk lead ini belum tersedia.');
-    // Tutup panel dashboard agar saat kembali tidak tersisa overlay "Tutup".
+    let chatId=String(conversationId||'').trim();
+    if(!chatId){
+      if(!id)return alert('Lead belum memiliki ID database.');
+      const {data,error}=await sb.from('chat_conversations').select('id').eq('lead_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+      if(error)throw error;
+      chatId=String(data?.id||'').trim();
+    }
+    if(!chatId)return alert('Histori Leads Chat untuk lead ini belum tersedia.');
     if(typeof hmCloseMainMenu==='function')hmCloseMainMenu();
-    const url='whatsapp-inbox.html';
-    window.open(url,'_blank');
+    window.open('whatsapp-inbox.html?conversation='+encodeURIComponent(chatId),'_blank');
   }catch(e){
     console.error('[HM Lead Chat]',e);
-    alert(e.message||'Percakapan Chat gagal dibuka.');
+    alert(e.message||'Histori Leads Chat gagal dibuka.');
   }
 }
 window.hmOpenLeadChat=hmOpenLeadChat;
@@ -6969,7 +6971,7 @@ function card(l){
  (sr?'<button type="button" class="success" onclick="window.salesResult(\''+esc(l.lead_id)+'\')">'+(String(l.sales_result||'').toUpperCase()==='POTENSIAL'?'↻ Ubah Hasil Sales':'Hasil Sales')+'</button><button class="secondary" onclick="shareSalesClaim(\''+esc(l.lead_id)+'\')">📢 Kirim ke WA Group</button>':'')+
  (canServiceClose?'<button type="button" class="success" onclick="openServiceClosing(\''+esc(l.lead_id)+'\')">✅ Closing Service</button>':'')+
  (canAskPIC?'<button class="secondary" type="button" onclick="sharePICQuestion(\''+esc(l.lead_id)+'\')">📲 Tanyakan PIC via WA Group</button>':'')+
- (hasChat?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+esc(l.id||'')+'\')">💬 Chat</button>':'')+
+ ((inboxConversationId&&(mg||isFac||own))?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+esc(l.id||'')+'\',\''+esc(inboxConversationId)+'\')">💬 Histori Leads Chat</button>':(hasChat?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+esc(l.id||'')+'\')">💬 Histori Leads Chat</button>':''))+
   (canContactCustomer&&isCentralInboxLead&&inboxConversationId?'<button class="success" type="button" onclick="window.hmOpenLeadWhatsAppInbox(\''+encodeURIComponent(inboxConversationId)+'\')">💬 Buka Lead Chatting</button>':'')+
 
  (own?'<button class="secondary" onclick="editLead(\''+esc(l.lead_id)+'\')">Buka / Update</button>':'')+

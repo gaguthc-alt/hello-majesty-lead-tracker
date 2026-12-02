@@ -6934,7 +6934,7 @@ function card(l){
  const canRequalify=!mg&&l.cs_claimed_by===profile?.name&&l.status_lead==='CS LOCK'&&String(l.qualification_result||'').toUpperCase()==='POTENSIAL'&&!l.sales_claimed_by;
  const sh=!mg&&l.need_type!=='SERVICE'&&!l.sales_claimed_by&&!l.sales_handover_at&&l.cs_claimed_by===profile?.name;
  const sr=!mg&&l.sales_claimed_by===profile?.name&&(l.status_lead==='HANDLE'||(l.status_lead==='HASIL'&&String(l.sales_result||'').toUpperCase()==='POTENSIAL'));
- const isFac=!!window.hmCanFacilitator||String(profile?.role||'').toUpperCase()==='FACILITATOR';
+ const isFac=!!window.hmCanFacilitator||String(profile?.role||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'));
  const isService=String(l.need_type||'').trim().toUpperCase()==='SERVICE';
  const hasChat=String(l.initial_data?.created_from||'').toUpperCase()==='HELLO_MAJESTY_CHAT'||String(l.source||'').toUpperCase()==='HELLO_MAJESTY_CHAT';
  const isCentralInboxLead=String(l.outlet||'').trim().toLowerCase()==='hello majesty'&&(String(l.initial_data?.origin||'').toUpperCase()==='WHATSAPP_INBOX'||String(l.initial_data?.intake_source||'').toUpperCase()==='WHATSAPP_INBOX'||!!l.initial_data?.conversation_id);

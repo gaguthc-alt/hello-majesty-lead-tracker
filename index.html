@@ -3368,7 +3368,8 @@ function hmLeadTrackerApplyFilter(){
  const pic=root.querySelector('#hmLTPic')?.value||'ALL';
  const period=root.querySelector('#hmLTPeriod')?.value||'ALL';
  const sort=root.querySelector('#hmLTSort')?.value||'NEWEST';
- const base=(leads||[]).filter(viewerLead).filter(hmLeadVisibleByMonth);
+ const activeIds=window.hmLeadTrackerActiveIds7d instanceof Set?window.hmLeadTrackerActiveIds7d:new Set();
+ const base=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(hmLeadVisibleByMonth);
  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  const filtered=base.filter(l=>{
   if(status==='ACTIVE'&&!getActiveLeadBucket(l))return false;
@@ -3403,9 +3404,24 @@ function hmLeadTrackerSetStatus(status){
  const el=root.querySelector('#hmLTStatus');if(el)el.value=status;
  hmLeadTrackerApplyFilter();
 }
-function hmOpenLeadTracker(){
+async function hmOpenLeadTracker(){
  const t=document.getElementById('mt'),b=document.getElementById('mb');if(!t||!b)return;
- const rows=(leads||[]).filter(viewerLead).filter(hmLeadVisibleByMonth);
+ t.textContent='👥 Lead Tracker — Data Lead';
+ b.innerHTML='<div class="box">Memuat lead yang masih dalam masa aktif 7 hari…</div>';
+ try{
+  const {data:conversations,error}=await sb.from('chat_conversations')
+   .select('lead_id,status,last_inbound_at,first_inbound_at,created_at')
+   .not('lead_id','is',null);
+  if(error)throw error;
+  const cutoff=Date.now()-7*24*60*60*1000;
+  const activeIds=new Set((conversations||[]).filter(x=>{
+   if(String(x.status||'').toUpperCase()==='CLOSED')return false;
+   const stamp=x.last_inbound_at||x.first_inbound_at||x.created_at;
+   const time=stamp?new Date(stamp).getTime():NaN;
+   return Number.isFinite(time)&&time>cutoff;
+  }).map(x=>String(x.lead_id)));
+  window.hmLeadTrackerActiveIds7d=activeIds;
+  const rows=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(hmLeadVisibleByMonth);
  const statuses=[['ALL','Semua'],['NOHANDOVER','Belum Handover CS → Sales'],['AVAILABLE','Available'],['CS LOCK','CS Lock'],['POTENSIAL','Potensial'],['QUALIFIED','Qualified'],['HANDLE','Handle Sales'],['CLOSING','Closing'],['GAGAL','Gagal'],['SERVICE','Service']];
  const outlets=[...new Set(rows.map(l=>String(l.outlet||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  const pics=[...new Set(rows.map(l=>String(l.sales_claimed_by||'').trim()||String(l.cs_claimed_by||'').trim()||String(l.cs_owner||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
@@ -3425,6 +3441,7 @@ function hmOpenLeadTracker(){
  '<button type="button" class="secondary" style="margin-top:10px" onclick="hmLeadTrackerResetFilters()">Reset Filter</button></div>'+
  '<div class="row" style="justify-content:space-between;align-items:center;margin:8px 0"><b>Daftar Lead</b><span id="hmLTCount" class="small"></span></div><div id="hmLeadTrackerList"></div></div>';
  $('modal').classList.remove('hidden');hmLeadTrackerApplyFilter();
+ }catch(e){console.error('[HM] Lead Tracker active 7d filter',e);b.innerHTML='<div class="box"><b>Gagal memuat masa aktif lead.</b><div class="small" style="margin-top:6px">Daftar tidak ditampilkan agar lead kedaluwarsa tidak tercampur. Coba refresh aplikasi.</div><button type="button" class="secondary" onclick="hmOpenLeadTracker()">Coba Lagi</button></div>';}
 }
 function hmLeadTrackerResetFilters(){const r=document.getElementById('hmLeadTrackerRoot');if(!r)return;['hmLTStatus','hmLTOutlet','hmLTPic','hmLTPeriod','hmLTSort'].forEach(id=>{const e=r.querySelector('#'+id);if(e)e.value=id==='hmLTSort'?'NEWEST':'ALL';});hmLeadTrackerApplyFilter();}
 

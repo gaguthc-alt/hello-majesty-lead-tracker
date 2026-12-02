@@ -203,7 +203,7 @@ body{background:radial-gradient(ellipse at 78% -8%,rgba(185,151,91,.19),transpar
         </section>
         <section id="period-semester" class="hidden">
           <h2>Laporan semester Juli–Desember</h2>
-          <div class="hint">Setiap bulan tetap ditampilkan. Jika belum ada transaksi atau laporan alokasi, nilainya ditandai — dan tidak mengambil angka dari bulan lain.</div>
+          <div class="hint">Bulan berjalan menampilkan laba dan hak investor secara real-time sebagai estimasi sementara. Setelah bulan ditutup, laporan final menggantikan estimasi ini dan menjadi dasar settlement semester.</div>
           <div id="semesterMonthReport"></div>
         </section>
       </div>
@@ -371,8 +371,26 @@ function renderReports(){
       });
     }
     const found=reportRows.filter(x=>String(x.month_start||'').slice(0,7)===m.key);
-    if(!found.length)return ['<tr><td>'+esc(m.label)+'</td><td colspan="5">Belum ada data.</td></tr>'];
-    return found.map(x=>'<tr><td>'+esc(m.label)+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td>'+Number(x.investment_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(x.allocated_amount)+'</b></td></tr>');
+    // Prioritaskan laporan final jika sudah diterbitkan; jangan tambahkan estimasi kedua.
+    if(found.length)return found.map(x=>'<tr><td>'+esc(m.label)+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td>'+Number(x.investment_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(x.allocated_amount)+'</b></td></tr>');
+    // Bulan berjalan ditampilkan real-time sebagai estimasi sementara, bukan alokasi final/settlement.
+    if(m.key===key){
+      const liveProfit=Math.max(0,Number(liveAllocation?.management_month_profit||0));
+      const livePool=Math.max(0,Number(liveAllocation?.investor_pool_estimate??liveProfit*0.10));
+      if(isManagement){
+        const total=portfolioRows.reduce((sum,p)=>sum+Math.max(0,Number(p.net_investment||0)),0);
+        const active=portfolioRows.filter(p=>Number(p.net_investment||0)>0&&total>0);
+        if(!active.length)return ['<tr><td>'+esc(m.label)+' · Berjalan</td><td colspan="5">Belum ada modal investor aktif.</td></tr>'];
+        return active.map(p=>{
+          const share=Number(p.net_investment||0)/total*100;
+          return '<tr><td>'+esc(m.label)+' · <span class="pill gold">BERJALAN · ESTIMASI</span></td><td>'+esc(p.investor_name||p.investor_alias||'-')+'</td><td>'+money(liveProfit)+'</td><td>'+money(livePool)+'</td><td>'+share.toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(livePool*share/100)+'</b></td></tr>';
+        });
+      }
+      const own=portfolioRows.find(p=>p.investor_id===investorId);
+      if(!own)return ['<tr><td>'+esc(m.label)+' · Berjalan</td><td colspan="5">Belum ada data investasi untuk akun ini.</td></tr>'];
+      return ['<tr><td>'+esc(m.label)+' · <span class="pill gold">BERJALAN · ESTIMASI</span></td><td>'+esc(own.investor_name||own.investor_alias||'Investor')+'</td><td>'+money(liveProfit)+'</td><td>'+money(livePool)+'</td><td>'+Number(liveAllocation?.investor_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(liveAllocation?.investor_allocation_estimate||0)+'</b></td></tr>'];
+    }
+    return ['<tr><td>'+esc(m.label)+'</td><td colspan="5">Belum ada data.</td></tr>'];
   });
   $('semesterMonthReport').innerHTML=table(['Bulan','Investor','Laba Management','Pool investor 10%','Porsi modal','Hak investor'],monthRows);
 }

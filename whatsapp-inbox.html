@@ -456,7 +456,7 @@ async function loadInboxProfile(){
   }catch(_e){}
   const management=profile.is_management===true||role.includes('MANAGEMENT')||role==='DIVISI'||role.includes('DEVELOPER');
   isInboxManagement=management;
-  isInboxFacilitator=!management&&role.includes('FACILITATOR');
+  isInboxFacilitator=!management&&(role.includes('FACILITATOR')||role.includes('FASILITATOR'));
   document.body.classList.toggle('management-inbox-view',management);
   canInboxCS=canCS;canInboxSales=canSales;
   maskPhoneNumbers=!management;

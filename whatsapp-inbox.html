@@ -677,8 +677,15 @@ async function openChat(id){
  else $('msgs').innerHTML='<div class="empty">Memuat pesan…</div>';
  await loadMessages(true);
  if(window.hmPendingTradeDraft?.message){
+  const ownsChat=active.claimed_by===me.id||active.sales_claimed_by===me.id;
   const draft=$('replyText');
-  if(draft){draft.value=window.hmPendingTradeDraft.message;draft.focus();draft.scrollIntoView({behavior:'smooth',block:'center'});}
+  if(ownsChat&&draft){
+   draft.value=window.hmPendingTradeDraft.message;
+   draft.focus();
+   draft.scrollIntoView({behavior:'smooth',block:'center'});
+  }else{
+   alert('Draft tukar tambah siap, tetapi hanya dapat dimasukkan ke chat yang menjadi PIC Anda. Pilih percakapan yang Anda claim sebagai CS atau Sales.');
+  }
  }
 
  await markConversationRead(id);

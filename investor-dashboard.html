@@ -169,7 +169,7 @@ body{background:radial-gradient(ellipse at 78% -8%,rgba(185,151,91,.19),transpar
       <div class="metric"><small id="investmentLabel">Investasi bersih Anda</small><strong id="myInvestment">Rp0</strong><div class="sub">Setoran dikurangi penarikan modal</div></div>
       <div class="metric"><small>Stok Management tersedia</small><strong id="availableStock">0 unit</strong><div class="sub" id="availableValue">Modal stok tersedia Rp0</div></div>
       <div class="metric"><small>Laba Management bulan ini</small><strong id="monthProfit">Rp0</strong><div class="sub">Hanya dari stok sumber Management</div></div>
-      <div class="metric"><small id="allocationLabel">Estimasi hak keuntungan Anda</small><strong id="myShare">Rp0</strong><div class="sub" id="mySharePct">Estimasi berjalan · belum final</div></div>
+      <div class="metric"><small id="allocationLabel">Hak keuntungan berjalan Anda</small><strong id="myShare">Rp0</strong><div class="sub" id="mySharePct">Berjalan · belum final</div></div>
     </div>
     <nav class="tabs">
       <button class="tab active" data-tab="overview">Ringkasan</button>
@@ -178,7 +178,7 @@ body{background:radial-gradient(ellipse at 78% -8%,rgba(185,151,91,.19),transpar
       <button class="tab" data-tab="reports">Laporan Bulanan</button><button class="tab" data-tab="semester">Settlement Semester</button>
     </nav>
     <section id="tab-overview" class="tab-panel">
-      <div class="panel"><div class="section-head"><div><h2>Posisi investasi</h2><div class="hint">Ringkasan posisi modal dan estimasi alokasi berjalan dari laba stok Management.</div></div></div><div id="positionSummary" class="empty">Memuat data…</div></div>
+      <div class="panel"><div class="section-head"><div><h2>Posisi investasi</h2><div class="hint">Ringkasan posisi modal dan alokasi berjalan dari laba stok Management.</div></div></div><div id="positionSummary" class="empty">Memuat data…</div></div>
       <div class="panel"><h2>Posisi perputaran modal</h2><div class="hint">Nilai modal stok Management dibandingkan dengan modal investor yang tercatat. Porsi investor ditampilkan secara proporsional karena modal dikelola sebagai pool bersama, bukan kepemilikan unit per investor.</div><div id="capitalPosition"></div></div>
       <div class="panel"><h2>Tren laba bulanan</h2><div class="hint">Perubahan laba Management dan hak profit Anda berdasarkan laporan alokasi yang sudah diterbitkan. Bulan tanpa laporan tidak dianggap nol.</div><div id="profitTrend"></div></div>
       <div class="panel"><h2>Rincian penjualan</h2><div class="hint">Rincian transaksi penjualan berdasarkan tanggal, produk, modal, harga jual, laba, dan outlet tersedia di menu Penjualan.</div><button class="tab" type="button" data-tab="sales" style="margin-top:12px">Lihat rincian di menu Penjualan</button></div>
@@ -198,12 +198,12 @@ body{background:radial-gradient(ellipse at 78% -8%,rgba(185,151,91,.19),transpar
         </div>
         <section id="period-current">
           <h2>Laporan bulan berjalan</h2>
-          <div class="hint">Hanya transaksi stok sumber Management pada bulan ini. Estimasi bulan berjalan bersifat sementara sampai laporan bulanan difinalisasi.</div>
+          <div class="hint">Hanya transaksi stok sumber Management pada bulan ini. Angka bulan berjalan mengikuti transaksi sampai laporan bulanan difinalisasi.</div>
           <div id="currentMonthReport"></div>
         </section>
         <section id="period-semester" class="hidden">
           <h2>Laporan semester Juli–Desember</h2>
-          <div class="hint">Bulan berjalan menampilkan laba dan hak investor secara real-time sebagai estimasi sementara. Setelah bulan ditutup, laporan final menggantikan estimasi ini dan menjadi dasar settlement semester.</div>
+          <div class="hint">Bulan berjalan menampilkan laba dan hak investor secara real-time dengan status BERJALAN. Setelah bulan ditutup, laporan final menjadi dasar settlement semester.</div>
           <div id="semesterMonthReport"></div>
         </section>
       </div>
@@ -310,18 +310,18 @@ async function loadDashboard(user){
   $('monthProfit').textContent=money(allocation.data?.management_month_profit ?? monthSales.reduce((a,x)=>a+Number(x.realized_profit||0),0));
   const monthReports=reportRows.filter(x=>String(x.month_start).slice(0,7)===month);
   const latest=monthReports[0]||reportRows[0];
-  $('allocationLabel').textContent=isManagement?'Total pool investor · 10% laba':'Estimasi hak profit Anda';
+  $('allocationLabel').textContent=isManagement?'Total pool investor · 10% laba':'Hak profit Anda';
   $('myShare').textContent=money(allocation.data?.investor_allocation_estimate ?? 0);
-  $('mySharePct').textContent=isManagement?'10% dari laba Management bulan berjalan · estimasi sementara':Number(allocation.data?.investor_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'% porsi modal × pool 10% · estimasi sementara';
+  $('mySharePct').textContent=isManagement?'10% dari laba Management bulan berjalan · BERJALAN':Number(allocation.data?.investor_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'% porsi modal × pool 10% · BERJALAN';
   const totalCapital=Number(allocation.data?.total_investor_capital||netInvestment);
   const livePool=Number(allocation.data?.investor_pool_estimate||0);
   const ownEstimate=Number(allocation.data?.investor_allocation_estimate||0);
   const recipientCount=(portfolio.data||[]).filter(x=>Number(x.net_investment||0)>0).length;
   const pct=Number(allocation.data?.investor_share_pct||0);
   if(isManagement){
-    $('positionSummary').innerHTML='<div class="grid" style="margin:0"><div class="metric"><small>Total investasi seluruh investor</small><strong>'+money(totalCapital)+'</strong></div><div class="metric"><small>Estimasi alokasi investor 10%</small><strong>'+money(livePool)+'</strong></div><div class="metric"><small>Jumlah investor penerima</small><strong>'+recipientCount+'</strong></div><div class="metric"><small>Total estimasi hak investor</small><strong>'+money(livePool)+'</strong></div></div><div class="hint">Perhitungan sementara untuk '+esc(String(allocation.data?.period_start||month))+' s.d. '+esc(String(allocation.data?.period_end||''))+', berdasarkan laba stok Management. Nilai dapat berubah sebelum laporan final.</div>';
+    $('positionSummary').innerHTML='<div class="grid" style="margin:0"><div class="metric"><small>Total investasi seluruh investor</small><strong>'+money(totalCapital)+'</strong></div><div class="metric"><small>Alokasi investor 10% berjalan</small><strong>'+money(livePool)+'</strong></div><div class="metric"><small>Jumlah investor penerima</small><strong>'+recipientCount+'</strong></div><div class="metric"><small>Total hak investor berjalan</small><strong>'+money(livePool)+'</strong></div></div><div class="hint">Perhitungan berjalan untuk '+esc(String(allocation.data?.period_start||month))+' s.d. '+esc(String(allocation.data?.period_end||''))+', berdasarkan laba stok Management. Nilai dapat berubah sebelum laporan final.</div>';
   }else{
-    $('positionSummary').innerHTML='<div class="grid" style="margin:0"><div class="metric"><small>Total investasi seluruh investor</small><strong>'+money(totalCapital)+'</strong></div><div class="metric"><small>Pool investor 10%</small><strong>'+money(livePool)+'</strong></div><div class="metric"><small>Modal bersih Anda</small><strong>'+money(netInvestment)+'</strong></div><div class="metric"><small>Estimasi hak keuntungan Anda</small><strong>'+money(ownEstimate)+'</strong></div></div><div class="hint">Porsi modal Anda '+pct.toLocaleString('id-ID',{maximumFractionDigits:4})+'%. Estimasi sementara, belum final atau dibayarkan.</div>';
+    $('positionSummary').innerHTML='<div class="grid" style="margin:0"><div class="metric"><small>Total investasi seluruh investor</small><strong>'+money(totalCapital)+'</strong></div><div class="metric"><small>Pool investor 10%</small><strong>'+money(livePool)+'</strong></div><div class="metric"><small>Modal bersih Anda</small><strong>'+money(netInvestment)+'</strong></div><div class="metric"><small>Hak keuntungan berjalan Anda</small><strong>'+money(ownEstimate)+'</strong></div></div><div class="hint">Porsi modal Anda '+pct.toLocaleString('id-ID',{maximumFractionDigits:4})+'%. Status berjalan, belum final atau dibayarkan.</div>';
   }
   renderStock();renderSales();renderReports();renderSemester();renderCapitalPosition(netInvestment);renderProfitTrend();
   if(isManagement){$('prospectAdmin').classList.remove('hidden');await loadProspectAdmin();}
@@ -529,7 +529,7 @@ function renderProfitTrend(){
     const statusColor=isCurrent?'#62d6a2':(hasData?'#d9bd7b':'#9fb0c6');
     return '<div style="flex:1;min-width:66px;text-align:center"><div style="height:164px;display:flex;align-items:flex-end;justify-content:center">'+bar+'</div><div style="font-size:11px;margin-top:7px">'+m.label+'</div><div style="font-size:10px;color:'+statusColor+'">'+m.status+'</div><div style="font-size:10px;color:#9fb0c6">'+(hasData?money(value):'—')+'</div></div>';
   }).join('');
-  $('profitTrend').innerHTML='<div style="display:flex;gap:12px;align-items:flex-end;overflow:auto;padding:8px 2px 14px">'+bars+'</div><div class="hint">Agustus–September berasal dari laporan manual, Oktober dari laporan tersedia. November dan bulan berjalan menampilkan akumulasi laba transaksi Management yang sudah tercatat; angka bulan berjalan masih sementara dan belum menjadi hak settlement resmi.</div>';
+  $('profitTrend').innerHTML='<div style="display:flex;gap:12px;align-items:flex-end;overflow:auto;padding:8px 2px 14px">'+bars+'</div><div class="hint">Agustus–September berasal dari laporan manual, Oktober dari laporan tersedia. November dan bulan berjalan menampilkan akumulasi laba transaksi Management yang sudah tercatat; angka bulan berjalan masih berjalan dan belum menjadi hak settlement resmi.</div>';
 }
 function renderRecent(){
   const rows=salesRows.slice(0,5).map(x=>'<tr><td>'+fmtDate(x.sold_at)+'</td><td>'+esc([x.product,x.variant].filter(Boolean).join(' '))+'</td><td>'+money(x.capital_cost)+'</td><td>'+money(x.sale_price)+'</td><td>'+money(x.realized_profit)+'</td><td>'+esc(x.sold_outlet||'-')+'</td></tr>');

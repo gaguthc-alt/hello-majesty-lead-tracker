@@ -708,6 +708,7 @@ function renderList(){
 }
 async function openChat(id){
  const selected=rows.find(c=>c.id===id);if(!selected)return;
+ if(active?.id!==id){selectedChatFiles=[];}
  active=selected;renderList();renderHead();
  // On mobile, the read-only chat viewer is below the conversation list.
  // Bring it into view as soon as a management user selects a conversation.
@@ -739,6 +740,7 @@ async function openChat(id){
 function returnToInboxList(){
  // Restore the original mobile inbox list state; do not leave the split list/detail view.
  document.body.classList.remove('mobile-chat-open');
+ selectedChatFiles=[];
  active=null;
  leadReviewOpenFor=null;
  leadDraftConversationId=null;

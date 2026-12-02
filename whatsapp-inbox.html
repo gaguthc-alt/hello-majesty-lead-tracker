@@ -1228,7 +1228,7 @@ function renderComposer(){
 }
 async function showChatLocationPanel(){
  const host=$('chatLocationPanel');if(!host)return;
- host.style.display='block';host.innerHTML='<div class="hm-location-panel-inner"><strong>Bagikan lokasi</strong><button type="button" id="closeChatLocation" aria-label="Tutup">×</button><button type="button" id="sendMyLocation">⌖ Lokasi Saya</button><input id="outletLocationSearch" type="search" placeholder="Cari outlet…"><div id="outletLocationChoices">Memuat outlet…</div></div>';
+ host.style.display='block';host.innerHTML='<div class="hm-location-panel-inner"><strong>Bagikan lokasi</strong><button type="button" id="closeChatLocation" aria-label="Tutup">×</button><button type="button" id="sendMyLocation">⌖ Lokasi Saya</button><div id="outletLocationChoices">Memuat outlet…</div></div>';
  $('closeChatLocation').onclick=()=>{host.style.display='none';};
  $('sendMyLocation').onclick=sendMyChatLocation;
  const {data,error}=await sb.from('outlets').select('code,name,internal_label,google_maps_url,latitude,longitude').eq('active',true).not('google_maps_url','is',null).order('name');
@@ -1239,7 +1239,7 @@ async function showChatLocationPanel(){
   list.innerHTML=filtered.length?filtered.map((o,i)=>'<button type="button" class="hm-outlet-location-choice" data-outlet-index="'+data.indexOf(o)+'">'+esc(o.internal_label||o.name)+'</button>').join(''):'<span>Tidak ada outlet yang cocok.</span>';
   list.querySelectorAll('[data-outlet-index]').forEach(btn=>btn.onclick=()=>sendOutletChatLocation(data[Number(btn.dataset.outletIndex)]));
  };
- $('outletLocationSearch').addEventListener('input',e=>render(e.target.value));render();
+ render();
 }
 async function sendLocationText(message){
  if(!active?.id)return;

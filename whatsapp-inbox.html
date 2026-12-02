@@ -767,13 +767,15 @@ function renderHead(){
  const leadButton=canInboxCS&&mine?(active.lead_id?'<span class="tag lead-created">✓ Lead sudah dibuat</span>':active.lead_decision==='NOT_LEAD'?'<span class="tag lock">BUKAN LEAD</span>':'<button id="openLeadForm" class="btn" type="button">＋ Buat Lead</button>'):'';
  const isServiceLead=String(active._leadNeedType||'').trim().toUpperCase()==='SERVICE';
  const handlerLabel=isServiceLead?'<span>Teknisi: '+esc(active._servicePic||'Belum di-claim')+'</span>':'<span>Sales: '+esc(active.sales_claimed_by?(active.sales_claimed_name||'Sales'):'Belum di-claim')+'</span>';
- $('head').innerHTML='<div class="chat-identity"><button type="button" class="chat-back" id="backToInboxList" aria-label="Kembali ke daftar chat">← Kembali</button><div class="chat-title"><b>'+esc(inboxCustomerName(active))+'</b><span class="tag">Sumber: '+esc(sourceLabel(active))+'</span></div></div><div class="chat-meta"><span>'+esc(active.status||'NEW')+'</span><span>CS: '+esc(active.claimed_by?(active.claimed_name||'CS'):'Belum ditetapkan')+'</span>'+handlerLabel+'</div><div class="actions">'+(isInboxManagement?'<button id="askPicDetail" class="btn" type="button">💬 TANYA PIC</button>':'')+ownershipIndicator+leadButton+(isInboxManagement?'<button id="deleteConversation" class="danger" type="button">🗑 Hapus Percakapan</button>':'')+'</div>';
+ const leadHandoverHost=canInboxCS&&mine&&active.lead_id&&!isServiceLead?'<div id="chatLeadHandover" style="margin-top:8px"></div>':'';
+ $('head').innerHTML='<div class="chat-identity"><button type="button" class="chat-back" id="backToInboxList" aria-label="Kembali ke daftar chat">← Kembali</button><div class="chat-title"><b>'+esc(inboxCustomerName(active))+'</b><span class="tag">Sumber: '+esc(sourceLabel(active))+'</span></div></div><div class="chat-meta"><span>'+esc(active.status||'NEW')+'</span><span>CS: '+esc(active.claimed_by?(active.claimed_name||'CS'):'Belum ditetapkan')+'</span>'+handlerLabel+'</div><div class="actions">'+(isInboxManagement?'<button id="askPicDetail" class="btn" type="button">💬 TANYA PIC</button>':'')+ownershipIndicator+leadButton+(isInboxManagement?'<button id="deleteConversation" class="danger" type="button">🗑 Hapus Percakapan</button>':'')+'</div>'+leadHandoverHost;
  if($('backToInboxList'))$('backToInboxList').onclick=returnToInboxList;
  if($('openLeadForm'))$('openLeadForm').onclick=()=>{leadReviewOpenFor=active.id;renderLeadReview();$('leadReview')?.scrollIntoView({behavior:'smooth',block:'start'});};
  if($('claim'))$('claim').onclick=claim;
  if($('askPicDetail'))$('askPicDetail').onclick=()=>openManagementReminder(active.id);
  if($('deleteConversation'))$('deleteConversation').onclick=deleteConversation;
  renderComposer();renderLeadReview();
+ if(leadHandoverHost)loadChatLeadHandover();
 }
 function managementReminderText(c){
  const customer=String(c?.customer_name||'Customer').trim();
@@ -954,27 +956,45 @@ async function markChatNotLead(){
     alert('Percakapan ditandai Bukan Lead. Kontak dan riwayat chat tetap tersimpan.');
   }catch(e){alert(e.message||'Gagal menyimpan keputusan.');if(button)button.disabled=false;}
 }
-async function loadLinkedLeadStatus(){
-  const target=$('leadLinkStatus');if(!target||!active?.lead_id)return;
-  const {data,error}=await sb.from('leads').select('lead_id,qualification_result,sales_handover_at,sales_claimed_by').eq('lead_id',active.lead_id).maybeSingle();
-  if(error||!data){target.textContent='Lead sudah terhubung. Status rinci dapat dilihat di Lead Tracker.';return;}
-  const q=data.qualification_result||'BELUM QUALIFIED';  if(data.sales_claimed_by){target.textContent='Sales sudah claim oleh '+data.sales_claimed_by+'. Lanjutkan tindak lanjut melalui Lead Tracker.';return;}
-  if(data.sales_handover_at){target.textContent='Sudah di-handover ke Sales. Menunggu Sales melakukan Claim.';return;}
-  if(['QUALIFIED','POTENSIAL'].includes(q)){
-    target.innerHTML='Status: <b>'+esc(q)+'</b> · siap dikirim ke Sales. <button id="handoverLead" class="btn" style="margin-left:8px">Handover ke Sales</button>';
-    $('handoverLead').onclick=handoverChatLead;
-  }else{
-    target.textContent='Status: '+q+'. Lanjutkan kualifikasi/follow-up CS sampai memenuhi syarat handover.';
+async function loadChatLeadHandover(){
+ const host=$('chatLeadHandover');
+ const conversation=active;
+ if(!host||!conversation?.lead_id||conversation.claimed_by!==me.id)return;
+ host.innerHTML='<span class="muted">Memeriksa status handover…</span>';
+ try{
+  // chat_conversations.lead_id stores leads.id (UUID), while the handover RPC
+  // accepts the public leads.lead_id business identifier. Resolve both safely.
+  const {data,error}=await sb.from('leads')
+   .select('id,lead_id,need_type,sales_handover_at,sales_handover_by,sales_claimed_by')
+   .eq('id',conversation.lead_id).maybeSingle();
+  if(error)throw error;
+  if(!active||active.id!==conversation.id)return;
+  if(!data){host.textContent='Lead terkait tidak ditemukan. Handover tidak dapat dilakukan.';return;}
+  if(String(data.need_type||'').trim().toUpperCase()==='SERVICE'){host.textContent='Lead SERVICE menggunakan alur handover teknisi.';return;}
+  if(data.sales_claimed_by){
+   host.innerHTML='<span class="tag">✓ Sudah di-claim Sales: '+esc(data.sales_claimed_by)+'</span>';return;
   }
-}
-async function handoverChatLead(){
-  const b=$('handoverLead');if(b)b.disabled=true;
-  try{
-    const {data,error}=await sb.rpc('handover_lead_to_sales',{p_lead_id:active.lead_id});
-    if(error)throw error;
-    await loadLinkedLeadStatus();
-    alert('Handover berhasil. Lead sekarang menunggu Sales Claim di Lead Tracker.');
-  }catch(e){alert(e.message||'Handover gagal.');if(b)b.disabled=false;}
+  if(data.sales_handover_at){
+   host.innerHTML='<span class="tag">✓ Sudah di-handover oleh '+esc(data.sales_handover_by||'CS')+' · Menunggu Sales Claim</span>';return;
+  }
+  host.innerHTML='<button id="handoverChatLead" class="btn" type="button">🤝 Handover ke Sales</button>';
+  const button=$('handoverChatLead');
+  if(button)button.onclick=async()=>{
+   button.disabled=true;button.textContent='Memproses handover…';
+   try{
+    const {error:handoverError}=await sb.rpc('handover_lead_to_sales',{p_lead_id:data.lead_id});
+    if(handoverError)throw handoverError;
+    await loadChatLeadHandover();
+    alert('Handover berhasil. Lead masuk antrean Sales di Lead Tracker. Riwayat atribusi CS tetap tercatat.');
+   }catch(e){
+    alert(e.message||'Handover gagal.');
+    if(button){button.disabled=false;button.textContent='🤝 Handover ke Sales';}
+   }
+  };
+ }catch(e){
+  console.error('[HM chat lead handover]',e);
+  if(active?.id===conversation.id)host.textContent='Status handover gagal dimuat: '+(e.message||String(e));
+ }
 }
 async function claim(){const b=$('claim');if(b)b.disabled=true;try{const {data,error}=await sb.rpc('hm_claim_chat_conversation',{p_conversation_id:active.id});if(error)throw error;active=data;await load();renderHead();alert('Chat berhasil di-claim. Anda menjadi PIC percakapan ini.');}catch(e){alert(e.message||'Claim gagal. Chat mungkin sudah diambil CS lain.');await load();}}
 const chatMessageCache=new Map();

@@ -431,7 +431,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
-let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null;
+let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null;
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function displayPhone(value){
@@ -456,6 +456,7 @@ async function loadInboxProfile(){
   }catch(_e){}
   const management=profile.is_management===true||role.includes('MANAGEMENT')||role==='DIVISI'||role.includes('DEVELOPER');
   isInboxManagement=management;
+  isInboxFacilitator=!management&&role.includes('FACILITATOR');
   document.body.classList.toggle('management-inbox-view',management);
   canInboxCS=canCS;canInboxSales=canSales;
   maskPhoneNumbers=!management;
@@ -565,12 +566,13 @@ async function load(quiet=false,force=false){
     let conversationQuery=sb.from('chat_conversations').select('id,customer_name,customer_phone,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,cs_claim_enabled');
     // Tampilkan chat milik PIC serta percakapan yang terhubung ke lead SERVICE
     // yang ditugaskan kepada teknisi ini. Jangan bocorkan chat PIC lain.
-    if(!isInboxManagement&&(canInboxCS||canInboxSales)){
+    if(!isInboxManagement&&!isInboxFacilitator&&(canInboxCS||canInboxSales)){
       const serviceFilter=assignedServiceLeadIds.size
         ? ',lead_id.in.('+Array.from(assignedServiceLeadIds).join(',')+')'
         : '';
       conversationQuery=conversationQuery.or('claimed_by.eq.'+me.id+',sales_claimed_by.eq.'+me.id+serviceFilter);
     }
+    // Facilitator dapat melihat chat berdasarkan sumber yang dipetakan; RLS database membatasi outlet dan Content Creator.
     const {data,error}=await withInboxTimeout(
       conversationQuery.order('updated_at',{ascending:false}).limit(500),
       'Memuat daftar percakapan',12000

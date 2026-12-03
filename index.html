@@ -6957,7 +6957,7 @@ function card(l){
  const canAskPIC=!!window.hmCanFacilitator||['DIVISI','FASILITATOR'].includes(String(profile?.role||'').toUpperCase().replace(/_/g,' '))||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>['DIVISI','FASILITATOR'].includes(String(r||'').toUpperCase().replace(/_/g,' '))));
  const qualified=l.status_lead==='QUALIFIED';
  const limited=(l.status_lead==='CS LOCK'&&!q&&!mg)||(l.status_lead==='HANDLE'&&!own&&!mg);
- const displayStatus=l.sales_result==='CLOSING'?'HASIL • CLOSING':l.sales_result==='GAGAL'?'HASIL • GAGAL':l.qualification_result==='GAGAL'?'HASIL • GAGAL':l.qualification_result==='POTENSIAL'?'POTENSIAL • FOLLOW-UP':l.status_lead==='HASIL'?'HASIL':l.status_lead==='QUALIFIED'?'QUALIFIED':l.status_lead;
+ const displayStatus=l.sales_result==='CLOSING'?'HASIL • CLOSING':l.sales_result==='GAGAL'?'HASIL • GAGAL':l.qualification_result==='GAGAL'?'HASIL • GAGAL':l.status_lead==='HASIL'?'HASIL':l.sales_claimed_by?'HANDLE SALES':l.cs_claimed_by?'CS LOCK':l.qualification_result==='POTENSIAL'||l.sales_result==='POTENSIAL'?'POTENSIAL • FOLLOW-UP':l.status_lead==='QUALIFIED'?'QUALIFIED':l.status_lead;
  return '<div class="lead" data-lead-id="'+esc(l.lead_id)+'"><h3>'+esc(l.customer||'Lead')+' <span class="badge">'+esc(displayStatus)+'</span></h3>'+
  '<div style="margin:7px 0 6px"><span class="badge" style="font-size:13px;background:#eef6ff;border:1px solid #b8d7ff;color:#145da0">'+esc(leadTypeLabel(l))+'</span></div>'+
  '<div class="small">Tanggal Lead Masuk: '+esc((()=>{const d=l.created_at?new Date(l.created_at):null;return d&&!isNaN(d.getTime())?d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'-';})())+'</div>'+
@@ -8201,14 +8201,14 @@ function getActiveLeadBucket(l){
  const cs=String(l.qualification_result||'').toUpperCase();
  const sales=String(l.sales_result||'').toUpperCase();
  const finalResult=(sales==='CLOSING'||sales==='GAGAL'||cs==='GAGAL'||cs==='CLOSING'||String(l.hasil||'').toUpperCase()==='GAGAL'||String(l.hasil||'').toUpperCase()==='LOST'||String(l.hasil||'').toUpperCase()==='CLOSING');
- // POTENSIAL masih aktif untuk follow-up, meskipun status_lead tersimpan sebagai HASIL.
- if(!finalResult&&(cs==='POTENSIAL'||sales==='POTENSIAL'))return 'POTENSIAL';
  if(finalResult||status==='HASIL')return '';
- // Kategori dibuat eksklusif: satu lead hanya masuk satu bucket.
+ // Status aktif mengikuti PIC yang sedang bertanggung jawab, bukan hasil follow-up.
+ // POTENSIAL tetap tersimpan di qualification_result/sales_result sebagai catatan.
  if(status==='SERVICE'||(String(l.need_type||'').trim().toUpperCase()==='SERVICE'&&l.service_pic))return 'SERVICE';
- if(status==='HANDLE'||l.sales_claimed_by)return 'HANDLE';
- if(status==='QUALIFIED'&&!l.sales_claimed_by)return 'QUALIFIED';
- if(status==='CS LOCK'&&!cs)return 'CS LOCK';
+ if(l.sales_claimed_by||status==='HANDLE')return 'HANDLE';
+ if(l.cs_claimed_by||status==='CS LOCK')return 'CS LOCK';
+ if(!finalResult&&(cs==='POTENSIAL'||sales==='POTENSIAL'))return 'POTENSIAL';
+ if(status==='QUALIFIED')return 'QUALIFIED';
  if(status==='AVAILABLE')return 'AVAILABLE';
  return '';
 }

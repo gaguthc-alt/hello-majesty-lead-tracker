@@ -7214,6 +7214,10 @@ async function salesResult(id){
  const mt=$('mt'),mb=$('mb'),modal=$('modal');
  if(!mt||!mb||!modal)return alert('Panel Hasil Sales belum siap. Silakan buka Lead Aktif kembali.');
  if(!sb)return alert('Koneksi database belum siap. Silakan refresh aplikasi.');
+ // Tampilkan respons langsung saat data referensi dimuat.
+ mt.textContent='Menyiapkan Hasil Sales…';
+ mb.innerHTML='<div class="box" style="text-align:center;padding:24px"><b>Memuat data closing…</b><div class="small" style="margin-top:8px">Menyiapkan stok, tim Sales, dan metode pembayaran.</div></div>';
+ modal.classList.remove('hidden');
 
  // Walk-In dari kartu stock memilih seluruh unit READY yang memang diizinkan RLS/unit_access_rules.
  // Lead biasa tetap dibatasi pada outlet lead.
@@ -7223,24 +7227,28 @@ async function salesResult(id){
    .select('id,color,asking_price,status,outlet,product_master!inner(product,variant)')
    .eq('status','READY');
  if(!isStockWalkinClosing) stockQuery=stockQuery.eq('outlet',l.outlet||profile.outlet);
- const st=await stockQuery.order('product_id').order('color');
- await hmLoadBuybackProducts();
- if(st.error)return alert('Stock gagal dimuat: '+st.error.message);
+ const [st,buybackLoad,salesRpc]=await Promise.all([
+   stockQuery.order('product_id').order('color'),
+   hmLoadBuybackProducts(),
+   sb.rpc('get_outlet_sales_members',{p_outlet:l.outlet||profile.outlet})
+ ]);
+ if(st.error){modal.classList.add('hidden');return alert('Stock gagal dimuat: '+st.error.message);}
  const rows=(st.data||[]).map(s=>({
    ...s,
    product:s.product_master?.product||'',
    variant:s.product_master?.variant||''
  }));
- const salesRpc=await sb.rpc('get_outlet_sales_members',{p_outlet:l.outlet||profile.outlet});
  const salesTeam=(salesRpc.error?[]:(salesRpc.data||[])).filter(x=>x.user_id!==profile?.user_id);
  const additionalRoles=(Array.isArray(window.hmRoles)?window.hmRoles:[]).map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '));
  const canFreelanceInternal=isStockWalkinClosing && (String(profile?.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')==='FREELANCE INTERNAL' || additionalRoles.includes('FREELANCE INTERNAL'));
- const detailResult=rows.length?await sb.from('stock_units').select('id,imei_1,grade,battery_health,condition,partner_name,source_type').in('id',rows.map(s=>s.id)):{data:[],error:null};
+ const [detailResult,pm,fa]=await Promise.all([
+   rows.length?sb.from('stock_units').select('id,imei_1,grade,battery_health,condition,partner_name,source_type').in('id',rows.map(s=>s.id)):Promise.resolve({data:[],error:null}),
+   sb.from('payment_methods').select('id,code,name').eq('active',true).order('name'),
+   sb.from('financial_accounts').select('id,code,name,account_type,outlet').eq('active',true).order('code')
+ ]);
  const stockDetailMap=Object.fromEntries((detailResult.error?[]:(detailResult.data||[])).map(x=>[String(x.id),x]));
  const opts=rows.map(s=>{const d=stockDetailMap[String(s.id)]||{},imei=String(d.imei_1||'').replace(/\D/g,'').slice(-4),extra=[s.color||'',d.grade?'Grade '+d.grade:'',d.battery_health!=null?'BH '+d.battery_health+'%':'',imei?'IMEI ••••'+imei:'',d.partner_name?'Stok '+d.partner_name:''].filter(Boolean);return '<option value="'+esc(s.id)+'">'+esc([s.product,s.variant,s.color].filter(Boolean).join(' — '))+' • '+esc(extra.filter(x=>x!==s.color).join(' • ')||'Unit READY')+' • List Rp'+Number(s.asking_price||0).toLocaleString('id-ID')+'</option>';}).join('');
  const salesOpts=salesTeam.map(x=>'<label style="display:flex!important;align-items:center;justify-content:flex-start;width:100%;gap:10px;margin:7px 0;box-sizing:border-box"><input type="checkbox" class="closingSalesMember" value="'+esc(x.user_id)+'" style="width:22px!important;min-width:22px!important;max-width:22px!important;height:22px;flex:0 0 22px;padding:0;margin:0"> <span style="display:block!important;flex:1;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word">'+esc(x.name||'-')+'</span></label>').join('');
- const pm=await sb.from('payment_methods').select('id,code,name').eq('active',true).order('name');
- const fa=await sb.from('financial_accounts').select('id,code,name,account_type,outlet').eq('active',true).order('code');
  const currentOutlet=String(profile?.outlet||'').trim();
  // Tampilkan seluruh akun aktif di awal. Penyaringan Kas dilakukan setelah stock dipilih,
  // berdasarkan outlet stock (atau outlet user untuk user non-management).

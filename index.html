@@ -8099,52 +8099,80 @@ function showFollowupToday(mode){
  $('leads').innerHTML='<div class="box"><div class="row" style="justify-content:space-between"><h3>'+title+'</h3><button class="secondary" onclick="render()">← Kembali</button></div><p class="small">Customer POTENSIAL yang masih aktif, sesuai PIC dan tanggal follow-up.</p></div>'+
  (items.map(historyCard).join('')||'<p class="small">Tidak ada customer pada daftar ini.</p>');
 }
-function showNeedsAttention(){
- // Perlu Perhatian = lead aktif yang terlambat follow-up atau belum punya jadwal.
- // PIC aktif: Sales setelah claim; jika belum, CS.
- const panel=document.getElementById('hmMenuPanel');
- if(panel)panel.classList.add('hidden');
- const modal=document.getElementById('modal');
- if(modal)modal.classList.add('hidden');
-
- const iso=localDateISO();
- const items=leads.filter(viewerLead).map(l=>{
-   const csResult=String(l.qualification_result||'').toUpperCase();
-   const salesResult=String(l.sales_result||'').toUpperCase();
-   const status=String(l.status_lead||'').toUpperCase();
-
-   if(salesResult==='CLOSING'||salesResult==='GAGAL')return null;
-   if(!l.sales_claimed_by && (csResult==='CLOSING'||csResult==='GAGAL'))return null;
-
-   const active=(csResult==='POTENSIAL'||salesResult==='POTENSIAL'||status==='QUALIFIED'||status==='HANDLE'||status==='CS LOCK');
-   if(!active)return null;
-
-   const pic=l.sales_claimed_by?String(l.sales_claimed_by).trim():String(l.cs_claimed_by||'').trim();
-   if(!pic)return null;
-
-   const date=String(l.sales_claimed_by?l.sales_follow_up_date:l.cs_follow_up_date||'').slice(0,10);
-   let reason='';
-   if(!date)reason='⚠️ Belum ada tanggal follow-up';
-   else if(date<iso)reason='🔴 Follow-up terlambat • '+date;
-   else return null;
-
-   return {lead:l,reason,pic,date};
- }).filter(Boolean);
-
- items.sort((a,b)=>(a.date||'0000-00-00').localeCompare(b.date||'0000-00-00'));
-
- const cards=items.map(x=>{
-   const l=x.lead;
-   return historyCard(l).replace(
-    '<div class="lead">',
-    '<div class="lead" style="border-left:4px solid #dc2626"><div class="small" style="margin-bottom:7px;font-weight:700;color:#b42318">'+esc(x.reason)+' • PIC: '+esc(x.pic)+'</div>'
-   );
+async function showNeedsAttention(){
+ // Perlu Perhatian berbasis kejadian operasional, bukan tanggal follow-up manual.
+ const panel=document.getElementById('hmMenuPanel'); if(panel)panel.classList.add('hidden');
+ const modal=document.getElementById('modal'); if(modal)modal.classList.add('hidden');
+ const root=$('leads');
+ root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between"><h3>🔴 Perlu Perhatian</h3><button class="secondary" onclick="render()">← Kembali</button></div><div class="small">Memeriksa chat, SLA Sales, handover, dan masa aktif percakapan…</div></div>';
+ const now=Date.now(), day=86400000, items=[];
+ const add=(key,conversation,reason,when,lead)=>{
+  items.push({key,conversation,reason,when:when?new Date(when).getTime():0,lead});
+ };
+ try{
+  // Percakapan aktif yang terlihat oleh akun sesuai RLS.
+  const cr=await sb.from('chat_conversations')
+   .select('id,customer_name,source,content_creator,source_owner,whatsapp_account_name,status,claimed_name,sales_claimed_name,sales_response_state,sales_sla_overdue_at,last_inbound_at,updated_at,lead_id')
+   .eq('status','HANDLING').order('last_inbound_at',{ascending:false}).limit(1000);
+  if(cr.error)throw cr.error;
+  const convs=cr.data||[];
+  const ids=convs.map(x=>x.id).filter(Boolean);
+  let latestByConversation={};
+  if(ids.length){
+   const mr=await sb.from('chat_messages').select('conversation_id,direction,sender_type,created_at')
+    .in('conversation_id',ids).order('created_at',{ascending:false}).limit(5000);
+   if(mr.error)throw mr.error;
+   for(const m of (mr.data||[])){
+    if(!latestByConversation[m.conversation_id])latestByConversation[m.conversation_id]=m;
+   }
+  }
+  for(const conv of convs){
+   const last=latestByConversation[conv.id];
+   const inbound=conv.last_inbound_at?new Date(conv.last_inbound_at).getTime():0;
+   const age=inbound?now-inbound:0;
+   const source=conv.whatsapp_account_name||conv.source||'-';
+   const creator=conv.content_creator||conv.source_owner||'-';
+   if(last?.direction==='INBOUND'){
+    add('chat',conv,'🔴 Pesan pelanggan belum dibalas',last.created_at,null);
+   }
+   if(conv.sales_sla_overdue_at||String(conv.sales_response_state||'').toUpperCase()==='OVERDUE'){
+    add('sla',conv,'⏱️ Respons Sales melewati SLA',conv.sales_sla_overdue_at||conv.updated_at,null);
+   }
+   if(inbound&&age>=6*day&&age<7*day){
+    add('expiry',conv,'⌛ Mendekati batas 7 hari tanpa pesan baru',conv.last_inbound_at,null);
+   }
+  }
+ }catch(e){
+  console.warn('[HM] Perlu Perhatian chat monitor:',e?.message||e);
+ }
+ // Handover CS yang belum di-claim Sales, dari data lead aktif.
+ for(const l of (leads||[]).filter(viewerLead)){
+  const result=String(l.sales_result||'').toUpperCase();
+  const csResult=String(l.qualification_result||'').toUpperCase();
+  if(l.sales_handover_at&&!l.sales_claimed_by&&!['CLOSING','GAGAL','LOST'].includes(result)&&!['CLOSING','GAGAL','LOST'].includes(csResult)){
+   add('handover',null,'🤝 Handover menunggu di-claim Sales',l.sales_handover_at,l);
+  }
+ }
+ const unique=new Map();
+ for(const x of items){
+  const k=x.key+':'+(x.conversation?.id||x.lead?.id||'');
+  if(!unique.has(k))unique.set(k,x);
+ }
+ const rows=[...unique.values()].sort((a,b)=>a.when-b.when);
+ const label=x=>x.conversation?.customer_name||x.lead?.customer||'Lead';
+ const source=x=>x.conversation?.whatsapp_account_name||x.conversation?.source||x.lead?.outlet||'-';
+ const pic=x=>x.conversation?.claimed_name||x.lead?.sales_claimed_by||x.lead?.cs_claimed_by||'-';
+ const cards=rows.map(x=>{
+  const id=x.conversation?.id||x.lead?.initial_data?.conversation_id||'';
+  const leadId=x.lead?.id||x.conversation?.lead_id||'';
+  const btn=id?'<button class="secondary" type="button" onclick="window.hmOpenLeadWhatsAppInbox(\''+encodeURIComponent(id)+'\')">💬 Buka Leads Chat</button>':(leadId?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+String(leadId).replace(/'/g,'')+'\')">💬 Histori Leads Chat</button>':'');
+  const stamp=x.when?new Date(x.when).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
+  return '<div class="lead" style="border-left:4px solid #dc2626"><h3>'+esc(label(x))+'</h3><div class="small" style="margin:6px 0"><b>'+esc(x.reason)+'</b></div><div class="small">Sumber: '+esc(source(x))+' • PIC: '+esc(pic(x))+'</div><div class="small">Waktu kejadian: '+esc(stamp)+'</div><div class="row" style="margin-top:9px">'+btn+'</div></div>';
  }).join('');
-
- $('leads').innerHTML='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><div class="small" style="font-weight:500">Lead aktif yang terlambat atau belum memiliki jadwal follow-up.</div><button class="secondary" onclick="render()">← Kembali</button></div></div>'+
- (cards||'<p class="small">Tidak ada lead aktif yang perlu perhatian. 👍</p>');
+ const counts={chat:rows.filter(x=>x.key==='chat').length,sla:rows.filter(x=>x.key==='sla').length,handover:rows.filter(x=>x.key==='handover').length,expiry:rows.filter(x=>x.key==='expiry').length};
+ root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">🔴 Perlu Perhatian</h3><div class="small" style="margin-top:5px">Berdasarkan kejadian aktual, bukan tanggal follow-up.</div></div><button class="secondary" onclick="render()">← Kembali</button></div><div class="stats" style="margin-top:12px"><div class="stat"><div class="small">Chat belum dibalas</div><div class="num">'+counts.chat+'</div></div><div class="stat"><div class="small">SLA Sales</div><div class="num">'+counts.sla+'</div></div><div class="stat"><div class="small">Handover belum di-claim</div><div class="num">'+counts.handover+'</div></div><div class="stat"><div class="small">Hampir 7 hari</div><div class="num">'+counts.expiry+'</div></div></div></div>'+
+ (cards||'<p class="small">Tidak ada kejadian yang perlu perhatian saat ini. 👍</p>');
 }
-
 function getActiveLeadBucket(l){
  const status=String(l.status_lead||'').toUpperCase();
  const cs=String(l.qualification_result||'').toUpperCase();

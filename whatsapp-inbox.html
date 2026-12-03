@@ -465,9 +465,21 @@ async function loadInboxProfile(){
 function scheduleRealtimeRefresh(conversationId=null,senderType=null){
   if(realtimeRefreshTimer)clearTimeout(realtimeRefreshTimer);
   realtimeRefreshTimer=setTimeout(async()=>{
-    if(senderType==='CUSTOMER'&&active&&(!conversationId||active.id===conversationId))await markConversationRead(active.id);
+    const activeId=active?.id||null;
+    const inboundForActive=senderType==='CUSTOMER'&&activeId&&(!conversationId||activeId===conversationId);
     await load(true);
-    if(active&&(!conversationId||active.id===conversationId))await loadMessages(true);
+    if(activeId&&active?.id===activeId&&(!conversationId||active.id===conversationId)){
+      await loadMessages(true);
+      // Mark inbound messages read only after the active history is refreshed
+      // and the chat is actually visible. Background tabs retain their unread badge.
+      const messagePane=$('msgs');
+      const chatVisible=document.visibilityState==='visible'&&!!messagePane&&messagePane.getClientRects().length>0;
+      if(inboundForActive&&chatVisible){
+        await markConversationRead(activeId);
+        await refreshUnreadCounts();
+        renderList();
+      }
+    }
   },120);
 }
 function connectInboxRealtime(){

@@ -3406,8 +3406,12 @@ async function hmOpenLeadTracker(){
    .not('lead_id','is',null).limit(5000);
   if(error)throw error;
   const cutoff=Date.now()-7*24*60*60*1000;
+  const archivedLeadIds=new Set((leads||[]).filter(l=>!!l.archived_at).map(l=>String(l.id)));
   const activeIds=new Set((conversations||[]).filter(x=>{
    if(String(x.status||'').toUpperCase()==='CLOSED')return false;
+   // Lead yang sudah diarsipkan/kedaluwarsa tidak boleh muncul lagi,
+   // meskipun percakapan WhatsApp masih memiliki aktivitas terbaru.
+   if(archivedLeadIds.has(String(x.lead_id)))return false;
    const stamp=x.last_inbound_at||x.first_inbound_at||x.created_at;
    const time=stamp?new Date(stamp).getTime():NaN;
    return Number.isFinite(time)&&time>cutoff;

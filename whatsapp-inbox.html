@@ -498,6 +498,7 @@ function connectInboxRealtime(){
     })
     .subscribe(status=>{
       realtimeConnected=status==='SUBSCRIBED';
+      if(status==='SUBSCRIBED')scheduleRealtimeRefresh(null);
       if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')realtimeConnected=false;
     });
 }
@@ -546,12 +547,17 @@ async function init(){try{
    }
   connectInboxRealtime();
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden)load(true);
+    if(!document.hidden){
+      // Saat kembali ke aplikasi, sinkronkan daftar dan pulihkan channel Realtime.
+      load(true,true);
+      if(!realtimeConnected)connectInboxRealtime();
+    }
   });
-  // Polling hanya menjadi cadangan jika koneksi Realtime terputus.
+  // Sinkronisasi berkala tetap berjalan sebagai pengaman jika event Realtime
+  // terlambat/tidak diterima perangkat. Ini menjaga unread dan urutan chat terbaru.
   setInterval(()=>{
-    if(!document.hidden&&!realtimeConnected)load(true);
-  },30000);
+    if(!document.hidden)load(true,true);
+  },12000);
 }catch(e){$('list').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}}
 let inboxLoadPromise=null;
 async function withInboxTimeout(promise,label,ms=12000){
@@ -628,7 +634,9 @@ async function load(quiet=false,force=false){
       if(fresh){
         active=fresh;
         void loadMessages(true);
-        if(!fresh._queue)void markConversationRead(active.id);
+        const messagePane=$('msgs');
+        const chatActuallyVisible=document.visibilityState==='visible'&&!!messagePane&&messagePane.getClientRects().length>0;
+        if(!fresh._queue&&chatActuallyVisible)void markConversationRead(active.id);
         renderHead();
       }
     }

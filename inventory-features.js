@@ -31,6 +31,7 @@
   window.hmOpenInventoryFeature=async function(feature){
     try{
       if(feature==='mutasi')return await openMutasi();
+      if(feature==='persetujuan-mutasi')return await openPersetujuanMutasi();
       if(feature==='riwayat')return await openRiwayat();
       if(feature==='penyesuaian')return await openPenyesuaian();
       if(feature==='opname')return await openOpname();
@@ -90,6 +91,38 @@
     }catch(e){
       alert('Mutasi gagal: '+(e?.message||e));
       if(btn){btn.disabled=false;btn.textContent='🔄 Mutasikan ke '+to;}
+    }
+  };
+
+
+  async function openPersetujuanMutasi(){
+    if(!window.profile?.is_management && !['DEVELOPER','DEVELOPER APLIKASI','DIVISI'].includes(role()))
+      return alert('Persetujuan mutasi stok hanya tersedia untuk Management.');
+    const r=await sb.rpc('hm_list_pending_stock_transfers');
+    if(r.error)throw r.error;
+    const rows=Array.isArray(r.data)?r.data:[];
+    const html=rows.length?rows.map(t=>{
+      const items=Array.isArray(t.items)?t.items:[];
+      const itemHtml=items.map((x,i)=>'<div class="small" style="padding:5px 0;border-top:1px solid #eee">'+(i+1)+'. <b>'+escx(x.product||'Produk')+(x.variant?' — '+escx(x.variant):'')+'</b> • '+escx(x.color||'-')+' • IMEI ••••'+escx(String(x.imei_1||'').slice(-4))+'</div>').join('');
+      const ownership=t.transfer_type==='OWNERSHIP_TRANSFER';
+      return '<div class="lead" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>🔄 '+escx(t.transfer_no||t.id)+'</b><span class="badge">MENUNGGU PERSETUJUAN</span></div><div style="margin:7px 0"><b>'+escx(t.from_outlet||'-')+' → '+escx(t.to_outlet||'-')+'</b></div><div class="small">Pemohon: '+escx(t.requester_name||'Tim')+' • '+(t.requested_at?new Date(t.requested_at).toLocaleString('id-ID'):'-')+'</div><div class="small">Jenis: '+(ownership?'Pengalihan kepemilikan':'Pindah lokasi — pemilik tetap')+'</div>'+(ownership?'<div class="small">Pemilik: '+escx(t.ownership_from||'-')+' → '+escx(t.ownership_to||'-')+'</div>':'')+'<div style="margin-top:8px"><b>'+items.length+' unit diajukan</b>'+itemHtml+'</div><div class="row" style="margin-top:10px"><button class="success" onclick="hmDecideStockTransfer(\''+t.id+'\',true)">✓ Setujui Mutasi</button><button class="danger" onclick="hmDecideStockTransfer(\''+t.id+'\',false)">✕ Tolak</button></div></div>';
+    }).join(''):'<div class="box"><b>Tidak ada mutasi yang menunggu persetujuan.</b></div>';
+    panel('✅ Persetujuan Mutasi Stok',html);
+  }
+  window.hmDecideStockTransfer=async function(id,approve){
+    if(!window.profile?.is_management && !['DEVELOPER','DEVELOPER APLIKASI','DIVISI'].includes(role()))return alert('Hanya Management yang dapat menyetujui mutasi.');
+    const msg=approve?'Setujui mutasi ini? Lokasi stok akan dipindahkan ke outlet tujuan.':'Tolak mutasi ini? Stok akan tetap di lokasi asal.';
+    if(!confirm(msg))return;
+    const buttons=[...document.querySelectorAll('#hmMenuPanelBody button')].filter(x=>(x.getAttribute('onclick')||'').includes("hmDecideStockTransfer('"+id+"'"));
+    buttons.forEach(x=>{x.disabled=true;x.textContent='⏳ Memproses...';});
+    try{
+      const r=await sb.rpc('hm_approve_stock_transfer',{p_transfer_id:id,p_approve:approve});
+      if(r.error)throw r.error;
+      alert(approve?'Mutasi stok disetujui.':'Permintaan mutasi ditolak.');
+      await openPersetujuanMutasi();
+    }catch(e){
+      alert('Gagal memproses persetujuan: '+(e?.message||e));
+      buttons.forEach((x,i)=>{x.disabled=false;x.textContent=i===0?'✓ Setujui Mutasi':'✕ Tolak';});
     }
   };
 

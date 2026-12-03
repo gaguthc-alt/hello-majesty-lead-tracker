@@ -3594,6 +3594,7 @@ function hmRunMainMenuAction(action){
   case 'openStockSaleApprovals()':
    return (typeof window.openStockSaleApprovals==='function' ? window.openStockSaleApprovals() : hmLoadModule('finance').then(()=>window.openStockSaleApprovals()));
   case "hmOpenInventoryFeature('mutasi')": return window.hmOpenInventoryFeature('mutasi');
+  case "hmOpenInventoryFeature('persetujuan-mutasi')": return window.hmOpenInventoryFeature('persetujuan-mutasi');
   case "hmOpenInventoryFeature('riwayat')": return window.hmOpenInventoryFeature('riwayat');
   case "hmOpenInventoryFeature('penyesuaian')": return window.hmOpenInventoryFeature('penyesuaian');
   case "hmOpenInventoryFeature('opname')": return window.hmOpenInventoryFeature('opname');
@@ -4230,6 +4231,7 @@ function renderRoleHome(){
    add('📥','Barang Masuk','Penerimaan dan input barang ke inventory','openReceiveStock()');
    add('📤','Barang Keluar','Barang terjual dan pengeluaran stock',"openInventorySection('sales')");
    add('🔄','Mutasi Stok','Perpindahan stok antar outlet',"hmOpenInventoryFeature('mutasi')");
+   add('✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan mutasi stok',"hmOpenInventoryFeature('persetujuan-mutasi')");
    add('📋','Riwayat Stok','Riwayat aktivitas barang masuk, keluar & mutasi',"hmOpenInventoryFeature('riwayat')");
    add('⚠️','Penyesuaian Stok','Koreksi selisih stok dengan alasan',"hmOpenInventoryFeature('penyesuaian')");
    add('🔎','Stock Opname','Pengecekan stok fisik vs sistem',"hmOpenInventoryFeature('opname')");

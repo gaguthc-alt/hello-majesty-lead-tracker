@@ -468,10 +468,9 @@ function scheduleRealtimeRefresh(conversationId=null,senderType=null){
     const activeId=active?.id||null;
     const inboundForActive=senderType==='CUSTOMER'&&activeId&&(!conversationId||activeId===conversationId);
     await load(true);
-    if(activeId&&active?.id===activeId&&(!conversationId||active.id===conversationId)){
-      // load(true) sudah memuat ulang histori aktif bila percakapan masih tersedia.
-      // Mark inbound messages read only after the active history is refreshed
-      // and the chat is actually visible. Background tabs retain their unread badge.
+    if(activeId&&active?.id===activeId&&conversationId===activeId){
+      // Muat histori hanya untuk percakapan yang menerima event baru.
+      await loadMessages(true);
       const messagePane=$('msgs');
       const chatVisible=document.visibilityState==='visible'&&!!messagePane&&messagePane.getClientRects().length>0;
       if(inboundForActive&&chatVisible){
@@ -553,11 +552,11 @@ async function init(){try{
       if(!realtimeConnected)connectInboxRealtime();
     }
   });
-  // Sinkronisasi berkala tetap berjalan sebagai pengaman jika event Realtime
-  // terlambat/tidak diterima perangkat. Ini menjaga unread dan urutan chat terbaru.
+  // Realtime menjadi jalur utama. Polling hanya fallback saat koneksi terputus.
+  // Jangan memaksa antrean query ketika sinkronisasi sebelumnya belum selesai.
   setInterval(()=>{
-    if(!document.hidden)load(true,true);
-  },12000);
+    if(!document.hidden&&!realtimeConnected)load(true,false);
+  },60000);
 }catch(e){$('list').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}}
 let inboxLoadPromise=null;
 async function withInboxTimeout(promise,label,ms=12000){
@@ -633,7 +632,6 @@ async function load(quiet=false,force=false){
       const fresh=rows.find(x=>x.id===active.id);
       if(fresh){
         active=fresh;
-        void loadMessages(true);
         const messagePane=$('msgs');
         const chatActuallyVisible=document.visibilityState==='visible'&&!!messagePane&&messagePane.getClientRects().length>0;
         if(!fresh._queue&&chatActuallyVisible)void markConversationRead(active.id);

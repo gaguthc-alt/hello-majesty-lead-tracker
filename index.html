@@ -4413,7 +4413,7 @@ function renderRoleHome(){
  ];
  if(inventoryAccess){
    const allItems=['Stok Siap Jual'];
-   const facDivItems=['Dashboard Inventory','Master Produk','Barang Masuk','Persetujuan Walk-In','Mutasi Stok','Riwayat Stok','Penyesuaian Stok'];
+   const facDivItems=['Dashboard Inventory','Master Produk','Barang Masuk','Persetujuan Walk-In','Riwayat Stok','Penyesuaian Stok'];
    coreInventoryCards.forEach(item=>{
      let allowed = false;
      if (item[1] === 'Laporan Kinerja Outlet') {
@@ -4422,6 +4422,8 @@ function renderRoleHome(){
        allowed = true;
      } else if (item[1] === 'Stock Checker' || item[1] === 'Komisi Checker') {
        allowed = inventoryIsManagementLevel;
+     } else if (item[1] === 'Mutasi Stok') {
+       allowed = mg || developer || (facilitator && roles.includes('MUTASI STOCK'));
      } else if (item[1] === 'Persetujuan Barang Masuk') {
        const approvalRoles=['MITRA STOCKIST','ADMIN FINANCE MAJESTY CELL'];
        // Fasilitator tetap melihat menu; daftar transaksi difilter berdasarkan outlet tujuan di modul persetujuan.
@@ -5102,6 +5104,7 @@ window.hmRunStockistJournalReclass = async function(){
      ['🔔','Persetujuan Barang Masuk','Verifikasi barang yang sudah diinput dan menunggu persetujuan','window.openFinanceInventoryApprovals()'],
      ['🧑‍💼','Stock Hunter & Checker','Daftar stok Hunter (komisi 10%) dan Checker (komisi 5%) yang masih READY','openHunterStock()'],
      ['🚶','Persetujuan Walk-In','Semua penjualan tanpa Lead & CS yang menunggu persetujuan','openWalkinApprovals()'],
+     ['🔄','Mutasi Stok','Pengajuan perpindahan stok dari Majesty Cell ke outlet tujuan',"hmOpenInventoryFeature('mutasi')"],
      ['✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan perpindahan stok antar outlet',"hmOpenInventoryFeature('persetujuan-mutasi')"],
         ['🔎','Stock Opname','Pengecekan stok fisik vs sistem',"hmOpenInventoryFeature('opname')"]
    ]],
@@ -5241,7 +5244,7 @@ window.hmRunStockistJournalReclass = async function(){
      if((mg||developer)&&!cards.some(x=>x[1]==='Persetujuan Mutasi Stok')){
        cards.push(['✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan perpindahan stok antar outlet',"hmOpenInventoryFeature('persetujuan-mutasi')"]);
      }
-     const order=['Dashboard Inventory','Master Produk','Stok Siap Jual','Umur Stock','Barang Masuk','Persetujuan Barang Masuk','Persetujuan Mutasi Stok','Stock Hunter & Checker','Persetujuan Walk-In'];
+     const order=['Dashboard Inventory','Master Produk','Stok Siap Jual','Umur Stock','Barang Masuk','Persetujuan Barang Masuk','Mutasi Stok','Persetujuan Mutasi Stok','Stock Hunter & Checker','Persetujuan Walk-In'];
      if((mg||facilitator)&&!cards.some(x=>x[1]==='Umur Stock'))cards.push(['⏳','Umur Stock','Analisis usia stok berdasarkan tanggal barang masuk','openStockAgeReport()']);
      allowed=order.map(name=>g[2].find(x=>x[1]===name)).filter(Boolean).filter(item=>cards.some(x=>x[1]===item[1]));
    }

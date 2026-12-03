@@ -3352,12 +3352,12 @@ function hmLeadTrackerBucket(l){
  if(type==='SERVICE')return 'SERVICE';
  if(sales==='CLOSING'||cs==='CLOSING'||hasil==='CLOSING')return 'CLOSING';
  if(sales==='GAGAL'||cs==='GAGAL'||hasil==='GAGAL'||hasil==='LOST')return 'GAGAL';
- // Hasil Sales POTENSIAL tetap merupakan follow-up aktif meskipun status_lead=HASIL.
+ // Kepemilikan PIC menjadi status utama; POTENSIAL tetap tersimpan sebagai hasil follow-up.
+ if(String(l.sales_claimed_by||'').trim()||st==='HANDLE')return 'HANDLE';
+ if(String(l.cs_claimed_by||'').trim()||st==='CS LOCK')return 'CS LOCK';
  if(sales==='POTENSIAL'||cs==='POTENSIAL')return 'POTENSIAL';
  if(st==='HASIL')return 'GAGAL';
- if(st==='HANDLE'||String(l.sales_claimed_by||'').trim())return 'HANDLE';
  if(st==='QUALIFIED'||cs==='QUALIFIED')return 'QUALIFIED';
- if(st==='CS LOCK'||String(l.cs_claimed_by||'').trim())return 'CS LOCK';
  if(st==='AVAILABLE')return 'AVAILABLE';
  return 'LAINNYA';
 }
@@ -3366,7 +3366,6 @@ function hmLeadTrackerApplyFilter(){
  const status=root.querySelector('#hmLTStatus')?.value||'ALL';
  const outlet=root.querySelector('#hmLTOutlet')?.value||'ALL';
  const pic=root.querySelector('#hmLTPic')?.value||'ALL';
- const period=root.querySelector('#hmLTPeriod')?.value||'ALL';
  const sort=root.querySelector('#hmLTSort')?.value||'NEWEST';
  const activeIds=window.hmLeadTrackerActiveIds7d instanceof Set?window.hmLeadTrackerActiveIds7d:new Set();
  const base=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(hmLeadVisibleByMonth);
@@ -3379,18 +3378,11 @@ function hmLeadTrackerApplyFilter(){
   if(outlet!=='ALL'&&String(l.outlet||'').trim()!==outlet)return false;
   const owner=String(l.sales_claimed_by||'').trim()||String(l.cs_claimed_by||'').trim()||String(l.cs_owner||'').trim();
   if(pic!=='ALL'&&owner!==pic)return false;
-  const raw=String(l.sales_claimed_by||'').trim()?(l.sales_follow_up_date||l.follow_up_date||l.cs_follow_up_date):(l.cs_follow_up_date||l.follow_up_date||l.sales_follow_up_date);
-  const fd=raw?new Date(String(raw).slice(0,10)+'T00:00:00'):null;
-  if(period==='TODAY'&&(!fd||isNaN(fd)||fd.getTime()!==today.getTime()))return false;
-  if(period==='OVERDUE'&&(!fd||isNaN(fd)||fd>=today||['CLOSING','GAGAL'].includes(hmLeadTrackerBucket(l))))return false;
-  if(period==='7D'&&(!fd||isNaN(fd)||fd<new Date(today.getTime()-6*86400000)||fd>today))return false;
   return true;
  });
  filtered.sort((a,b)=>{
-  const getDate=l=>{const raw=String(l.sales_claimed_by||'').trim()?(l.sales_follow_up_date||l.follow_up_date||l.cs_follow_up_date):(l.cs_follow_up_date||l.follow_up_date||l.sales_follow_up_date);const d=raw?new Date(String(raw).slice(0,10)+'T00:00:00'):null;return d&&!isNaN(d)?d.getTime():0;};
   if(sort==='NEWEST')return new Date(b.created_at||0)-new Date(a.created_at||0);
   if(sort==='OLDEST')return new Date(a.created_at||0)-new Date(b.created_at||0);
-  if(sort==='FOLLOWUP')return getDate(a)-getDate(b);
   return 0;
  });
  const list=root.querySelector('#hmLeadTrackerList');
@@ -3436,8 +3428,8 @@ async function hmOpenLeadTracker(){
  '<label class="small">Status<select id="hmLTStatus" onchange="hmLeadTrackerApplyFilter()" style="width:100%;margin-top:4px;padding:10px;border-radius:10px">'+statuses.map(([k,v])=>'<option value="'+k+'">'+v+' ('+nStatus(k)+')</option>').join('')+'</select></label>'+
  '<label class="small">Outlet<select id="hmLTOutlet" onchange="hmLeadTrackerApplyFilter()" style="width:100%;margin-top:4px;padding:10px;border-radius:10px"><option value="ALL">Semua Outlet</option>'+outlets.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select></label>'+
  '<label class="small">PIC CS / Sales<select id="hmLTPic" onchange="hmLeadTrackerApplyFilter()" style="width:100%;margin-top:4px;padding:10px;border-radius:10px"><option value="ALL">Semua PIC</option>'+pics.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select></label>'+
- '<label class="small">Tanggal follow-up<select id="hmLTPeriod" onchange="hmLeadTrackerApplyFilter()" style="width:100%;margin-top:4px;padding:10px;border-radius:10px"><option value="ALL">Semua tanggal</option><option value="TODAY">Follow-up hari ini</option><option value="7D">7 hari terakhir</option><option value="OVERDUE">Terlambat</option></select></label>'+
- '<label class="small" style="grid-column:1/-1">Urutkan<select id="hmLTSort" onchange="hmLeadTrackerApplyFilter()" style="width:100%;margin-top:4px;padding:10px;border-radius:10px"><option value="NEWEST">Lead terbaru</option><option value="FOLLOWUP">Follow-up paling mendesak</option><option value="OLDEST">Lead terlama</option></select></label></div>'+
+
+ '<label class="small" style="grid-column:1/-1">Urutkan<select id="hmLTSort" onchange="hmLeadTrackerApplyFilter()" style="width:100%;margin-top:4px;padding:10px;border-radius:10px"><option value="NEWEST">Lead terbaru</option><option value="OLDEST">Lead terlama</option></select></label></div>'+
  '<button type="button" class="secondary" style="margin-top:10px" onclick="hmLeadTrackerResetFilters()">Reset Filter</button></div>'+
  '<div class="row" style="justify-content:space-between;align-items:center;margin:8px 0"><b>Daftar Lead</b><span id="hmLTCount" class="small"></span></div><div id="hmLeadTrackerList"></div></div>';
  $('modal').classList.remove('hidden');hmLeadTrackerApplyFilter();
@@ -8201,12 +8193,13 @@ function getActiveLeadBucket(l){
  const cs=String(l.qualification_result||'').toUpperCase();
  const sales=String(l.sales_result||'').toUpperCase();
  const finalResult=(sales==='CLOSING'||sales==='GAGAL'||cs==='GAGAL'||cs==='CLOSING'||String(l.hasil||'').toUpperCase()==='GAGAL'||String(l.hasil||'').toUpperCase()==='LOST'||String(l.hasil||'').toUpperCase()==='CLOSING');
- if(finalResult||status==='HASIL')return '';
+ if(finalResult)return '';
  // Status aktif mengikuti PIC yang sedang bertanggung jawab, bukan hasil follow-up.
  // POTENSIAL tetap tersimpan di qualification_result/sales_result sebagai catatan.
  if(status==='SERVICE'||(String(l.need_type||'').trim().toUpperCase()==='SERVICE'&&l.service_pic))return 'SERVICE';
  if(l.sales_claimed_by||status==='HANDLE')return 'HANDLE';
  if(l.cs_claimed_by||status==='CS LOCK')return 'CS LOCK';
+ if(status==='HASIL')return '';
  if(!finalResult&&(cs==='POTENSIAL'||sales==='POTENSIAL'))return 'POTENSIAL';
  if(status==='QUALIFIED')return 'QUALIFIED';
  if(status==='AVAILABLE')return 'AVAILABLE';

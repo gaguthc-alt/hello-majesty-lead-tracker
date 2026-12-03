@@ -1059,11 +1059,10 @@ function hmStartCorrection(messageId){
 async function loadMessages(quiet=false){
  if(!active)return;
  const conversationId=active.id;
- // Hindari query pesan ganda ketika polling 5 detik dan Realtime berjalan bersamaan.
+ // Hindari query pesan ganda ketika polling dan Realtime berjalan bersamaan.
  if(messageLoadPromises.has(conversationId))return messageLoadPromises.get(conversationId);
  const task=(async()=>{
   try{
-   // RPC terotorisasi mengembalikan seluruh riwayat, termasuk pesan OUTBOUND.
    const {data,error}=await withInboxTimeout(
     sb.rpc('hm_get_visible_chat_messages',{p_conversation_id:conversationId}),
     'Memuat pesan percakapan',12000
@@ -1077,11 +1076,14 @@ async function loadMessages(quiet=false){
    renderChatMessages(messages);
   }catch(error){
    console.error('HM_INBOX_MESSAGE_SYNC_FAILED',conversationId,error);
-   // Jangan menimpa pesan yang sudah tampil hanya karena refresh latar gagal sesaat.
    const cached=chatMessageCache.get(conversationId);
-   if(active?.id===conversationId&&!cached?.length&&!quiet){
-    $('msgs').innerHTML='<div class="empty" style="color:#b42318">Pesan belum dapat dimuat. Periksa koneksi lalu tekan tombol muat ulang. Detail: '+esc(error.message)+'</div>';
+   // Jangan biarkan layar "Memuat pesan..." selamanya: tampilkan error
+   // meski pemanggil berasal dari polling/Realtime (quiet=true).
+   if(active?.id===conversationId&&!cached?.length){
+    $('msgs').innerHTML='<div class="empty" style="color:#b42318">Riwayat chat belum dapat dimuat.<br><small>'+esc(error?.message||'Gangguan koneksi atau hak akses.')+'</small><br><button type="button" id="retryChatMessages" style="margin-top:12px;padding:10px 16px;border:0;border-radius:9px;background:#0b8978;color:white;font-weight:700">Coba muat ulang</button></div>';
     $('msgs').dataset.syncError='1';
+    const retry=$('retryChatMessages');
+    if(retry)retry.onclick=()=>loadMessages(false);
    }
   }finally{
    messageLoadPromises.delete(conversationId);

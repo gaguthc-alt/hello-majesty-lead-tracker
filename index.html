@@ -7115,13 +7115,24 @@ async function openUrl(){
    // permission-checked RPC for the owner name before showing "not found".
    const status=await sb.rpc('get_sales_claim_status',{p_lead_id:String(id)});
    const row=Array.isArray(status.data)?status.data[0]:status.data;
-   if(!status.error&&row?.is_claimed&&row?.claimed_by){
+   if(status.error){
+     alert('Status claim tidak dapat diperiksa: '+status.error.message);
+     return;
+   }
+   if(row?.is_claimed&&row?.claimed_by){
      $('mt').textContent='Sales Claim — '+id;
      $('mb').innerHTML='<div class="box" style="border:1px solid #fbbf24;background:#fffbeb"><h3 style="margin-top:0">🔒 Lead sudah di-claim</h3><p>Lead <b>'+esc(id)+'</b> sudah di-claim oleh Sales <b>'+esc(row.claimed_by)+'</b>.</p><p class="small">Lead ini tidak dapat di-claim kembali oleh Sales lain.</p></div><button type="button" class="secondary" onclick="closeModal()">Tutup</button>';
      $('modal').classList.remove('hidden');
      return;
    }
-   alert('Lead tidak ditemukan atau akun ini tidak memiliki akses.');
+   if(row && row.is_claimed===false){
+     $('mt').textContent='Sales Claim — '+id;
+     $('mb').innerHTML='<div class="box"><h3 style="margin-top:0">✅ Lead tersedia untuk di-claim</h3><p>Lead <b>'+esc(id)+'</b> belum di-claim Sales dan masih dapat diambil oleh Sales yang memiliki penugasan aktif.</p></div><button id="claimBtn" type="button" class="success">⚡ CLAIM SEKARANG → HANDLE</button><button type="button" class="secondary" onclick="closeModal()">Tutup</button>';
+     $('claimBtn').onclick=()=>claimFromLink(id);
+     $('modal').classList.remove('hidden');
+     return;
+   }
+   alert('Lead tidak ditemukan atau akun ini tidak memiliki akses Sales pada outlet asal lead.');
    return;
  }
  l=fresh.data;

@@ -5238,7 +5238,10 @@ window.hmRunStockistJournalReclass = async function(){
    // Laporan Performa Tim hanya ditampilkan di grup KINERJA & TARGET.
    // Fungsi inventory utama wajib tampil dengan urutan yang sama seperti menu utama.
    if(inventoryAccess && g[1]==='INVENTORY & STOCK'){
-     const order=['Dashboard Inventory','Master Produk','Stok Siap Jual','Umur Stock','Barang Masuk','Persetujuan Barang Masuk','Stock Hunter & Checker','Persetujuan Walk-In'];
+     if((mg||developer)&&!cards.some(x=>x[1]==='Persetujuan Mutasi Stok')){
+       cards.push(['✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan perpindahan stok antar outlet',"hmOpenInventoryFeature('persetujuan-mutasi')"]);
+     }
+     const order=['Dashboard Inventory','Master Produk','Stok Siap Jual','Umur Stock','Barang Masuk','Persetujuan Barang Masuk','Persetujuan Mutasi Stok','Stock Hunter & Checker','Persetujuan Walk-In'];
      if((mg||facilitator)&&!cards.some(x=>x[1]==='Umur Stock'))cards.push(['⏳','Umur Stock','Analisis usia stok berdasarkan tanggal barang masuk','openStockAgeReport()']);
      allowed=order.map(name=>g[2].find(x=>x[1]===name)).filter(Boolean).filter(item=>cards.some(x=>x[1]===item[1]));
    }

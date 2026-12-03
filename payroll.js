@@ -20,7 +20,7 @@
 
   async function loadCommission(){
     if(!window.sb) throw new Error('Koneksi database belum siap.');
-    const x=await window.sb.rpc('management_team_commission_report_v3',{p_month_start:monthStart()});
+    const x=await window.sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart()});
     if(x.error) throw x.error;
     // Rekap Komisi Tim mencakup Plaza, Refill, dan kelompok operasional Hello Majesty.
     // Stockist (Majesty Cell, Majesty Gadget, Majesty Store) tidak masuk
@@ -65,7 +65,7 @@
         current=r.outlet;
         lines.push(current.toUpperCase());
       }
-      const handover=Math.max(Number(r.cs_commission||0)-Number(r.cs_closing_commission||0),0);
+      const handover=Number(r.cs_commission||0);
       lines.push(
         r.name+' | CS Handover '+rp(handover)+
         ' | CS Closing '+rp(r.cs_closing_commission)+
@@ -106,7 +106,7 @@
       const key=r.outlet||'Outlet tidak diketahui';
       const s=outlets[key]||(outlets[key]={profit:0,handover:0,closing:0,sales:0,freelance:0,hunter:0,checker:0,content:0,facilitator:0});
       s.profit=Math.max(s.profit,Number(r.outlet_profit||0));
-      s.handover+=Math.max(Number(r.cs_commission||0)-Number(r.cs_closing_commission||0),0);
+      s.handover+=Number(r.cs_commission||0);
       s.closing+=Number(r.cs_closing_commission||0);
       s.sales+=Number(r.sales_commission||0);
       s.freelance+=Number(r.freelance_internal_commission||r.freelance_commission||0);
@@ -155,7 +155,7 @@
     Object.entries(groups).forEach(([outlet,list])=>{
       html+='<tr class="hm-team-outlet"><td colspan="11">'+esc(outlet)+'</td></tr>';
       list.forEach(r=>{
-        const handover=Math.max(Number(r.cs_commission||0)-Number(r.cs_closing_commission||0),0);
+        const handover=Number(r.cs_commission||0);
         const name=esc(r.name);
         html+='<tr class="hm-team-person hm-team-person-clickable" data-hm-team-name="'+name+'" tabindex="0" role="button" title="Klik untuk melihat rincian komisi">'+
           '<td>'+name+'<span class="hm-team-click-hint"> · Klik rincian</span></td>'+

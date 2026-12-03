@@ -6932,7 +6932,7 @@ function card(l){
  const canClaimCS=available&&!mg;
  const q=!mg&&l.cs_claimed_by===profile?.name&&l.status_lead==='CS LOCK'&&!l.qualification_result;
  const canRequalify=!mg&&l.cs_claimed_by===profile?.name&&l.status_lead==='CS LOCK'&&String(l.qualification_result||'').toUpperCase()==='POTENSIAL'&&!l.sales_claimed_by;
- const sh=!mg&&l.need_type!=='SERVICE'&&!l.sales_claimed_by&&!l.sales_handover_at&&l.cs_claimed_by===profile?.name;
+ const sh=!mg&&l.need_type!=='SERVICE'&&!l.sales_claimed_by&&l.cs_claimed_by===profile?.name;
  const sr=!mg&&l.sales_claimed_by===profile?.name&&(l.status_lead==='HANDLE'||(l.status_lead==='HASIL'&&String(l.sales_result||'').toUpperCase()==='POTENSIAL'));
  const isFac=!!window.hmCanFacilitator||String(profile?.role||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'));
  const isService=String(l.need_type||'').trim().toUpperCase()==='SERVICE';
@@ -6968,7 +6968,8 @@ function card(l){
  
  (sv?'<button class="success" onclick="handoverService(\''+esc(l.lead_id)+'\')">🔧 Handover ke Teknisi</button>':'')+
  (sh?'<button class="success" onclick="handoverSales(\''+esc(l.lead_id)+'\')">'+(l.sales_handover_at?'📲 Kirim Ulang ke WA':'🤝 Handover & Kirim ke WA')+'</button>':'')+
- (sr?'<button type="button" class="success" onclick="window.salesResult(\''+esc(l.lead_id)+'\')">'+(String(l.sales_result||'').toUpperCase()==='POTENSIAL'?'↻ Ubah Hasil Sales':'Hasil Sales')+'</button><button class="secondary" onclick="shareSalesClaim(\''+esc(l.lead_id)+'\')">📢 Kirim ke WA Group</button>':'')+
+ (sr?'<button type="button" class="success" onclick="window.salesResult(\''+esc(l.lead_id)+'\')">'+(String(l.sales_result||'').toUpperCase()==='POTENSIAL'?'↻ Ubah Hasil Sales':'Hasil Sales')+'</button>':'')+
+ ( !mg&&!isService&&l.sales_claimed_by===profile?.name ? '<button class="secondary" type="button" onclick="shareSalesClaim(\''+esc(l.lead_id)+'\')">📢 Kirim Status Claim ke WA Group</button>' : '')+
  (canServiceClose?'<button type="button" class="success" onclick="openServiceClosing(\''+esc(l.lead_id)+'\')">✅ Closing Service</button>':'')+
  (canAskPIC?'<button class="secondary" type="button" onclick="sharePICQuestion(\''+esc(l.lead_id)+'\')">📲 Tanyakan PIC via WA Group</button>':'')+
  ((inboxConversationId&&(mg||isFac||own))?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+esc(l.id||'')+'\',\''+esc(inboxConversationId)+'\')">💬 Histori Leads Chat</button>':(hasChat?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+esc(l.id||'')+'\')">💬 Histori Leads Chat</button>':''))+

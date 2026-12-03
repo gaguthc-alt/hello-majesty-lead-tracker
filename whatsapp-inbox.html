@@ -1052,13 +1052,13 @@ async function loadMessages(quiet=false){
  if(messageLoadPromises.has(conversationId))return messageLoadPromises.get(conversationId);
  const task=(async()=>{
   try{
+   // RPC terotorisasi mengembalikan seluruh riwayat, termasuk pesan OUTBOUND.
    const {data,error}=await withInboxTimeout(
-    sb.from('chat_messages').select('*').eq('conversation_id',conversationId)
-      .order('created_at',{ascending:false}).limit(200),
+    sb.rpc('hm_get_visible_chat_messages',{p_conversation_id:conversationId}),
     'Memuat pesan percakapan',12000
    );
    if(error)throw error;
-   const messages=(data||[]).reverse();
+   const messages=data||[];
    chatMessageCache.set(conversationId,messages);
    if(chatMessageCache.size>30)chatMessageCache.delete(chatMessageCache.keys().next().value);
    if(!active||active.id!==conversationId)return;

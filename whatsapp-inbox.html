@@ -548,7 +548,6 @@ async function withInboxTimeout(promise,label,ms=12000){
   finally{clearTimeout(timer);}
 }
 async function load(quiet=false,force=false){
-  // Refresh manual menunggu request aktif selesai, lalu selalu menjalankan query baru.
   if(inboxLoadPromise){
     if(!force)return inboxLoadPromise;
     await inboxLoadPromise;
@@ -564,75 +563,64 @@ async function load(quiet=false,force=false){
       assignedServiceLeadIds=new Set((serviceLeads||[]).map(x=>String(x.id)));
     }
     let conversationQuery=sb.from('chat_conversations').select('id,customer_name,customer_phone,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,cs_claim_enabled');
-    // Tampilkan chat milik PIC serta percakapan yang terhubung ke lead SERVICE
-    // yang ditugaskan kepada teknisi ini. Jangan bocorkan chat PIC lain.
     if(!isInboxManagement&&!isInboxFacilitator&&(canInboxCS||canInboxSales)){
       const serviceFilter=assignedServiceLeadIds.size
         ? ',lead_id.in.('+Array.from(assignedServiceLeadIds).join(',')+')'
         : '';
       conversationQuery=conversationQuery.or('claimed_by.eq.'+me.id+',sales_claimed_by.eq.'+me.id+serviceFilter);
     }
-    // Facilitator dapat melihat chat berdasarkan sumber yang dipetakan; RLS database membatasi outlet dan Content Creator.
     const {data,error}=await withInboxTimeout(
       conversationQuery.order('updated_at',{ascending:false}).limit(500),
       'Memuat daftar percakapan',12000
     );
     if(error)throw error;
     rows=(data||[]);
-    // Hydrate lead type and service PIC so Management sees the correct owner label.
-    const linkedLeadIds=[...new Set(rows.map(c=>String(c.lead_id||'')).filter(Boolean))];
-    if(linkedLeadIds.length){
-      const {data:linkedLeads,error:linkedLeadError}=await withInboxTimeout(
-        sb.from('leads').select('id,need_type,service_pic,service_claimed_by').in('id',linkedLeadIds),
-        'Memuat informasi PIC lead',10000
-      );
-      if(linkedLeadError)throw linkedLeadError;
-      const leadById=new Map((linkedLeads||[]).map(l=>[String(l.id),l]));
-      rows.forEach(c=>{
-        const linkedLead=leadById.get(String(c.lead_id||''));
-        if(linkedLead){
-          c._leadNeedType=linkedLead.need_type||'';
-          c._servicePic=linkedLead.service_pic||linkedLead.service_claimed_by||'';
-        }
-      });
-    }
-     // Semua tampilan Lead Chat hanya menampilkan siklus yang masih aktif.
-     // Percakapan CLOSED atau tanpa aktivitas inbound selama 7 hari disembunyikan,
-     // termasuk dari Management. Riwayat chat tetap tersimpan di database.
-     const activeCutoff=Date.now()-7*24*60*60*1000;
-     rows=rows.filter(c=>{
-       const t=Date.parse(c.last_inbound_at||c.first_inbound_at||c.created_at||'');
-       const status=String(c.status||'').trim().toUpperCase();
-       return Number.isFinite(t)&&t>activeCutoff&&status!=='CLOSED';
-     });
-    if(canInboxTechnician){
-      rows.forEach(c=>{c._isAssignedService=!!c.lead_id&&assignedServiceLeadIds.has(String(c.lead_id));});
-    }
-    await hydrateLeadCustomerNames(rows);
-    await loadLatestMessagePreviews();
-    // Render chat milik PIC terlebih dahulu. Antrean chat tersedia tidak boleh
-    // menghambat chat yang sudah berhasil di-claim.
+    const activeCutoff=Date.now()-7*24*60*60*1000;
+    rows=rows.filter(c=>{
+      const t=Date.parse(c.last_inbound_at||c.first_inbound_at||c.created_at||'');
+      return Number.isFinite(t)&&t>activeCutoff&&String(c.status||'').trim().toUpperCase()!=='CLOSED';
+    });
+    if(canInboxTechnician)rows.forEach(c=>{c._isAssignedService=!!c.lead_id&&assignedServiceLeadIds.has(String(c.lead_id));});
+
+    // Tampilkan daftar dasar secepatnya; data tambahan dimuat paralel di belakang.
     renderList();
-    if(canInboxCS||isInboxManagement){
-      try{
-        const {data:queue,error:queueError}=await withInboxTimeout(
-          sb.rpc('hm_list_available_whatsapp_chats'),
-          'Memuat antrean chat',8000
-        );
-        if(queueError)throw queueError;
-        const ownedIds=new Set(rows.map(x=>x.id));
-        rows.push(...(queue||[]).filter(x=>!ownedIds.has(x.id)).map(x=>({...x,_queue:true})));
-        await hydrateLeadCustomerNames(rows);
-        renderList();
-      }catch(queueErr){
-        console.warn('Antrean chat tidak termuat:',queueErr);
-        if(!rows.length)$('list').innerHTML='<div class="empty">Antrean belum termuat: '+esc(queueErr.message)+'<br>Tekan tombol muat ulang.</div>';
+    const linkedLeadIds=[...new Set(rows.map(c=>String(c.lead_id||'')).filter(Boolean))];
+    const leadPromise=linkedLeadIds.length
+      ? withInboxTimeout(sb.from('leads').select('id,need_type,service_pic,service_claimed_by').in('id',linkedLeadIds),'Memuat informasi PIC lead',10000)
+      : Promise.resolve({data:[],error:null});
+    const queuePromise=(canInboxCS||isInboxManagement)
+      ? withInboxTimeout(sb.rpc('hm_list_available_whatsapp_chats'),'Memuat antrean chat',8000).catch(e=>({data:null,error:e}))
+      : Promise.resolve({data:[],error:null});
+    const [leadResult,queueResult]=await Promise.all([leadPromise,queuePromise]);
+    if(leadResult.error)throw leadResult.error;
+    const leadById=new Map((leadResult.data||[]).map(l=>[String(l.id),l]));
+    rows.forEach(c=>{
+      const linkedLead=leadById.get(String(c.lead_id||''));
+      if(linkedLead){c._leadNeedType=linkedLead.need_type||'';c._servicePic=linkedLead.service_pic||linkedLead.service_claimed_by||'';}
+    });
+    if(queueResult.data){
+      const ownedIds=new Set(rows.map(x=>x.id));
+      rows.push(...queueResult.data.filter(x=>!ownedIds.has(x.id)).map(x=>({...x,_queue:true})));
+    }else if(queueResult.error){
+      console.warn('Antrean chat tidak termuat:',queueResult.error);
+    }
+    // Nama lead, preview pesan, dan unread tidak saling bergantung.
+    await Promise.all([
+      hydrateLeadCustomerNames(rows),
+      loadLatestMessagePreviews(),
+      refreshUnreadCounts()
+    ]);
+    rows.sort((a,b)=>new Date(b.last_message_at||b.updated_at||b.last_inbound_at||b.created_at||0)-new Date(a.last_message_at||a.updated_at||a.last_inbound_at||a.created_at||0));
+    renderList();
+    if(active){
+      const fresh=rows.find(x=>x.id===active.id);
+      if(fresh){
+        active=fresh;
+        void loadMessages(true);
+        if(!fresh._queue)void markConversationRead(active.id);
+        renderHead();
       }
     }
-    rows.sort((a,b)=>new Date(b.updated_at||b.last_inbound_at||b.created_at||0)-new Date(a.updated_at||a.last_inbound_at||a.created_at||0));
-    if(active){const fresh=rows.find(x=>x.id===active.id);if(fresh){active=fresh;await loadMessages(true);if(!fresh._queue)await markConversationRead(active.id);renderHead();}}
-    await refreshUnreadCounts();
-    renderList();
   }catch(e){
     console.error('Inbox gagal dimuat:',e);
     if(!quiet||!rows.length)$('list').innerHTML='<div class="empty">Gagal memuat percakapan: '+esc(e.message)+'<br>Tekan tombol ↻ untuk mencoba lagi.</div>';

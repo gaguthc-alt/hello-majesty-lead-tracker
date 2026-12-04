@@ -152,7 +152,7 @@ window.payPartnerCapitalSettlement=async function(){
   const ids=[...document.querySelectorAll('.partner-capital-check:checked')].map(x=>x.value);
   if(!ids.length){alert('Pilih minimal 1 unit.');return;}
   if(!confirm('Setor modal untuk '+ids.length+' unit terpilih sekarang?'))return;
-  const {data,error}=await sb.rpc('create_partner_capital_settlement',{p_stock_unit_ids:ids,p_settlement_date:new Date().toISOString().slice(0,10),p_note:'Pembayaran modal Majesty Cell'});
+  const {data,error}=await sb.rpc('create_partner_stock_obligation_settlement',{p_stock_unit_ids:ids,p_settlement_date:new Date().toISOString().slice(0,10),p_note:'Pembayaran kewajiban stok Majesty Cell'});
   if(error){alert(error.message);return;}
   alert('Settlement modal berhasil. '+hmRp(data?.amount||0)+' disetor.');
   window.openPartnerSettlement();
@@ -258,8 +258,8 @@ window.loadPartnerSettlementDetail=async function(outlet){
       '<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Modal / Harga Setoran</span><b>Rp0</b></div>'+
       '<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Pengurang Finance (tercatat)</span><b>Rp0</b></div>'+
       '<div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid #d0d5dd;padding-top:10px;margin-top:10px;font-size:15px"><b>Sisa settlement indikatif</b><b>Rp0</b></div></div>'+
-      '<div style="background:#fffaeb;border:1px solid #fedf89;color:#93370d;border-radius:12px;padding:11px;margin-top:12px;font-size:12px;line-height:1.45">Catatan: nilai sisa di atas adalah pratinjau. Tombol pembayaran belum boleh digunakan sampai perhitungan pengurang finance dipastikan diterapkan juga pada pencatatan settlement.</div>'+
-      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" disabled style="flex:1;min-width:180px;background:#98a2b3;opacity:.8;cursor:not-allowed">🔒 Pembayaran menunggu validasi</button><button type="button" class="primary" style="flex:1;min-width:180px" onclick="window.sharePartnerCapitalSelectionWhatsApp()">🟢 Kirim Rincian ke WhatsApp</button></div>'
+      '<div style="background:#ecfdf3;border:1px solid #abefc6;color:#05603a;border-radius:12px;padding:11px;margin-top:12px;font-size:12px;line-height:1.45">Kewajiban ini berasal dari modal barang yang diterima. Pembayaran Finance pelanggan tidak mengurangi tagihan pembelian stok kepada Majesty Cell.</div>'+
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="success" style="flex:1;min-width:180px" onclick="window.payPartnerCapitalSettlement()">💸 Setor unit terpilih</button><button type="button" class="primary" style="flex:1;min-width:180px" onclick="window.sharePartnerCapitalSelectionWhatsApp()">🟢 Kirim Rincian ke WhatsApp</button></div>'
     : '<div style="text-align:center;background:#f8fafc;border:1px dashed #d0d5dd;border-radius:14px;padding:24px 16px"><div style="font-size:28px">📦</div><div style="font-weight:800;color:#101828;margin-top:8px">Tidak ada settlement tertunda</div><div style="font-size:12px;color:#667085;margin-top:5px">Belum ada unit Majesty Cell yang menunggu penyelesaian untuk outlet ini.</div></div>';
 };
 window.payPartnerPlazaHistoricalCapital=async function(){

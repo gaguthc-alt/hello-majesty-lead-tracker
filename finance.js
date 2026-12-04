@@ -490,21 +490,24 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     box.style.marginTop='10px';
     box.innerHTML='<b>🏦 Pembagian Finance</b>'+
       '<div class="small" style="margin-top:4px">Harga penjualan menjadi dasar pencairan Finance. Tarik tunai menambah nilai pencairan, sedangkan cash customer menguranginya. Biaya admin mengikuti pencairan aktual.</div>'+
-      '<label>Rekening Bank Penerima Dana (wajib)</label><select id="financeExpectedBankAccount" required><option value="">Memuat rekening Bank...</option></select><div class="small">Pilih rekening Bank yang akan menerima pencairan Akulaku/Pay Later. Dana belum dianggap cair sampai Finance mencatat pencairan aktual.</div>'+
+      '<input type="hidden" id="financeExpectedBankAccount" value=""><div class="small" id="financeDestinationInfo" style="margin-top:8px;padding:10px;border-radius:8px;background:#e8f5e9;color:#166534">Tujuan pencairan otomatis: <b>Akun Aku Laku Finance</b>. Tidak perlu memilih rekening Bank.</div>'+
       '<label>Cash Dibayar Customer</label><input id="financeCashPayment" type="number" min="0" step="1000" value="0" placeholder="Jika ada pembayaran cash">'+
       '<label>Tarik Tunai Customer</label><input id="financeCashoutAmount" type="number" min="0" step="1000" value="0" placeholder="Jika ada tarik tunai">'+
       '<div id="financeSplitStatus" class="small" style="margin-top:7px"></div>'+
       '<label>Catatan</label><input id="financeNotes" placeholder="Opsional">';
     pay.parentElement?.insertAdjacentElement('afterend',box);
-    const bankSelect=document.getElementById('financeExpectedBankAccount');
-    if(bankSelect){
-      if(!window.sb){bankSelect.innerHTML='<option value="">Koneksi rekening belum siap</option>';}
-      else window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').not('name','ilike','%finance%').order('name').then(({data,error})=>{
-        if(error){bankSelect.innerHTML='<option value="">Gagal memuat rekening Bank</option>';console.error('[HM Finance] Bank accounts:',error);return;}
-        const rows=Array.isArray(data)?data:[];
-        bankSelect.innerHTML='<option value="">Pilih rekening Bank penerima dana</option>'+rows.map(a=>'<option value="'+escF(a.id)+'">'+escF(a.name)+(a.outlet?' — '+escF(a.outlet):'')+'</option>').join('');
-        if(!rows.length)bankSelect.innerHTML='<option value="">Belum ada rekening Bank aktif</option>';
-      }).catch(e=>{bankSelect.innerHTML='<option value="">Gagal memuat rekening Bank</option>';console.error(e);});
+    const bankField=document.getElementById('financeExpectedBankAccount');
+    if(bankField&&window.sb){
+      window.sb.from('financial_accounts').select('id,name').eq('active',true).eq('account_type','BANK').ilike('name','%Aku Laku Finance%').limit(1).maybeSingle().then(({data,error})=>{
+        if(error||!data?.id){
+          bankField.value='';
+          const info=document.getElementById('financeDestinationInfo');
+          if(info)info.textContent='Akun Aku Laku Finance belum aktif atau belum tersedia. Hubungi Management.';
+          console.error('[HM Finance] Akun Akulaku:',error||'account not found');
+          return;
+        }
+        bankField.value=data.id;
+      }).catch(e=>console.error('[HM Finance] Akun Akulaku:',e));
     }
     const update=()=>{
       const price=Number(document.getElementById('sap')?.value||0);
@@ -561,7 +564,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     if(!FIN_CODES.includes(code)) return window.__hmOriginalSaveS(id);
     const expectedBankAccountId=document.getElementById('financeExpectedBankAccount')?.value||null;
     if(!methodId)return alert('Provider finance wajib dipilih. Closing belum disimpan.');
-    if(!expectedBankAccountId)return alert('Pilih rekening Bank penerima dana terlebih dahulu. Closing belum disimpan.');
+    if(!expectedBankAccountId)return alert('Akun Aku Laku Finance belum siap. Muat ulang form atau hubungi Management. Closing belum disimpan.');
     const cashPayment=Math.max(Number(document.getElementById('financeCashPayment')?.value||0),0);
     const cashoutAmount=Math.max(Number(document.getElementById('financeCashoutAmount')?.value||0),0);
     const financeRequestedAmount=salePrice+cashoutAmount-cashPayment;

@@ -559,13 +559,13 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const code=isPayLaterFinance?providerCode:selectedCode;
     const methodId=isPayLaterFinance?provider?.value:pay?.value;
     if(!FIN_CODES.includes(code)) return window.__hmOriginalSaveS(id);
+    const expectedBankAccountId=document.getElementById('financeExpectedBankAccount')?.value||null;
     if(!methodId)return alert('Provider finance wajib dipilih. Closing belum disimpan.');
     if(!expectedBankAccountId)return alert('Pilih rekening Bank penerima dana terlebih dahulu. Closing belum disimpan.');
     const cashPayment=Math.max(Number(document.getElementById('financeCashPayment')?.value||0),0);
     const cashoutAmount=Math.max(Number(document.getElementById('financeCashoutAmount')?.value||0),0);
     const financeRequestedAmount=salePrice+cashoutAmount-cashPayment;
     const notes=document.getElementById('financeNotes')?.value?.trim()||null;
-    const expectedBankAccountId=document.getElementById('financeExpectedBankAccount')?.value||null;
     if(!stockId)return alert('Stock yang dijual wajib dipilih.');
     if(!salePrice)return alert('Harga Jual Aktual wajib diisi.');
     if(financeRequestedAmount<0)return alert('Cash customer tidak boleh melebihi Harga Jual + Tarik Tunai.');

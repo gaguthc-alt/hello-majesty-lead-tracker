@@ -4055,16 +4055,35 @@ async function hmRenderHomePerformance(){
    if(error)throw error;
    if(!data||!Array.isArray(data.outlets))throw new Error('Format data performa tidak valid');
    let personalSections='',teamSections='',overallSection='';
+   const regionalGroups={
+     'HELLO MAJESTY JATIM':{names:['HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'],team:{},targets:{}},
+     'HELLO MAJESTY BALI':{names:['MAJESTY PLAZA IPHONE'],team:{},targets:{}}
+   };
+   const addMetrics=(target,source)=>{
+     ['claim_cs','handover','sales_closing'].forEach(key=>{target[key]=Number(target[key]||0)+Number(source?.[key]||0);});
+   };
    for(const item of data.outlets){
      const outlet=String(item?.outlet||'').trim();
      if(!outlet)continue;
      if(!data.is_management&&item.own){
        personalSections+=section('PERFORMA SAYA • '+outlet,item.own,'Aktivitas pribadi '+String(profile?.name||''),null,false);
      }
-     teamSections+=section('PERFORMA TIM • '+outlet,item.team,'Seluruh anggota tim di outlet ini',item.targets||null);
+     const normalized=outlet.toUpperCase().replace(/\\s+/g,' ').trim();
+     const region=Object.entries(regionalGroups).find(([,g])=>g.names.includes(normalized));
+     if(region){
+       addMetrics(region[1].team,item.team);
+       addMetrics(region[1].targets,item.targets);
+     }else{
+       teamSections+=section('PERFORMA TIM • '+outlet,item.team,'Seluruh anggota tim di outlet ini',item.targets||null);
+     }
    }
+   Object.entries(regionalGroups).forEach(([region,g])=>{
+     if(g.names.some(name=>data.outlets.some(item=>String(item?.outlet||'').trim().toUpperCase().replace(/\\s+/g,' ').trim()===name))){
+       teamSections+=section('PERFORMA TIM • '+region,g.team,'Akumulasi seluruh tim di wilayah ini',g.targets);
+     }
+   });
    if(data.is_management&&data.overall){
-     overallSection=section('PERFORMA TIM • TOTAL SELURUH OUTLET',data.overall,'Akumulasi seluruh outlet',null,false);
+     overallSection=section('PERFORMA TIM • TOTAL HELLO MAJESTY',data.overall,'Akumulasi seluruh wilayah',null,false);
    }
    if(renderToken!==(window.__hmPerfRenderToken||0))return;
    if(!personalSections&&!teamSections&&!overallSection)throw new Error('Belum ada data penugasan outlet aktif');

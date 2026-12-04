@@ -499,7 +499,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const bankSelect=document.getElementById('financeExpectedBankAccount');
     if(bankSelect){
       if(!window.sb){bankSelect.innerHTML='<option value="">Koneksi rekening belum siap</option>';}
-      else window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').order('name').then(({data,error})=>{
+      else window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').not('name','ilike','%finance%').order('name').then(({data,error})=>{
         if(error){bankSelect.innerHTML='<option value="">Gagal memuat rekening Bank</option>';console.error('[HM Finance] Bank accounts:',error);return;}
         const rows=Array.isArray(data)?data:[];
         bankSelect.innerHTML='<option value="">Pilih rekening Bank penerima dana</option>'+rows.map(a=>'<option value="'+escF(a.id)+'">'+escF(a.name)+(a.outlet?' — '+escF(a.outlet):'')+'</option>').join('');
@@ -608,7 +608,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const ids=(rows||[]).map(r=>r.finance_payment_method_id).filter(Boolean);
     const pm=ids.length?await window.sb.from('payment_methods').select('id,code,name').in('id',ids):{data:[]};
     const map={};(pm.data||[]).forEach(x=>map[x.id]=x);
-    const fa=await window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').order('name');
+    const fa=await window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').not('name','ilike','%finance%').order('name');
     const accounts=selectedId=>'<option value="">Pilih rekening Bank penerima pencairan</option>'+(fa.data||[]).map(x=>'<option value="'+escF(x.id)+'"'+(String(x.id)===String(selectedId||'')?' selected':'')+'>'+escF(x.name)+(x.outlet?' — '+escF(x.outlet):'')+'</option>').join('');
     const b=document.getElementById('mb'),t=document.getElementById('mt'),m=document.getElementById('modal');
     t.textContent='💳 Pencairan Finance';

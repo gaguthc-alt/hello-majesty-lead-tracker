@@ -490,25 +490,12 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     box.style.marginTop='10px';
     box.innerHTML='<b>🏦 Pembagian Finance</b>'+
       '<div class="small" style="margin-top:4px">Harga penjualan menjadi dasar pencairan Finance. Tarik tunai menambah nilai pencairan, sedangkan cash customer menguranginya. Biaya admin mengikuti pencairan aktual.</div>'+
-      '<input type="hidden" id="financeExpectedBankAccount" value=""><div class="small" id="financeDestinationInfo" style="margin-top:8px;padding:10px;border-radius:8px;background:#e8f5e9;color:#166534">Tujuan pencairan otomatis: <b>Akun Aku Laku Finance</b>. Tidak perlu memilih rekening Bank.</div>'+
+      '<div class="small" id="financeDestinationInfo" style="margin-top:8px;padding:10px;border-radius:8px;background:#e8f5e9;color:#166534">Untuk provider Akulaku, tujuan pencairan otomatis ke akun <b>Aku Laku Finance</b>. Tidak perlu memilih rekening Bank.</div>'+
       '<label>Cash Dibayar Customer</label><input id="financeCashPayment" type="number" min="0" step="1000" value="0" placeholder="Jika ada pembayaran cash">'+
       '<label>Tarik Tunai Customer</label><input id="financeCashoutAmount" type="number" min="0" step="1000" value="0" placeholder="Jika ada tarik tunai">'+
       '<div id="financeSplitStatus" class="small" style="margin-top:7px"></div>'+
       '<label>Catatan</label><input id="financeNotes" placeholder="Opsional">';
     pay.parentElement?.insertAdjacentElement('afterend',box);
-    const bankField=document.getElementById('financeExpectedBankAccount');
-    if(bankField&&window.sb){
-      window.sb.from('financial_accounts').select('id,name').eq('active',true).eq('account_type','BANK').ilike('name','%Aku Laku Finance%').limit(1).maybeSingle().then(({data,error})=>{
-        if(error||!data?.id){
-          bankField.value='';
-          const info=document.getElementById('financeDestinationInfo');
-          if(info)info.textContent='Akun Aku Laku Finance belum aktif atau belum tersedia. Hubungi Management.';
-          console.error('[HM Finance] Akun Akulaku:',error||'account not found');
-          return;
-        }
-        bankField.value=data.id;
-      }).catch(e=>console.error('[HM Finance] Akun Akulaku:',e));
-    }
     const update=()=>{
       const price=Number(document.getElementById('sap')?.value||0);
       const cash=Number(document.getElementById('financeCashPayment')?.value||0);
@@ -562,9 +549,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const code=isPayLaterFinance?providerCode:selectedCode;
     const methodId=isPayLaterFinance?provider?.value:pay?.value;
     if(!FIN_CODES.includes(code)) return window.__hmOriginalSaveS(id);
-    const expectedBankAccountId=document.getElementById('financeExpectedBankAccount')?.value||null;
     if(!methodId)return alert('Provider finance wajib dipilih. Closing belum disimpan.');
-    if(!expectedBankAccountId)return alert('Akun Aku Laku Finance belum siap. Muat ulang form atau hubungi Management. Closing belum disimpan.');
     const cashPayment=Math.max(Number(document.getElementById('financeCashPayment')?.value||0),0);
     const cashoutAmount=Math.max(Number(document.getElementById('financeCashoutAmount')?.value||0),0);
     const financeRequestedAmount=salePrice+cashoutAmount-cashPayment;
@@ -577,8 +562,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const x=await window.sb.rpc('set_sales_closing_with_finance',{
       p_lead_id:id,p_stock_id:stockId,p_sale_price:salePrice,p_team_member_ids:teamMemberIds,
       p_payment_method_id:methodId,p_estimated_fee:0,p_notes:notes,
-      p_finance_requested_amount:financeRequestedAmount,p_cash_payment:cashPayment,p_cashout_amount:cashoutAmount,
-      p_expected_bank_account_id:expectedBankAccountId
+      p_finance_requested_amount:financeRequestedAmount,p_cash_payment:cashPayment,p_cashout_amount:cashoutAmount
     });
     if(x.error){if(waTab&&!waTab.closed)waTab.close();return alert('Closing Finance gagal: '+x.error.message);}
     // Accurate tetap otomatis; hasil sync dicatat untuk Management tanpa mengganggu tim Sales.

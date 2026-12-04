@@ -490,11 +490,22 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     box.style.marginTop='10px';
     box.innerHTML='<b>🏦 Pembagian Finance</b>'+
       '<div class="small" style="margin-top:4px">Harga penjualan menjadi dasar pencairan Finance. Tarik tunai menambah nilai pencairan, sedangkan cash customer menguranginya. Biaya admin mengikuti pencairan aktual.</div>'+
-      '<label>Rekening Bank Penerima Dana (wajib)</label><select id="financeExpectedBankAccount" required><option value="">Memuat rekening Bank...</option></select><div class="small">Pilih rekening Bank yang akan menerima pencairan Akulaku/Pay Later. Dana belum dianggap cair sampai Finance mencatat pencairan aktual.</div>'+\n      '<label>Cash Dibayar Customer</label><input id="financeCashPayment" type="number" min="0" step="1000" value="0" placeholder="Jika ada pembayaran cash">'+
+      '<label>Rekening Bank Penerima Dana (wajib)</label><select id="financeExpectedBankAccount" required><option value="">Memuat rekening Bank...</option></select><div class="small">Pilih rekening Bank yang akan menerima pencairan Akulaku/Pay Later. Dana belum dianggap cair sampai Finance mencatat pencairan aktual.</div>'+
+      '<label>Cash Dibayar Customer</label><input id="financeCashPayment" type="number" min="0" step="1000" value="0" placeholder="Jika ada pembayaran cash">'+
       '<label>Tarik Tunai Customer</label><input id="financeCashoutAmount" type="number" min="0" step="1000" value="0" placeholder="Jika ada tarik tunai">'+
       '<div id="financeSplitStatus" class="small" style="margin-top:7px"></div>'+
       '<label>Catatan</label><input id="financeNotes" placeholder="Opsional">';
-    pay.parentElement?.insertAdjacentElement('afterend',box);\n    const bankSelect=document.getElementById('financeExpectedBankAccount');\n    if(bankSelect){\n      if(!window.sb){bankSelect.innerHTML='<option value="">Koneksi rekening belum siap</option>';}\n      else window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').order('name').then(({data,error})=>{\n        if(error){bankSelect.innerHTML='<option value="">Gagal memuat rekening Bank</option>';console.error('[HM Finance] Bank accounts:',error);return;}\n        const rows=Array.isArray(data)?data:[];\n        bankSelect.innerHTML='<option value="">Pilih rekening Bank penerima dana</option>'+rows.map(a=>'<option value="'+escF(a.id)+'">'+escF(a.name)+(a.outlet?' — '+escF(a.outlet):'')+'</option>').join('');\n        if(!rows.length)bankSelect.innerHTML='<option value="">Belum ada rekening Bank aktif</option>';\n      }).catch(e=>{bankSelect.innerHTML='<option value="">Gagal memuat rekening Bank</option>';console.error(e);});\n    }
+    pay.parentElement?.insertAdjacentElement('afterend',box);
+    const bankSelect=document.getElementById('financeExpectedBankAccount');
+    if(bankSelect){
+      if(!window.sb){bankSelect.innerHTML='<option value="">Koneksi rekening belum siap</option>';}
+      else window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').order('name').then(({data,error})=>{
+        if(error){bankSelect.innerHTML='<option value="">Gagal memuat rekening Bank</option>';console.error('[HM Finance] Bank accounts:',error);return;}
+        const rows=Array.isArray(data)?data:[];
+        bankSelect.innerHTML='<option value="">Pilih rekening Bank penerima dana</option>'+rows.map(a=>'<option value="'+escF(a.id)+'">'+escF(a.name)+(a.outlet?' — '+escF(a.outlet):'')+'</option>').join('');
+        if(!rows.length)bankSelect.innerHTML='<option value="">Belum ada rekening Bank aktif</option>';
+      }).catch(e=>{bankSelect.innerHTML='<option value="">Gagal memuat rekening Bank</option>';console.error(e);});
+    }
     const update=()=>{
       const price=Number(document.getElementById('sap')?.value||0);
       const cash=Number(document.getElementById('financeCashPayment')?.value||0);
@@ -548,11 +559,13 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const code=isPayLaterFinance?providerCode:selectedCode;
     const methodId=isPayLaterFinance?provider?.value:pay?.value;
     if(!FIN_CODES.includes(code)) return window.__hmOriginalSaveS(id);
-    if(!methodId)return alert('Provider finance wajib dipilih. Closing belum disimpan.');\n    if(!expectedBankAccountId)return alert('Pilih rekening Bank penerima dana terlebih dahulu. Closing belum disimpan.');
+    if(!methodId)return alert('Provider finance wajib dipilih. Closing belum disimpan.');
+    if(!expectedBankAccountId)return alert('Pilih rekening Bank penerima dana terlebih dahulu. Closing belum disimpan.');
     const cashPayment=Math.max(Number(document.getElementById('financeCashPayment')?.value||0),0);
     const cashoutAmount=Math.max(Number(document.getElementById('financeCashoutAmount')?.value||0),0);
     const financeRequestedAmount=salePrice+cashoutAmount-cashPayment;
-    const notes=document.getElementById('financeNotes')?.value?.trim()||null;\n    const expectedBankAccountId=document.getElementById('financeExpectedBankAccount')?.value||null;
+    const notes=document.getElementById('financeNotes')?.value?.trim()||null;
+    const expectedBankAccountId=document.getElementById('financeExpectedBankAccount')?.value||null;
     if(!stockId)return alert('Stock yang dijual wajib dipilih.');
     if(!salePrice)return alert('Harga Jual Aktual wajib diisi.');
     if(financeRequestedAmount<0)return alert('Cash customer tidak boleh melebihi Harga Jual + Tarik Tunai.');
@@ -561,7 +574,8 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const x=await window.sb.rpc('set_sales_closing_with_finance',{
       p_lead_id:id,p_stock_id:stockId,p_sale_price:salePrice,p_team_member_ids:teamMemberIds,
       p_payment_method_id:methodId,p_estimated_fee:0,p_notes:notes,
-      p_finance_requested_amount:financeRequestedAmount,p_cash_payment:cashPayment,p_cashout_amount:cashoutAmount,\n      p_expected_bank_account_id:expectedBankAccountId
+      p_finance_requested_amount:financeRequestedAmount,p_cash_payment:cashPayment,p_cashout_amount:cashoutAmount,
+      p_expected_bank_account_id:expectedBankAccountId
     });
     if(x.error){if(waTab&&!waTab.closed)waTab.close();return alert('Closing Finance gagal: '+x.error.message);}
     // Accurate tetap otomatis; hasil sync dicatat untuk Management tanpa mengganggu tim Sales.
@@ -594,7 +608,9 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const ids=(rows||[]).map(r=>r.finance_payment_method_id).filter(Boolean);
     const pm=ids.length?await window.sb.from('payment_methods').select('id,code,name').in('id',ids):{data:[]};
     const map={};(pm.data||[]).forEach(x=>map[x.id]=x);
-    const fa=await window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').order('name');\n    const accounts=selectedId=>'<option value="">Pilih rekening Bank penerima pencairan</option>'+(fa.data||[]).map(x=>'<option value="'+escF(x.id)+'"'+(String(x.id)===String(selectedId||'')?' selected':'')+'>'+escF(x.name)+(x.outlet?' — '+escF(x.outlet):'')+'</option>').join('');\n    const b=document.getElementById('mb'),t=document.getElementById('mt'),m=document.getElementById('modal');
+    const fa=await window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').order('name');
+    const accounts=selectedId=>'<option value="">Pilih rekening Bank penerima pencairan</option>'+(fa.data||[]).map(x=>'<option value="'+escF(x.id)+'"'+(String(x.id)===String(selectedId||'')?' selected':'')+'>'+escF(x.name)+(x.outlet?' — '+escF(x.outlet):'')+'</option>').join('');
+    const b=document.getElementById('mb'),t=document.getElementById('mt'),m=document.getElementById('modal');
     t.textContent='💳 Pencairan Finance';
     b.innerHTML=(rows||[]).length?rows.map(r=>{
       const provider=map[r.finance_payment_method_id]?.name||'Finance';

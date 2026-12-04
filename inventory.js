@@ -956,7 +956,11 @@ async function hmRequestStockTransfer(stockId){
  }
  if(!s||String(s.status||'').trim().toUpperCase()!=='READY')return alert('Hanya stok READY yang dapat diajukan mutasi.');
 
- const targets=['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store'].filter(x=>x.toLowerCase()!==String(s.outlet||'').trim().toLowerCase());
+ const isMitraStockist=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')==='MITRA STOCKIST';
+ const profileOutlet=String(profile?.outlet||'').trim();
+ if(isMitraStockist&&(!profileOutlet||String(s.outlet||'').trim()!==profileOutlet))return alert('Mitra hanya dapat mengajukan mutasi untuk stok dari outletnya sendiri.');
+ const allowedTargets=isMitraStockist?['Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space']:['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store'];
+ const targets=allowedTargets.filter(x=>x.toLowerCase()!==String(s.outlet||'').trim().toLowerCase());
  if(!targets.length)return alert('Tidak ada lokasi tujuan yang tersedia untuk stok ini.');
  // Pilihan tujuan menggunakan dropdown agar nama lokasi tidak perlu diketik manual.
  document.getElementById('hmStockTransferChoice')?.remove();
@@ -968,13 +972,14 @@ async function hmRequestStockTransfer(stockId){
   '<div style="font-size:13px;color:#64748b;margin-bottom:14px">Lokasi asal: <b>'+esc(String(s.outlet||'-'))+'</b></div>'+
   '<label for="hmTransferDestination" style="display:block;font-weight:600;margin-bottom:6px">Pindahkan stok ke</label>'+
   '<select id="hmTransferDestination" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:15px"><option value="">-- Pilih lokasi tujuan --</option>'+targets.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'</select>'+
-  '<label style="display:block;font-weight:600;margin:12px 0 6px">Jenis Mutasi</label><select id="hmTransferType" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:15px"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select>'+
+  (isMitraStockist?'<div style="margin-top:12px;padding:10px;border-radius:10px;background:#f1f5f9;font-size:13px">Jenis Mutasi: <b>Pindah lokasi saja</b><br>Kepemilikan stok tetap pada mitra.</div>':'<label style="display:block;font-weight:600;margin:12px 0 6px">Jenis Mutasi</label><select id="hmTransferType" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font-size:15px"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select>')+
   '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button type="button" id="hmTransferCancel" class="secondary">Batal</button><button type="button" id="hmTransferContinue" class="primary">Lanjutkan</button></div></div>';
  document.body.appendChild(overlay);
  const selection=await new Promise(resolve=>{
   const select=overlay.querySelector('#hmTransferDestination'),type=overlay.querySelector('#hmTransferType');
   const syncCentralStockRule=()=>{
    const central=String(s.outlet||'').trim().toLowerCase()==='central stock'||String(select.value||'').trim().toLowerCase()==='central stock';
+   if(!type)return;
    const locationOption=type.querySelector('option[value="LOCATION_ONLY"]');
    if(locationOption)locationOption.disabled=central;
    if(central)type.value='OWNERSHIP_TRANSFER';
@@ -982,7 +987,7 @@ async function hmRequestStockTransfer(stockId){
   select.addEventListener('change',syncCentralStockRule);
   syncCentralStockRule();
   overlay.querySelector('#hmTransferCancel').onclick=()=>{overlay.remove();resolve(null);};
-  overlay.querySelector('#hmTransferContinue').onclick=()=>{const value=select.value;const transferType=type.value;overlay.remove();resolve(value?{target:value,transferType}:null);};
+  overlay.querySelector('#hmTransferContinue').onclick=()=>{const value=select.value;const transferType=isMitraStockist?'LOCATION_ONLY':type.value;overlay.remove();resolve(value?{target:value,transferType}:null);};
   overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();resolve(null);}});
   select.focus();
  });

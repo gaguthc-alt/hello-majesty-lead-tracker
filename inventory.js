@@ -615,6 +615,54 @@ async function openHunterStock(){
  await renderStandaloneHunterStock();
 }
 
+async function hmLoadXlsxLibrary(){
+ if(window.XLSX)return window.XLSX;
+ await new Promise((resolve,reject)=>{
+  const old=document.querySelector('script[data-hm-xlsx]');
+  if(old){if(window.XLSX)return resolve();old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('Library Excel gagal dimuat.')), {once:true});return;}
+  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.async=true;s.dataset.hmXlsx='1';s.onload=resolve;s.onerror=()=>reject(new Error('Library Excel gagal dimuat.'));document.head.appendChild(s);
+ });
+ if(!window.XLSX)throw new Error('Library Excel belum siap.');
+ return window.XLSX;
+}
+window.hmOpenStockExcelExport=async function(){
+ try{
+  const ready=inventoryStock.filter(x=>String(x.status||'').toUpperCase()==='READY');
+  const outlets=[...new Set(ready.map(x=>String(x.outlet||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  const canSeeCost=!!profile?.is_management||inventoryCanFacilitator||String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')==='ADMIN FINANCE';
+  const canSeeImei=canViewFullImei();
+  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
+  const target=body||document.getElementById('mb');
+  if(!target)throw new Error('Panel export belum siap.');
+  if(title)title.textContent='📊 Export Stock READY ke Excel';
+  target.innerHTML='<div class="box"><b>Export Stock READY</b><div class="small" style="margin:6px 0 12px">Hanya unit berstatus READY yang diekspor. Unit SOLD, PENDING APPROVAL, REJECTED, RESERVED, dan status lainnya tidak disertakan.</div><label for="hmStockExportOutlet">Pilih outlet</label><select id="hmStockExportOutlet" style="width:100%;margin-top:6px"><option value="">Pilih outlet...</option>'+outlets.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('')+'</select><div id="hmStockExportCount" class="small" style="margin-top:8px">Pilih outlet untuk melihat jumlah unit READY.</div><div class="small" style="margin-top:8px">'+(canSeeCost?'Kolom modal disertakan sesuai hak akses.':'Kolom modal tidak disertakan pada akun ini.')+' '+(canSeeImei?'IMEI ditampilkan penuh sesuai hak akses.':'IMEI ditampilkan tersamarkan sesuai hak akses.')+'</div><button id="hmStockExportDownload" class="success" type="button" style="width:100%;margin-top:14px" disabled>⬇️ Download Excel (.xlsx)</button><div class="small" style="margin-top:8px">File merupakan snapshot untuk arsip. Perubahan di Excel tidak mengubah data aplikasi.</div></div>';
+  const select=target.querySelector('#hmStockExportOutlet'),count=target.querySelector('#hmStockExportCount'),download=target.querySelector('#hmStockExportDownload');
+  const getRows=()=>ready.filter(x=>String(x.outlet||'').trim()===select.value);
+  select.addEventListener('change',()=>{const n=getRows().length;count.textContent=select.value?n+' unit READY tersedia untuk diekspor.':'Pilih outlet untuk melihat jumlah unit READY.';download.disabled=!select.value||!n;});
+  download.addEventListener('click',async()=>{
+   const rows=getRows();if(!rows.length)return alert('Tidak ada stok READY pada outlet ini.');
+   download.disabled=true;download.textContent='⏳ Menyiapkan Excel...';
+   try{
+    const XLSX=await hmLoadXlsxLibrary();
+    const data=rows.map((s,i)=>{
+     const product=[s.product,s.variant,s.condition,s.grade,s.color].filter(Boolean).join(' ');
+     const row={'No':i+1,'Nama Produk':product,'Warna':s.color||'','Kondisi':s.condition||'','Grade':s.grade||'','Battery Health':s.battery_health==null?'':Number(s.battery_health)+'%','IMEI 1':canSeeImei?(s.imei_1||''):maskImei(s.imei_1),'IMEI 2':canSeeImei?(s.imei_2||''):maskImei(s.imei_2),'Outlet':s.outlet||'','Tanggal Masuk':s.received_at?new Date(s.received_at).toLocaleDateString('id-ID'):'','Status':'READY','Harga Jual':Number(s.asking_price||0)};
+     if(canSeeCost)row['Harga Modal']=Number(s.cost||0);
+     return row;
+    });
+    const ws=XLSX.utils.json_to_sheet(data);ws['!cols']=Object.keys(data[0]).map(k=>({wch:Math.min(32,Math.max(12,k.length+3))}));
+    ['Harga Jual',...(canSeeCost?['Harga Modal']:[])].forEach(name=>{const col=Object.keys(data[0]).indexOf(name);for(let r=1;r<=data.length;r++){const cell=XLSX.utils.encode_cell({r,c:col});if(ws[cell])ws[cell].z='#,##0';}});
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Stock READY');
+    const safe=select.value.replace(/[^a-z0-9]+/gi,'_').replace(/^_|_$/g,'');
+    const date=new Date().toLocaleDateString('id-ID').replace(/\//g,'-');
+    XLSX.writeFile(wb,'Stock_READY_'+safe+'_'+date+'.xlsx');
+   }catch(err){console.error('[HM] Export Excel:',err);alert('Export Excel gagal: '+(err?.message||err));}
+   finally{download.disabled=false;download.textContent='⬇️ Download Excel (.xlsx)';}
+  });
+  if(panel&&body){panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}else document.getElementById('modal')?.classList.remove('hidden');
+ }catch(e){alert('Export Stock gagal dibuka: '+(e?.message||e));}
+};
+
 async function renderInventory(){
   const host=document.getElementById('inventoryPanel')||document.createElement('div');
   host.innerHTML='<div class="small">⏳ Memuat Product & Stock...</div>';
@@ -640,7 +688,7 @@ async function renderInventory(){
   const isCellFinance=currentRole==='ADMIN FINANCE MAJESTY CELL'||currentRole==='MITRA STOCKIST';
   const canSeeReadyCapital=canManage||currentRole==='ADMIN FINANCE';
   if(isCellFinance) inventoryView='stock';
-  host.innerHTML='<div class="row" style="justify-content:flex-end;align-items:center;gap:8px;margin:0 0 12px"><button class="secondary" onclick="refreshInventory(this)">↻ Refresh</button></div><div><h2 style="margin:0">📦 PRODUCT & STOCK</h2><div class="small">Stok READY yang tersedia per outlet</div></div>'+
+  host.innerHTML='<div class="row" style="justify-content:flex-end;align-items:center;gap:8px;margin:0 0 12px"><button class="secondary" onclick="window.hmOpenStockExcelExport()">📊 Export Excel</button><button class="secondary" onclick="refreshInventory(this)">↻ Refresh</button></div><div><h2 style="margin:0">📦 PRODUCT & STOCK</h2><div class="small">Stok READY yang tersedia per outlet</div></div>'+
   '<div class="stats" style="margin-top:10px">'+
   invStat('🟢 Ready',ready)+(canSeeReadyCapital?invStat('💰 Modal READY','Rp'+readyCapital.toLocaleString('id-ID')):'')+invStat('🔴 Terjual',sold)+invStat('↩️ Retur',returned)+'</div>'+
   '<div class="row" style="margin-top:12px"><button class="'+(inventoryView==='stock'?'':'secondary')+'" id="invStockTab" type="button" data-inventory-view="stock">Stock</button>'+(inventoryCanHunter?'<button class="secondary" onclick="openHunterStock()">🧑‍💼 Stock Hunter</button><button class="secondary" onclick="openCheckerStock()">🧾 Stock Checker</button>':'')+'</div>'+

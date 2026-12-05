@@ -3544,6 +3544,7 @@ function hmRunMainMenuAction(action){
   case 'hmOpenLeadTracker()': return hmOpenLeadTracker();
   case 'openAI()': return openAI();
   case 'hmOpenFacilitatorReportsInline()': return hmOpenFacilitatorReportsInline();
+  case 'hmOpenIndividualRankingInline()': return (typeof window.hmOpenIndividualRanking==='function' ? window.hmOpenIndividualRanking() : hmLoadModule('performance').then(()=>window.hmOpenIndividualRanking()));
   case 'openBrochures()': return hmOpenBrochuresInline();
   case 'openCatalogBuilder()': {
    const url=new URL('/katalog-hello-majesty/',location.origin).toString();
@@ -4264,6 +4265,7 @@ function renderRoleHome(){
    
    add('💬','Lead Chatting','Percakapan pelanggan • kualifikasi CS → Lead','hmOpenHelloMajestyChat()');
    add('👥','Lead Aktif','Leads, Qualification, follow-up & status lead','hmOpenLeadTracker()');
+   add('🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()');
    add('📋','Data Lead','Seluruh lead: AVAILABLE sampai HASIL','hmOpenLeadTracker()');
    add('🤝','Lead Handover','Qualified/Potensial → handover & share ke Sales','hmOpenLeadHandover()');
    add('🔔','Perlu Perhatian','Follow-up yang harus segera ditindaklanjuti','showNeedsAttention()');
@@ -4308,6 +4310,7 @@ function renderRoleHome(){
  }else if(facilitator){
    add('🎯','Target Outlet','Target & progres outlet','hmOpenTargetOutlet()');
    add('📊','Laporan Performa Tim','Leads, handover & closing per anggota tim','openPerformance()');
+   add('🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()');
    add('👥','Lead & Handover','Koordinasi lead tim','hmOpenLeadHandover()');
    add('🧾','Master Produk','Database produk dan data master',"openInventorySection('products')");
    add('📦','Product & Stock','Stock & approval','openInventorySection(\'stock\')');

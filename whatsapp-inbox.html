@@ -645,7 +645,7 @@ async function load(quiet=false,force=false){
   }finally{inboxLoadPromise=null;}})();
   return inboxLoadPromise;
 }
-function sourceLabel(c){const channel=String(c?.whatsapp_account_name||'').trim();if(channel)return channel;if(c?.whatsapp_account_id)return 'Sumber belum dipetakan';if(c?.source_platform==='WHATSAPP'&&c?.source_confidence==='WHATSAPP_NUMBER')return 'Sumber belum dipetakan';const raw=String(c?.source||c?.source_owner||c?.source_code||'').trim();if(!raw)return 'Sumber belum ditandai';const key=raw.toUpperCase().replace(/[ -]+/g,'_');const labels={HELLO_MAJESTY_CHAT:'Hello Majesty',MAJESTY_REFILL_PHONE:'Majesty Refill Phone',MAJESTY_PLAZA_IPHONE:'Majesty Plaza iPhone',MAJESTY_CELL:'Majesty Cell',SAMBUNGAN_WHATSAPP:'WhatsApp'};return labels[key]||raw.replace(/_/g,' ').toLowerCase().replace(/\b\w/g,ch=>ch.toUpperCase());}
+function sourceLabel(c){const raw=String(c?.content_creator||c?.source_owner||'').trim();if(!raw)return 'Sumber belum dipetakan';const key=raw.toUpperCase().replace(/[ -]+/g,'_');const labels={ACA:'Buzz',BUZZ_CREATIVE:'Buzz',BUZZ:'Buzz',RIZKY:'Rizky',TYO:'Tyo'};return labels[key]||raw;}
 function inboxTime(value){if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';const today=new Date();const sameDay=d.toDateString()===today.toDateString();return sameDay?d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'});}
 async function loadLatestMessagePreviews(){
   const ids=rows.map(c=>c.id).filter(Boolean);

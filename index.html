@@ -4054,11 +4054,28 @@ async function hmRenderHomePerformance(){
    const {data,error}=await db.rpc('home_performance_dashboard',{p_start:monthStart.toISOString(),p_end:monthEnd.toISOString()});
    if(error)throw error;
    if(!data||!Array.isArray(data.outlets))throw new Error('Format data performa tidak valid');
+   let jatimOrg=null;
+   try{
+     const orgResult=await db.rpc('home_operating_org_performance',{p_start:monthStart.toISOString(),p_end:monthEnd.toISOString()});
+     if(!orgResult.error&&orgResult.data)jatimOrg=orgResult.data;
+   }catch(orgError){console.warn('[HM] Jatim org performance unavailable:',orgError);}
    let personalSections='',teamSections='',overallSection='';
    const regionalGroups={
-     'HELLO MAJESTY JATIM':{names:['HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'],team:{},targets:{}},
+     'HELLO MAJESTY JATIM':{names:['JATIM'],team:{},targets:{}},
      'HELLO MAJESTY BALI':{names:['MAJESTY PLAZA IPHONE'],team:{},targets:{}}
    };
+   if(jatimOrg){
+     regionalGroups['HELLO MAJESTY JATIM'].team={
+       claim_cs:Number(jatimOrg.team?.leads||0),
+       handover:Number(jatimOrg.team?.handover||0),
+       sales_closing:Number(jatimOrg.team?.closing||0)
+     };
+     regionalGroups['HELLO MAJESTY JATIM'].targets={
+       claim_cs:Number(jatimOrg.targets?.leads||0),
+       handover:Number(jatimOrg.targets?.handover||0),
+       sales_closing:Number(jatimOrg.targets?.closing||0)
+     };
+   }
    const addMetrics=(target,source)=>{
      ['claim_cs','handover','sales_closing'].forEach(key=>{target[key]=Number(target[key]||0)+Number(source?.[key]||0);});
    };
@@ -4069,17 +4086,23 @@ async function hmRenderHomePerformance(){
        personalSections+=section('PERFORMA SAYA • '+outlet,item.own,'Aktivitas pribadi '+String(profile?.name||''),null,false);
      }
      const normalized=outlet.toUpperCase().replace(/\\s+/g,' ').trim();
+     if(['HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(normalized))continue;
      const region=Object.entries(regionalGroups).find(([,g])=>g.names.includes(normalized));
      if(region){
-       addMetrics(region[1].team,item.team);
-       addMetrics(region[1].targets,item.targets);
+       if(region[0]!=='HELLO MAJESTY JATIM'){
+         addMetrics(region[1].team,item.team);
+         addMetrics(region[1].targets,item.targets);
+       }
      }else{
        teamSections+=section('PERFORMA TIM • '+outlet,item.team,'Seluruh anggota tim di outlet ini',item.targets||null);
      }
    }
    Object.entries(regionalGroups).forEach(([region,g])=>{
-     if(g.names.some(name=>data.outlets.some(item=>String(item?.outlet||'').trim().toUpperCase().replace(/\\s+/g,' ').trim()===name))){
-       teamSections+=section('PERFORMA TIM • '+region,g.team,'Akumulasi seluruh tim di wilayah ini',g.targets);
+     const shouldShow=region==='HELLO MAJESTY JATIM'
+       ?!!jatimOrg
+       :g.names.some(name=>data.outlets.some(item=>String(item?.outlet||'').trim().toUpperCase().replace(/\\s+/g,' ').trim()===name));
+     if(shouldShow){
+       teamSections+=section('PERFORMA TIM • '+region,g.team,'Akumulasi seluruh tim dalam organisasi operasional',g.targets);
      }
    });
    if(data.is_management&&data.overall){

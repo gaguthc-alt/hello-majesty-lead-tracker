@@ -7432,11 +7432,14 @@ async function salesResult(id){
    const isPiutang=sel.value==='PIUTANG', isPayLater=sel.value==='PAY_LATER';
    plBox?.classList.toggle('hidden',!isPayLater);
    if(isPayLater){
-     const mandiriOption=accountRows.find(o=>/bank\\s*mandiri/i.test(String(o.name||'')));
-     acc.innerHTML='<option value="">— Rekening Pay Later otomatis —</option>';
-     if(mandiriOption)acc.value=mandiriOption.id;
+     const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
+     const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
+     const targetAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
+     const financeAccount=targetAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===targetAccountName):null;
+     acc.innerHTML='<option value="">— Rekening Finance otomatis —</option>';
+     if(financeAccount)acc.value=financeAccount.id;
      box.classList.add('hidden');box.style.display='none';
-     if(hint)hint.textContent='Rekening pencairan otomatis: Bank Mandiri.';
+     if(hint)hint.textContent=financeAccount?'Rekening penerimaan otomatis: '+financeAccount.name+'. Agnes tidak perlu memilih Kas/Bank.':'Rekening penerimaan untuk provider ini belum terpetakan. Hubungi Management.';
      return;
    }
    box.style.display='';
@@ -7670,7 +7673,11 @@ async function submitStockClosingApproval(id){
  const closingCapacity=document.querySelector('input[name="closingCapacity"]:checked')?.value||'SALES_CORE';
  const paymentMode=$('salePayment')?.value||'PIUTANG';
  const payNow=paymentMode!=='PIUTANG';
- const paymentAccount=payNow?(paymentMode==='PAY_LATER'?([...($('saleAccount')?.options||[])].find(o=>o.value&&/bank\\s*mandiri/i.test(String(o.textContent||'')))?.value||$('saleAccount')?.value||null):($('saleAccount')?.value||null)):null;
+ const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
+ const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
+ const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
+ const financeAccount=financeAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===financeAccountName):null;
+ const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):($('saleAccount')?.value||null)):null;
  if(paymentMode==='PAY_LATER'&&!$('payLaterProvider')?.value)return alert('Untuk Pay Later, wajib pilih provider.');
  const paymentMethod=payNow?(paymentMode==='PAY_LATER'?$('payLaterProvider').value:paymentMode):null;
  if(payNow&&!paymentMethod)return alert('Metode pembayaran wajib dipilih.');
@@ -7810,9 +7817,13 @@ async function saveS(id){
    const teamMemberIds=[...document.querySelectorAll('.closingSalesMember:checked')].map(x=>x.value);
    const paymentMode=$('salePayment')?.value||'PIUTANG';
    const payNow=paymentMode!=='PIUTANG';
-   const paymentAccount=payNow?(paymentMode==='PAY_LATER'?([...($('saleAccount')?.options||[])].find(o=>o.value&&/bank\\s*mandiri/i.test(String(o.textContent||'')))?.value||$('saleAccount')?.value||null):($('saleAccount')?.value||null)):null;
+   const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
+ const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
+ const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
+ const financeAccount=financeAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===financeAccountName):null;
+ const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):($('saleAccount')?.value||null)):null;
    if(paymentMode==='PAY_LATER'&&!$('payLaterProvider')?.value)return alert('Untuk Pay Later, wajib pilih provider.');
-   if(payNow&&!paymentAccount)return alert(paymentMode==='PAY_LATER'?'Untuk Pay Later/Finance, wajib pilih rekening Bank penerima dana.':'Untuk pembayaran ini, wajib pilih Kas/Bank penerima.');
+   if(payNow&&!paymentAccount)return alert(paymentMode==='PAY_LATER'?'Rekening penerimaan provider Pay Later belum terpetakan. Hubungi Management.':'Untuk pembayaran ini, wajib pilih Kas/Bank penerima.');
    const paymentMethod=payNow?(paymentMode==='PAY_LATER'?$('payLaterProvider').value:paymentMode):null;
    const waTab=window.hmPrepareClosingWhatsApp?.()||null;
    const paymentLabel=paymentMode==='PIUTANG'?'Piutang Customer':(paymentMode==='PAY_LATER'?($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'Finance'):($('salePayment')?.selectedOptions?.[0]?.textContent||paymentMode));

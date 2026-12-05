@@ -3217,6 +3217,28 @@ async function hmOpenPerformanceInline(){
 
 window.hmOpenPerformanceInline=hmOpenPerformanceInline;
 
+async function hmOpenTeamConversionInline(){
+ const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
+ const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
+ const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||rawRole.includes('MANAGEMENT')||!!window.isDeveloper;
+ if(!allowed){alert('Konversi Tim hanya tersedia untuk Management.');return;}
+ const panel=document.getElementById('hmMenuPanel');
+ const body=document.getElementById('hmMenuPanelBody');
+ const title=document.getElementById('hmMenuPanelTitle');
+ const modal=document.getElementById('modal');
+ if(!panel||!body)throw new Error('Panel Menu Utama belum siap.');
+ if(title)title.textContent='🔎 Konversi Tim';
+ panel.classList.remove('hidden');
+ if(modal)modal.classList.add('hidden');
+ body.innerHTML='<div class="small">⏳ Memuat konversi tim…</div>';
+ await hmRenderHomePerformance();
+ const html=String(window.__hmTeamConversionHtml||'');
+ if(!html)throw new Error('Data Konversi Tim belum tersedia. Pastikan data performa regional dapat dimuat.');
+ body.innerHTML=html+'<div class="small" style="margin-top:10px">Rasio KPI periode, bukan cohort pelanggan. Angka menunjukkan perbandingan aktivitas pada periode yang sama.</div>';
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+window.hmOpenTeamConversionInline=hmOpenTeamConversionInline;
+
 async function hmOpenContentPerformance(){
   const openSeq=hmMenuActionSeq;
   const panel=document.getElementById('hmMenuPanel');
@@ -3596,6 +3618,7 @@ function hmRunMainMenuAction(action){
   case "hmOpenInventoryFeature('penyesuaian')": return window.hmOpenInventoryFeature('penyesuaian');
   case "hmOpenInventoryFeature('opname')": return window.hmOpenInventoryFeature('opname');
   case 'openPerformance()': return hmOpenPerformanceInline();
+  case 'hmOpenTeamConversionInline()': return hmOpenTeamConversionInline();
   case 'hmOpenPerformanceInline()': return hmOpenPerformanceInline();
   case 'hmOpenPerformanceReport()': return hmOpenPerformanceReport();
   case 'hmOpenFacilitatorReportsInline()': return hmOpenFacilitatorReportsInline();
@@ -4042,7 +4065,7 @@ async function hmRenderHomePerformance(){
  const period=monthStart.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
  const cacheKey=[profile?.user_id||profile?.id||profile?.name||'user',isManagement?'management':'member',monthKey].join('|');
  const cached=window.__hmHomePerformanceCache;
- if(cached&&cached.key===cacheKey&&cached.expires_at>Date.now()&&cached.html){block.innerHTML=cached.html;return;}
+ if(cached&&cached.key===cacheKey&&cached.expires_at>Date.now()&&cached.html){block.innerHTML=cached.html;window.__hmTeamConversionHtml=cached.conversionHtml||window.__hmTeamConversionHtml||'';return;}
  const section=(title,data,sub,targets,showPercent=true)=>{
    const metrics=[['Leads','claim_cs','👥'],['Handover','handover','🤝'],['Closing','sales_closing','🏆']];
    const cards=metrics.map(([label,key,icon])=>{
@@ -4128,8 +4151,10 @@ async function hmRenderHomePerformance(){
    }
    if(renderToken!==(window.__hmPerfRenderToken||0))return;
    if(!personalSections&&!teamSections&&!overallSection)throw new Error('Belum ada data penugasan outlet aktif');
-   block.innerHTML='<div class="hm-home-perf-title">📊 PERFORMA '+escH(period).toUpperCase()+'</div>'+personalSections+teamSections+overallSection+conversionSection;
-   window.__hmHomePerformanceCache={key:cacheKey,expires_at:Date.now()+2*60*1000,html:block.innerHTML};
+   // Simpan konversi sebagai konten menu terpisah; jangan tampilkan di dashboard utama.
+   window.__hmTeamConversionHtml=conversionSection;
+   block.innerHTML='<div class="hm-home-perf-title">📊 PERFORMA '+escH(period).toUpperCase()+'</div>'+personalSections+teamSections+overallSection;
+   window.__hmHomePerformanceCache={key:cacheKey,expires_at:Date.now()+2*60*1000,html:block.innerHTML,conversionHtml:conversionSection};
  }catch(e){
    console.error('[HM] Home performance:',e);
    if(renderToken!==(window.__hmPerfRenderToken||0))return;
@@ -5135,7 +5160,8 @@ window.hmRunStockistJournalReclass = async function(){
      ['🏪','Target Outlet','Target & progres outlet','hmOpenTargetOutlet()'],
      ['📲','Laporan Kinerja Outlet','Penjualan & Stock READY','hmOpenFacilitatorReportsInline()'],
      ['⚙️','Pengaturan Target Outlet','Atur target WA, handover, closing, laba & reward per bulan','openTargetSettings()'],
-     ['📊','Laporan Performa Tim','Leads, handover & closing per anggota tim','openPerformance()']
+     ['📊','Laporan Performa Tim','Leads, handover & closing per anggota tim','openPerformance()'],
+     ['🔎','Konversi Tim','Rasio Leads → Handover → Closing per wilayah','hmOpenTeamConversionInline()']
    ]],
    ['🛒','SALES & PENJUALAN',[
      ['📊','Laporan Penjualan','Hasil penjualan seluruh outlet','openInventorySection(\'sales\')'],

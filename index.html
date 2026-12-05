@@ -4290,7 +4290,6 @@ function renderRoleHome(){
    
    add('💬','Lead Chatting','Percakapan pelanggan • kualifikasi CS → Lead','hmOpenHelloMajestyChat()');
    add('👥','Lead Aktif','Leads, Qualification, follow-up & status lead','hmOpenLeadTracker()');
-   add('🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()');
    add('📋','Data Lead','Seluruh lead: AVAILABLE sampai HASIL','hmOpenLeadTracker()');
    add('🤝','Lead Handover','Qualified/Potensial → handover & share ke Sales','hmOpenLeadHandover()');
    add('🔔','Perlu Perhatian','Follow-up yang harus segera ditindaklanjuti','showNeedsAttention()');
@@ -5148,7 +5147,6 @@ window.hmRunStockistJournalReclass = async function(){
      ['🤝','Lead Handover','Qualified/Potensial → handover & share ke Sales','hmOpenLeadHandover()'],
      ['🔔','Perlu Perhatian','Follow-up yang harus segera ditindaklanjuti','showNeedsAttention()'],
      ['🔎','Pencarian Lead','Cari lead berdasarkan ID, nama, WhatsApp, kebutuhan, outlet, atau status','openLeadSearch()'],
-     ['🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()']
    ]],
    ['📣','DIVISI HELLO — PROMOTION',[
      ['📣','Divisi Hello','Lead baru, WA masuk, konten, dan kualitas lead','hmOpenKinerjaDivision:hello']
@@ -5161,6 +5159,7 @@ window.hmRunStockistJournalReclass = async function(){
      ['📲','Laporan Kinerja Outlet','Penjualan & Stock READY','hmOpenFacilitatorReportsInline()'],
      ['⚙️','Pengaturan Target Outlet','Atur target WA, handover, closing, laba & reward per bulan','openTargetSettings()'],
      ['📊','Laporan Performa Tim','Leads, handover & closing per anggota tim','openPerformance()'],
+     ['🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()'],
      ['🔎','Konversi Tim','Rasio Leads → Handover → Closing per wilayah','hmOpenTeamConversionInline()']
    ]],
    ['🛒','SALES & PENJUALAN',[
@@ -5262,7 +5261,7 @@ window.hmRunStockistJournalReclass = async function(){
    const isAtmaditaAccount = String(profile?.name||'').trim().toLowerCase()==='atmadita';
    const isDivisiAccount = roles.includes('DIVISI') || rawRole==='DIVISI';
    const isSakaAccount = String(profile?.name||'').trim().toLowerCase()==='saka';
-   const forceVisible = (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || rawRole.includes('ADMIN FINANCE MAJESTY CELL') || rawRole.includes('MITRA STOCKIST') || rawRole.includes('STOCKIST'))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || rawRole.includes('ADMIN FINANCE MAJESTY CELL'))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Outlet') || cards.some(x=>x[1]==='Laporan Performa Tim'))));
+   const forceVisible = (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || rawRole.includes('ADMIN FINANCE MAJESTY CELL') || rawRole.includes('MITRA STOCKIST') || rawRole.includes('STOCKIST'))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || rawRole.includes('ADMIN FINANCE MAJESTY CELL'))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Outlet') || cards.some(x=>x[1]==='Laporan Performa Tim') || cards.some(x=>x[1]==='Ranking Individu'))));
    if(g[1]==='ACCURATE' && !developer && !mg)return '';
    // Accounting ditampilkan kembali khusus Management.
    if(g[1]==='ACCOUNTING' && !mg)return '';
@@ -5288,7 +5287,7 @@ window.hmRunStockistJournalReclass = async function(){
    // Akun lain tetap mengikuti permission melalui cards.
    // Tim dapat melihat LEAD TRACKER + SALES & PENJUALAN.
    // Developer tetap melihat seluruh kelompok menu.
-   if(!forceVisible && !developer && !mg && !isAccountingGroup && gi>1 && g[1]!=='KINERJA DIVISI' && !(g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Outlet') || cards.some(x=>x[1]==='Laporan Performa Tim'))) && !(g[1]==='INVENTORY & STOCK' && inventoryAccess))return '';
+   if(!forceVisible && !developer && !mg && !isAccountingGroup && gi>1 && g[1]!=='KINERJA DIVISI' && !(g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Outlet') || cards.some(x=>x[1]==='Laporan Performa Tim') || cards.some(x=>x[1]==='Ranking Individu'))) && !(g[1]==='INVENTORY & STOCK' && inventoryAccess))return '';
    let allowed=(forceVisible || isAccountingGroup || g[1]==='KINERJA DIVISI') ? g[2] : g[2].filter(item=>cards.some(x=>x[1]===item[1]));
    // Grup Audit & Kontrol Inventory khusus Management/Developer; tampilkan semua item grup ini meskipun belum ada di cards umum.
    if(g[1]==='AUDIT & KONTROL INVENTORY'){
@@ -5317,7 +5316,7 @@ window.hmRunStockistJournalReclass = async function(){
    }
    // Pastikan menu target/performa hanya berada di KINERJA & TARGET, tidak disisipkan lagi ke LEAD TRACKER.
    if(g[1]==='LEAD TRACKER'){
-     allowed=allowed.filter(item=>!['Target Outlet','Pengaturan Target Outlet','Laporan Performa Tim'].includes(item[1]));
+     allowed=allowed.filter(item=>!['Target Outlet','Pengaturan Target Outlet','Laporan Performa Tim','Ranking Individu'].includes(item[1]));
    }
    // Pengaturan Target Outlet hanya untuk Management/Developer, termasuk pada akun Divisi.
    if(g[1]==='KINERJA & TARGET' && !mg && !developer && !isDivisiAccount){

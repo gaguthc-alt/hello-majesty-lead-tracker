@@ -387,6 +387,10 @@
   };
 
   window.hmOpenIndividualRanking=async function(){
+    const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
+    const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
+    const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('FASILITATOR')||rawRole==='FASILITATOR'||rawRole.includes('MANAGEMENT');
+    if(!allowed){alert('Ranking Individu hanya tersedia untuk Management dan Facilitator.');return;}
     const box=document.getElementById('performance');
     if(!box){await window.openPerformance();}
     let host=document.getElementById('performance');
@@ -410,7 +414,7 @@
           const old=people.get(name)||{name,value:0};
           old.value+=value;people.set(name,old);
         });
-        const sorted=[...people.values()].sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'id'));
+        const sorted=[...people.values()].filter(r=>r.value>0).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'id'));
         const label=key==='handover'?'Handover berhasil':key==='walkin_closing'?'Walk-in Closing':'Total Closing';
         body.innerHTML='<div class="small" style="margin:4px 0 10px">'+escP(region.options[region.selectedIndex].text)+' • '+escP(period.value==='month'?monthLabel('month'):monthLabel('last_month'))+' • Urut berdasarkan '+label+'</div>'+
           (sorted.length?sorted.map((r,i)=>'<div class="lead" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 0"><div><b>'+(i+1)+'. '+escP(r.name)+'</b><div class="small">'+(i===0&&r.value>0?'Peringkat tertinggi':'Kontribusi '+label.toLowerCase())+'</div></div><div style="font-size:22px;font-weight:850">'+fmt(r.value)+'</div></div>').join(''):'<div class="lead">Belum ada aktivitas pada periode ini.</div>')+

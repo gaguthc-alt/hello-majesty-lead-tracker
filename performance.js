@@ -60,9 +60,9 @@
       const endDate=dateKey(new Date(end.getFullYear(),end.getMonth(),end.getDate()-1));
       const outlets=[{card:'Majesty Plaza iPhone',source:'Majesty Plaza iPhone'}];
       if(new Date(start)>=new Date('2026-12-01T00:00:00+08:00')){
-        outlets.push({card:'Hello Majesty',source:'Majesty Refill Phone'});
+        outlets.push({card:'Majesty Refill Phone',source:'Majesty Refill Phone'});
       }else{
-        outlets.push({card:'Hello Majesty',source:'Hello Majesty'});
+        outlets.push({card:'Majesty Refill Phone',source:'Majesty Refill Phone'});
       }
       const totals=await Promise.all(outlets.map(async item=>{
         const x=await sb.rpc('profit_loss_totals',{p_start_date:startDate,p_end_date:endDate,p_outlet:item.source});
@@ -192,7 +192,7 @@
     if(closingResult.error)throw closingResult.error;
     const extra=new Map();
     const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{wa_masuk:0,leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
-    const outletForLead=l=>String(l.outlet||'').trim().toLowerCase()==='majesty refill phone'&&new Date(start)>=new Date('2026-12-01T00:00:00+08:00')?'Hello Majesty':(l.outlet||'-');
+    const outletForLead=l=>{const name=String(l.outlet||'').trim();return /^hello majesty$/i.test(name)?'Majesty Refill Phone':(name||'-');};
     // Satu baris chat_conversations = satu siklus pelanggan.
     // Resolver webhook membuat baris baru hanya setelah jeda inbound >= 7 hari.
     // Jangan deduplikasi nomor pelanggan: nomor yang sama dapat memulai siklus
@@ -201,8 +201,7 @@
       const phone=String(c.whatsapp_business_phone||'').replace(/\D/g,'');
       let outlet='';
       const mergedFromDec=new Date(start)>=new Date('2026-12-01T00:00:00+08:00');
-      if(phone==='628133183161')outlet=mergedFromDec?'Hello Majesty':'Majesty Refill Phone';
-      else if(phone==='6285177624664')outlet='Hello Majesty';
+      if(phone==='628133183161'||phone==='6285177624664')outlet='Majesty Refill Phone';
       else if(phone==='6281330002646')outlet='Majesty Plaza iPhone';
       else return;
       const owner=String(c.whatsapp_account_owner||'').trim()||'-';

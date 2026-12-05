@@ -7885,8 +7885,8 @@ async function saveS(id){
        const stockMeta=await sb.from('stock_units').select('source_type,partner_name').eq('id',stockId).maybeSingle();
        const stockSource=String(stockMeta.data?.source_type||'').toUpperCase();
        const partner=String(stockMeta.data?.partner_name||'');
-       const isMajestyCellConsignment=stockSource==='MAJESTY_CELL' && /majesty cell/i.test(partner);
-       const action=isMajestyCellConsignment?'sync_consign_journal':'sync_sale';
+       const isStockistConsignment=['STOCKIST','MAJESTY_CELL'].includes(stockSource) && /^(majesty cell|majesty gadget|majesty store)$/i.test(partner.trim());
+       const action=isStockistConsignment?'sync_consign_journal':'sync_sale';
        const sync=await sb.functions.invoke('accurate-sync',{body:{action,sale_id:saleId}});
        if(sync.error||!sync.data?.ok){
          console.warn('[HM Accurate] Lead closing tersimpan; sync otomatis belum berhasil. Management dapat memeriksa Accurate Sync Monitor:',sync.error||sync.data);

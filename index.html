@@ -4106,7 +4106,12 @@ async function hmRenderHomePerformance(){
      }
    });
    if(data.is_management&&data.overall){
-     overallSection=section('PERFORMA TIM • TOTAL HELLO MAJESTY',data.overall,'Akumulasi seluruh wilayah',null,false);
+     // Total wilayah harus memakai definisi KPI yang sama dengan kartu regional.
+     // Jangan gunakan data.overall legacy karena Leads-nya menghitung klaim CS,
+     // sedangkan kartu regional menghitung Leads masuk berdasarkan created_at.
+     const totalRegional={claim_cs:0,handover:0,sales_closing:0};
+     Object.values(regionalGroups).forEach(group=>addMetrics(totalRegional,group.team));
+     overallSection=section('PERFORMA TIM • TOTAL HELLO MAJESTY',totalRegional,'Akumulasi seluruh wilayah',null,false);
    }
    if(renderToken!==(window.__hmPerfRenderToken||0))return;
    if(!personalSections&&!teamSections&&!overallSection)throw new Error('Belum ada data penugasan outlet aktif');

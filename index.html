@@ -6328,43 +6328,36 @@ function hmLeadScopeAllows(leadOutlet){
  const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '),mine=n(profile?.outlet),target=n(leadOutlet);if(!mine||!target)return false;if(mine==='JATIM')return ['JATIM','HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(target);return mine===target;
 }
 function viewerLead(l){
- const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '),roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(n),role=n(profile?.role),name=n(profile?.name);
- const mg=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('DIVISI')||role.includes('MANAGEMENT')||role==='DIVISI',dev=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI')||role==='DEVELOPER'||role==='DEVELOPER APLIKASI',fac=roles.includes('FASILITATOR')||role==='FASILITATOR';if(mg||dev)return true;const scope=hmLeadScopeAllows(l?.outlet);if(fac)return scope;if(!scope||!name)return false;if([l?.cs_claimed_by,l?.sales_claimed_by,l?.service_pic].some(x=>n(x)===name))return true;
- if(n(profile?.outlet)!=='JATIM'){
-  if(roles.some(r=>r==='FASILITATOR'||r.startsWith('FASILITATOR ')))return n(l?.outlet)===n(profile?.outlet);
-  if([l?.cs_claimed_by,l?.sales_claimed_by,l?.service_pic].some(x=>n(x)===name))return true;
-  const oldSales=!!window.hmCanSales||roles.includes('SALES')||role==='SALES',isRefill=n(profile?.outlet)==='MAJESTY REFILL PHONE',isSpace=n(l?.outlet)==='MAJESTY SPACE',result=n(l?.sales_result||l?.hasil),claimable=!l?.sales_claimed_by&&['QUALIFIED','POTENSIAL'].includes(n(l?.qualification_result))&&(!l?.cs_claimed_by||!!l?.sales_handover_at);
-  return oldSales&&isRefill&&isSpace&&claimable&&!['CLOSING','GAGAL','LOST'].includes(result);
+ const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+ const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(n);
+ const role=n(profile?.role),name=n(profile?.name),outlet=n(profile?.outlet);
+ const mg=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('DIVISI')||role.includes('MANAGEMENT')||role==='DIVISI';
+ const dev=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI')||role==='DEVELOPER'||role==='DEVELOPER APLIKASI';
+ const fac=roles.some(r=>r==='FASILITATOR'||r.startsWith('FASILITATOR '));
+ if(mg||dev)return true;
+ const scope=hmLeadScopeAllows(l?.outlet);
+ if(fac)return scope;
+ if(!scope||!name)return false;
+ const own=[l?.cs_claimed_by,l?.sales_claimed_by,l?.service_pic].some(x=>n(x)===name);
+ if(outlet!=='JATIM'){
+  if(own)return true;
+  const isSales=roles.includes('SALES')||role==='SALES';
+  const isRefill=outlet==='MAJESTY REFILL PHONE',isSpace=n(l?.outlet)==='MAJESTY SPACE';
+  const result=n(l?.sales_result||l?.hasil);
+  const claimable=!l?.sales_claimed_by&&['QUALIFIED','POTENSIAL'].includes(n(l?.qualification_result))&&(!l?.cs_claimed_by||!!l?.sales_handover_at);
+  return isSales&&isRefill&&isSpace&&claimable&&!['CLOSING','GAGAL','LOST'].includes(result);
  }
- const cs=roles.includes('CS')||roles.includes('CUSTOMER SERVICE')||role==='CS'||role==='CUSTOMER SERVICE',sales=roles.includes('SALES')||role==='SALES',service=n(l?.need_type)==='SERVICE';return (cs&&!service&&n(l?.status_lead)==='AVAILABLE'&&!String(l?.cs_claimed_by||'').trim())||(sales&&!service&&!!l?.sales_handover_at&&!String(l?.sales_claimed_by||'').trim());
+ // JATIM: role utama dan role tambahan memiliki hak antrean yang sama.
+ // PIC tetap hanya melihat lead yang menjadi tanggung jawabnya.
+ if(own)return true;
+ if(n(l?.need_type)==='SERVICE')return false;
+ const isCS=roles.includes('CS')||roles.includes('CUSTOMER SERVICE')||role==='CS'||role==='CUSTOMER SERVICE';
+ const isSales=roles.includes('SALES')||role==='SALES';
+ const csQueue=isCS&&n(l?.status_lead)==='AVAILABLE'&&!String(l?.cs_claimed_by||'').trim();
+ const salesQueue=isSales&&!!l?.sales_handover_at&&!String(l?.sales_claimed_by||'').trim();
+ return csQueue||salesQueue;
 }
 
- const norm=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
- const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(norm);
- const role=norm(profile?.role);
- const name=norm(profile?.name);
- const outlet=norm(profile?.outlet);
- // Role dapat berisi lebih dari satu fungsi; cocokkan label role secara konsisten.
- const isManagement=!!profile?.is_management||roles.some(r=>r==='MANAGEMENT')||role.includes('MANAGEMENT');
- const isDivisi=roles.some(r=>r==='DIVISI'||r.startsWith('DIVISI '))||role==='DIVISI'||role.startsWith('DIVISI ');
- const isDeveloper=role==='DEVELOPER APLIKASI'||role==='DEVELOPER';
- const isFacilitator=roles.some(r=>r==='FASILITATOR'||r.startsWith('FASILITATOR '))||role==='FASILITATOR'||role.startsWith('FASILITATOR ');
- // Divisi, Management, dan Developer dapat melihat lead semua outlet.
- if(isManagement||isDivisi||isDeveloper)return true;
- // Fasilitator hanya dapat melihat seluruh lead pada outlet yang ditugaskan.
- if(isFacilitator)return !!outlet&&norm(l?.outlet)===outlet;
- // Tim biasa melihat lead yang menjadi PIC mereka. Sales Refill juga boleh melihat
- // lead Majesty Space yang masih dapat di-claim; RLS tetap menjadi pagar akses database.
- if(!name)return false;
- if([l?.cs_claimed_by,l?.sales_claimed_by,l?.service_pic].some(owner=>norm(owner)===name))return true;
- const isSales=!!window.hmCanSales||roles.includes('SALES')||role==='SALES';
- const isRefill=outlet==='MAJESTY REFILL PHONE';
- const isSpace=norm(l?.outlet)==='MAJESTY SPACE';
- const result=norm(l?.sales_result||l?.hasil);
- const claimable=!l?.sales_claimed_by&&['QUALIFIED','POTENSIAL'].includes(norm(l?.qualification_result))&&
-   (!l?.cs_claimed_by||!!l?.sales_handover_at);
- return isSales&&isRefill&&isSpace&&claimable&& !['CLOSING','GAGAL','LOST'].includes(result);
-}
 async function render(){
  hmRenderLeadTodayMain();
  // LEAD AKTIF + RESUME selalu tampil untuk semua akun yang memiliki dashboard.

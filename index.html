@@ -6594,8 +6594,9 @@ async function renderTargetBoard(){
   const handover=sum('handover_actual'), handoverTarget=sum('qualified_target');
   const closing=sum('closing_actual'), closingTarget=sum('closing_target');
   const money=sum('nominal_target');
+  const achieved=rows.reduce((n,o)=>n+Number(labaByOutlet[o.outlet]||(o.outlet==='Hello Majesty'?labaByOutlet['Majesty Refill Phone']:0)||0),0);
   const barSummary=(label,a,t,icon)=>'<div class="stat"><div class="small">'+icon+' '+label+'</div><div class="num">'+a+' / '+t+'</div><div class="small">'+pct(a,t)+'%</div></div>';
-  return '<section class="box" style="border:1px solid #d0d5dd;padding:12px;margin-top:12px"><h2 style="font-size:17px;margin:0 0 10px">'+esc(group.title)+'</h2><div class="stats">'+barSummary('LEADS',actual,waTarget,'📲')+barSummary('Handover',handover,handoverTarget,'🤝')+barSummary('Closing',closing,closingTarget,'🏆')+'<div class="stat"><div class="small">📈 Total Target Laba</div><div class="num">'+shortNominal(money)+'</div></div></div></section>';
+  return '<section class="box" style="border:1px solid #d0d5dd;padding:12px;margin-top:12px"><h2 style="font-size:17px;margin:0 0 10px">'+esc(group.title)+'</h2><div class="stats">'+barSummary('LEADS',actual,waTarget,'📲')+barSummary('Handover',handover,handoverTarget,'🤝')+barSummary('Closing',closing,closingTarget,'🏆')+'<div class="stat"><div class="small">📈 Target Laba</div><div class="num">'+shortNominal(money)+'</div><div class="small">Pencapaian '+(accurateProfitLoaded?accountingRp(achieved):'Data Accurate belum tersedia')+' • '+(accurateProfitLoaded?pct(achieved,money)+'%':'—')+'</div></div></div></section>';
  }).join('');
  const roleText=roles.length?roles.map(r=>'• '+esc(r)).join('<br>'):'• Belum ada peran operasional';
  const manageBtn=d.management?'<button class="secondary" onclick="openTargetSettings()">⚙️ Atur Target Outlet</button>':''; const facilitatorBtn='';

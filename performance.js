@@ -391,10 +391,11 @@
     const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
     const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('FASILITATOR')||rawRole==='FASILITATOR'||rawRole.includes('MANAGEMENT');
     if(!allowed){alert('Ranking Individu hanya tersedia untuk Management dan Facilitator.');return;}
-    // Gunakan pembuka panel performa resmi agar workspace/modal dan container
-    // selalu terinisialisasi pada tampilan mobile maupun desktop.
-    if(typeof window.openPerformance!=='function')throw new Error('Modul performa belum siap dimuat.');
-    await window.openPerformance();
+    // Buka melalui mekanisme panel inline yang sama dengan Laporan Performa Tim.
+    // Menu utama memakai hmMenuPanel; membuka #performance langsung di workspace
+    // membuat panel putih kosong pada mobile.
+    if(typeof window.hmOpenPerformanceInline!=='function')throw new Error('Panel performa inline belum siap dimuat.');
+    await window.hmOpenPerformanceInline();
     let host=document.getElementById('performance');
     if(!host)throw new Error('Panel performa belum tersedia.');
     host.classList.remove('hidden');

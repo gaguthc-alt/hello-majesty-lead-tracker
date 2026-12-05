@@ -6514,6 +6514,26 @@ async function renderTargetBoard(){
  const x=await sb.rpc('dashboard_target_summary');
  if(x.error)return;
  const d=x.data||{}, outlets=d.outlets||[];
+ // Jatim memakai outlet operasional 'Jatim', bukan label target 'Hello Majesty'.
+ // Samakan realisasi Target Outlet dengan sumber performa organisasi agar kedua panel konsisten.
+ try{
+  const nowForOrg=new Date();
+  const orgStart=new Date(nowForOrg.getFullYear(),nowForOrg.getMonth(),1).toISOString();
+  const orgEnd=new Date(nowForOrg.getFullYear(),nowForOrg.getMonth()+1,1).toISOString();
+  const orgPerf=await sb.rpc('home_operating_org_performance',{p_start:orgStart,p_end:orgEnd});
+  if(!orgPerf.error&&orgPerf.data){
+   const jatimTarget=outlets.find(o=>String(o.outlet||'').trim()==='Hello Majesty');
+   if(jatimTarget){
+    jatimTarget.wa_actual=Number(orgPerf.data.team?.leads||0);
+    jatimTarget.handover_actual=Number(orgPerf.data.team?.handover||0);
+    jatimTarget.closing_actual=Number(orgPerf.data.team?.closing||0);
+    jatimTarget.wa_target=Number(orgPerf.data.targets?.leads??jatimTarget.wa_target??0);
+    jatimTarget.qualified_target=Number(orgPerf.data.targets?.handover??jatimTarget.qualified_target??0);
+    jatimTarget.closing_target=Number(orgPerf.data.targets?.closing??jatimTarget.closing_target??0);
+    jatimTarget.nominal_target=Number(orgPerf.data.targets?.nominal??jatimTarget.nominal_target??0);
+   }
+  }else if(orgPerf.error){console.warn('[HM] Jatim target performance sync unavailable:',orgPerf.error);}
+ }catch(orgSyncError){console.warn('[HM] Jatim target performance sync failed:',orgSyncError);}
  // Pencapaian Target Laba mengikuti periode kalender lokal yang sama dengan Laba Penjualan.
  // Hindari toISOString() untuk tanggal kalender: di WIB/WITA dapat bergeser ke hari sebelumnya.
  const now=new Date();

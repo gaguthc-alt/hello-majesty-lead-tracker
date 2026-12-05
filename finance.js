@@ -572,7 +572,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
         const stockMeta=await window.sb.from('stock_units').select('source_type,partner_name').eq('id',stockId).maybeSingle();
         const source=String(stockMeta.data?.source_type||'').toUpperCase();
         const partner=String(stockMeta.data?.partner_name||'');
-        const isConsignment=source==='MAJESTY_CELL'&&/majesty cell/i.test(partner);
+        const isConsignment=['STOCKIST','MAJESTY_CELL'].includes(source)&&/^(majesty cell|majesty gadget|majesty store)$/i.test(partner.trim());
         const sync=await window.sb.functions.invoke('accurate-sync',{body:{action:isConsignment?'sync_consign_journal':'sync_sale',sale_id:saleId}});
         if(sync.error||!sync.data?.ok)console.warn('[HM Accurate] Finance closing tersimpan; sync otomatis belum berhasil. Periksa Accurate Sync Monitor:',sync.error||sync.data);
         else console.info('[HM Accurate] Finance closing berhasil disinkronkan:',sync.data);

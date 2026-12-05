@@ -6600,7 +6600,7 @@ async function openTargetSettings(){
       '<div><label>Target Laba (Rp)</label><input type="number" min="0" step="1000" id="hmTprofit_'+i+'" value="'+v('nominal_target')+'"></div>'+
       '<div><label>Nama Reward</label><input id="hmTbonuslabel_'+i+'" value="'+esc(row.bonus_label||'')+'"></div>'+
       '<div><label>Nominal Reward (Rp)</label><input type="number" min="0" step="1000" id="hmTbonus_'+i+'" value="'+v('bonus_amount')+'"></div>'+
-     '</div><button class="success" style="width:100%;margin-top:10px" type="button" onclick="window.hmSaveMonthlyTarget('+i+')">💾 Simpan Target '+esc(base.outlet)+'</button></div>';
+     '</div><button class="success" style="width:100%;margin-top:10px" type="button" onclick="window.hmSaveMonthlyTarget('+i+')">💾 Simpan Target '+esc(base.label||base.outlet)+'</button></div>';
    }).join('');
    window.hmSaveMonthlyTarget=async function(i){
     const monthValue=document.getElementById('hmMonthlyTargetMonth')?.value;
@@ -6621,7 +6621,12 @@ async function openTargetSettings(){
     const client=window.sb||sb;
     const {error}=await client.from('monthly_outlet_targets').upsert(payload,{onConflict:'month_start,outlet'});
     if(error){alert('Target gagal disimpan: '+error.message);return;}
-    alert('Target '+defaults[i].outlet+' bulan '+monthValue+' berhasil disimpan.');
+    if(defaults[i].outlet==='Hello Majesty'){
+     const orgPayload={organization_id:'0860761c-5b54-45c5-8b91-03db151b1a5c',month_start:payload.month_start,wa_target:payload.wa_target,handover_target:payload.qualified_target,closing_target:payload.closing_target,nominal_target:payload.nominal_target,active:true,updated_at:payload.updated_at};
+     const {error:orgError}=await client.from('operating_org_monthly_targets').upsert(orgPayload,{onConflict:'organization_id,month_start'});
+     if(orgError){alert('Target outlet tersimpan, tetapi sinkronisasi target organisasi Jatim gagal: '+orgError.message+'. Mohon periksa sebelum mengubah target lagi.');return;}
+    }
+    alert('Target '+(defaults[i].label||defaults[i].outlet)+' bulan '+monthValue+' berhasil disimpan dan disinkronkan.');
     await window.hmRenderMonthlyTargets();
    };
   }catch(e){

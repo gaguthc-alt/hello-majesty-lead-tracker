@@ -6571,7 +6571,7 @@ async function renderTargetBoard(){
  };
  const regionalGroups=[
   {title:'HELLO MAJESTY JATIM',items:[['Hello Majesty Jatim',targetFor('Hello Majesty')]]},
-  {title:'HELLO MAJESTY BALI',items:[['Majesty Plaza iPhone',targetFor('Majesty Plaza iPhone')]]}
+  {title:'HELLO MAJESTY BALI',items:[['Hello Majesty Bali',targetFor('Majesty Plaza iPhone')] ]}
  ];
  const outletCards=regionalGroups.map(group=>{
   const rows=group.items.map(([,row])=>row).filter(Boolean);
@@ -6591,7 +6591,7 @@ async function renderTargetBoard(){
 async function openTargetSettings(){
  const monthNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
  const defaults=[
-  {outlet:'Majesty Plaza iPhone',label:'Majesty Plaza iPhone · Bali',wa_target:300,qualified_target:175,closing_target:40,nominal_target:33000000},
+  {outlet:'Majesty Plaza iPhone',label:'Hello Majesty Bali',wa_target:300,qualified_target:175,closing_target:40,nominal_target:33000000},
   {outlet:'Hello Majesty',label:'Hello Majesty · Jatim',wa_target:200,qualified_target:100,closing_target:25,nominal_target:0,bonus_label:'',bonus_amount:0}
  ];
  $('mt').textContent='⚙️ Target Outlet Bulanan';

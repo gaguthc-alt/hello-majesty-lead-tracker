@@ -591,7 +591,14 @@ async function load(quiet=false,force=false){
       'Memuat daftar percakapan',12000
     );
     if(error)throw error;
-    rows=(data||[]);
+    const previousPreviewById=new Map(rows.map(c=>[String(c.id),{
+      last_message_preview:c.last_message_preview||'',
+      last_message_sender:c.last_message_sender||'',
+      last_message_at:c.last_message_at||null,
+      needs_reply:!!c.needs_reply,
+      _previewLoaded:!!c._previewLoaded
+    }]));
+    rows=(data||[]).map(c=>({...c,...(previousPreviewById.get(String(c.id))||{})}));
     const activeCutoff=Date.now()-7*24*60*60*1000;
     rows=rows.filter(c=>{
       const t=Date.parse(c.last_inbound_at||c.first_inbound_at||c.created_at||'');
@@ -649,7 +656,6 @@ function sourceLabel(c){const raw=String(c?.content_creator||c?.source_owner||''
 function inboxTime(value){if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';const today=new Date();const sameDay=d.toDateString()===today.toDateString();return sameDay?d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'});}
 async function loadLatestMessagePreviews(){
   const ids=rows.map(c=>c.id).filter(Boolean);
-  rows.forEach(c=>{c.last_message_preview='';c.last_message_sender='';c.last_message_at=null;c.needs_reply=false;});
   if(!ids.length)return;
   try{
     // Ambil satu pesan terakhir untuk setiap percakapan di server.
@@ -658,8 +664,8 @@ async function loadLatestMessagePreviews(){
     const {data,error}=await withInboxTimeout(sb.rpc('hm_get_latest_chat_previews',{p_conversation_ids:ids}),'Memuat pesan terakhir',12000);
     if(error)throw error;
     const latest=new Map((data||[]).map(m=>[m.conversation_id,m]));
-    rows.forEach(c=>{const m=latest.get(c.id);if(!m)return;const type=String(m.message_type||'text').toLowerCase();const preview=String(m.message||'').trim()||(type==='image'?'📷 Foto':type==='video'?'🎥 Video':type==='audio'?'🎤 Pesan suara':type==='document'?'📎 Dokumen':type==='reaction'?'Reaksi':'Media');c.last_message_preview=preview;c.last_message_sender=String(m.sender_type||'').toUpperCase();c.last_message_at=m.created_at;c.needs_reply=c.last_message_sender==='CUSTOMER';});
-  }catch(error){console.warn('Preview pesan terakhir belum termuat:',error);}
+    rows.forEach(c=>{const m=latest.get(c.id);if(m){const type=String(m.message_type||'text').toLowerCase();const preview=String(m.message||'').trim()||(type==='image'?'📷 Foto':type==='video'?'🎥 Video':type==='audio'?'🎤 Pesan suara':type==='document'?'📎 Dokumen':type==='reaction'?'Reaksi':'Media');c.last_message_preview=preview;c.last_message_sender=String(m.sender_type||'').toUpperCase();c.last_message_at=m.created_at;c.needs_reply=c.last_message_sender==='CUSTOMER';}c._previewLoaded=true;});
+  }catch(error){rows.forEach(c=>{if(!c._previewLoaded)c._previewFailed=true;});console.warn('Preview pesan terakhir belum termuat:',error);}
 }
 async function refreshUnreadCounts(){
   try{
@@ -701,7 +707,7 @@ function renderList(){
   const ownerTag=c._isAssignedService?' · SERVICE PIC ANDA':c.sales_claimed_by===me.id?' · TANGGUNG JAWAB ANDA':c.claimed_by===me.id&&!c.sales_claimed_by?' · TANGGUNG JAWAB ANDA':'';
   const unread=Number(c.unread_count||0);
   const timestamp=inboxTime(c.last_message_at||c.updated_at||c.last_inbound_at||c.created_at);
-  const previewText=c.last_message_preview||'Belum ada pesan';
+  const previewText=c.last_message_preview||(c._previewLoaded?'Belum ada pesan':c._previewFailed?'Preview belum tersedia':'Memuat pesan…');
   const previewPrefix=['CS','SALES','MANAGEMENT','TECHNICIAN'].includes(c.last_message_sender)?'Anda: ':'';
   const replyState=c.needs_reply?'<span class="tag needs-reply">Belum dibalas</span>':'';
   const sourceChip='<div class="item-source-row"><span class="tag source-tag">Sumber: '+esc(sourceLabel(c))+'</span>'+replyState+'</div>';

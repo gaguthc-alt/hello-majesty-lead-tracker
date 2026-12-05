@@ -4323,7 +4323,7 @@ function renderRoleHome(){
    add('🎯','Target Outlet','Target & progres outlet','hmOpenTargetOutlet()');
    add('📊','Laporan Performa Tim','Leads, handover & closing per anggota tim','openPerformance()');
    add('🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()');
-   add('👥','Lead & Handover','Koordinasi lead tim','hmOpenLeadHandover()');
+
    add('🧾','Master Produk','Database produk dan data master',"openInventorySection('products')");
    add('📦','Product & Stock','Stock & approval','openInventorySection(\'stock\')');
    add('🎬','Pencapaian Content Creator','Pencapaian Content Creator','hmOpenContentPerformance()');
@@ -4342,7 +4342,7 @@ function renderRoleHome(){
    add('💰','Komisi Saya','Komisi pribadi bulan ini & sebelumnya','openCommission()');
  }else if(sales){
    add('🤝','Lead Handover','Antrean handover untuk di-claim Sales dan lead tanggung jawab Anda','hmOpenLeadHandover()');
-   add('🤝','Lead Handover','Daftar lead qualified yang diserahkan CS untuk diklaim Sales','hmOpenLeadHandover()');
+
    add('🔎','Pencarian Lead','Cari lead berdasarkan ID, nama, WhatsApp, kebutuhan, outlet, atau status','openLeadSearch()');
    add('📋','Data Lead','Seluruh lead: AVAILABLE sampai HASIL','hmOpenLeadTracker()');
    add('📦','Product & Stock','Produk siap dijual','openInventorySection(\'stock\')');
@@ -7044,7 +7044,7 @@ function sharePICQuestion(id){
  window.location.href='https://wa.me/?text='+encodeURIComponent(msg);
 }
 function card(l,options={}){
- const readOnly=!!options.readOnly;
+ const readOnly=!!options.readOnly||getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR');
  const mg=!!profile?.is_management||readOnly;
  const available=l.status_lead==='AVAILABLE';
  const canClaimCS=available&&!mg&&getActiveRoles().some(r=>['CS','CUSTOMER SERVICE'].includes(String(r||'').toUpperCase().replace(/_/g,' ')));

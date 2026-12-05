@@ -7419,12 +7419,14 @@ async function salesResult(id){
  const initialStockId=String(window.hmWalkinStockId||'');
  const initialStock=rows.find(x=>String(x.id)===initialStockId);
  const leadOutlet=String(l.outlet||profile?.outlet||'').trim();
- // Outlet transaksi berasal dari lead, bukan pemilik/sumber unit konsinyasi.
- // Unit READY dari stockist tetap dapat dipilih untuk outlet lead bila terlihat oleh RLS.
- const salesOutlets=isStockWalkinClosing?stockOutlets:[...new Set([leadOutlet,...stockOutlets.filter(o=>o===leadOutlet)].filter(Boolean))];
- const initialStockOutlet=String(leadOutlet||initialStock?.outlet||'');
+ // Outlet yang dipilih menentukan kas penerima sekaligus daftar unit READY.
+ const salesOutlets=stockOutlets;
+ const initialStockOutlet=String(
+   (initialStock?.outlet&&stockOutlets.includes(initialStock.outlet))?initialStock.outlet:
+   (stockOutlets.includes(leadOutlet)?leadOutlet:(stockOutlets.includes(currentOutlet)?currentOutlet:(stockOutlets[0]||'')))
+ );
  const outletOpts=salesOutlets.map(o=>'<option value="'+esc(o)+'"'+(o===initialStockOutlet?' selected':'')+'>'+esc(o)+'</option>').join('');
- const stockOptsFor=outlet=>stockOptionRows.filter(x=>isStockWalkinClosing?x.outlet===outlet:(x.outlet===outlet||String(stockDetailMap[String(x.id)]?.source_type||'').toUpperCase()==='STOCKIST'||String(stockDetailMap[String(x.id)]?.partner_name||'').toLowerCase()==='majesty cell')).map(x=>'<option value="'+esc(x.id)+'"'+(String(x.id)===initialStockId?' selected':'')+'>'+esc(x.label)+'</option>').join('');
+ const stockOptsFor=outlet=>stockOptionRows.filter(x=>x.outlet===outlet).map(x=>'<option value="'+esc(x.id)+'"'+(String(x.id)===initialStockId?' selected':'')+'>'+esc(x.label)+'</option>').join('');
  let opts=stockOptsFor(initialStockOutlet);
  const salesOpts=salesTeam.map(x=>'<label style="display:flex!important;align-items:center;justify-content:flex-start;width:100%;gap:10px;margin:7px 0;box-sizing:border-box"><input type="checkbox" class="closingSalesMember" value="'+esc(x.user_id)+'" style="width:22px!important;min-width:22px!important;max-width:22px!important;height:22px;flex:0 0 22px;padding:0;margin:0"> <span style="display:block!important;flex:1;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word">'+esc(x.name||'-')+'</span></label>').join('');
  const currentOutlet=String(profile?.outlet||'').trim();
@@ -7477,7 +7479,8 @@ async function salesResult(id){
      .replace(/maj(e|a)sty/g,'').replace(/mng/g,'')
      .replace(/iphone|phone/g,'').replace(/[^a-z0-9]/g,'').trim();
    const selectedStock=rows.find(x=>String(x.id)==String($('ss')?.value||''));
-   const targetOutlet=String((!isStockWalkinClosing?leadOutlet:'')||selectedStock?.outlet||currentOutlet).trim();
+   // Kas mengikuti outlet transaksi yang dipilih, bukan outlet lead atau sumber stok.
+   const targetOutlet=String($('stockOutlet')?.value||selectedStock?.outlet||currentOutlet).trim();
    const targetKey=normalizeOutlet(targetOutlet);
    const typedAccounts=accountRows.filter(o=>String(o.account_type||'').trim().toUpperCase()===wanted);
    const exactOutletAccounts=wanted==='BANK'?typedAccounts:typedAccounts.filter(o=>normalizeOutlet(o.outlet)===targetKey);

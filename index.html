@@ -7676,7 +7676,8 @@ async function submitStockClosingApproval(id){
  const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
  const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
  const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
- const financeAccount=financeAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===financeAccountName):null;
+ const financeAccountResult=financeAccountName?await sb.from('financial_accounts').select('id,name').eq('active',true).ilike('name',financeAccountName).maybeSingle():{data:null};
+  const financeAccount=financeAccountResult?.data||null;
  const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):($('saleAccount')?.value||null)):null;
  if(paymentMode==='PAY_LATER'&&!$('payLaterProvider')?.value)return alert('Untuk Pay Later, wajib pilih provider.');
  const paymentMethod=payNow?(paymentMode==='PAY_LATER'?$('payLaterProvider').value:paymentMode):null;
@@ -7815,7 +7816,8 @@ async function saveS(id){
    const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
  const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
  const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
- const financeAccount=financeAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===financeAccountName):null;
+ const financeAccountResult=financeAccountName?await sb.from('financial_accounts').select('id,name').eq('active',true).ilike('name',financeAccountName).maybeSingle():{data:null};
+  const financeAccount=financeAccountResult?.data||null;
  const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):($('saleAccount')?.value||null)):null;
    if(paymentMode==='PAY_LATER'&&!$('payLaterProvider')?.value)return alert('Untuk Pay Later, wajib pilih provider.');
    if(payNow&&!paymentAccount)return alert(paymentMode==='PAY_LATER'?'Rekening penerimaan provider Pay Later belum terpetakan. Hubungi Management.':'Untuk pembayaran ini, wajib pilih Kas/Bank penerima.');

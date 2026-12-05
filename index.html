@@ -3463,27 +3463,13 @@ async function hmOpenLeadTracker(){
 }
 function hmLeadTrackerResetFilters(){const r=document.getElementById('hmLeadTrackerRoot');if(!r)return;['hmLTStatus','hmLTOutlet','hmLTPic','hmLTPeriod','hmLTSort'].forEach(id=>{const e=r.querySelector('#'+id);if(e)e.value=id==='hmLTSort'?'NEWEST':'ALL';});hmLeadTrackerApplyFilter();}
 
-function hmOpenLeadHandover(){
-  const t=document.getElementById('mt'),b=document.getElementById('mb');
-  if(!t||!b)return;
-  // Lead tetap terlihat di daftar CS PIC setelah handover, termasuk setelah di-claim Sales.
-  // Hapus dari antrean pantauan handover hanya setelah Sales mengisi hasilnya.
-  const rows=leads.filter(viewerLead).filter(l=>{
-    const st=String(l.status_lead||'').trim().toUpperCase();
-    const q=String(l.qualification_result||'').trim().toUpperCase();
-    const sales=String(l.sales_result||'').trim().toUpperCase();
-    const type=String(l.need_type||'').trim().toUpperCase();
-    const handoverAt=l.sales_handover_at;
-    const handedOver=!!handoverAt;
-    const ready=!!String(l.cs_claimed_by||'').trim()||!!String(l.sales_claimed_by||'').trim();
-    const salesReported=['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(sales);
-    return type!=='SERVICE' && handedOver && !salesReported;
-  });
-  t.textContent='🤝 Lead Handover';
-  b.innerHTML='<div class="small" style="margin-bottom:10px">Pantauan CS atas lead yang sudah di-handover. Lead tetap tampil meski sudah di-claim Sales, sampai Sales melaporkan hasilnya.</div>'+
-    (rows.map(l=>card(l)).join('')||'<div class="small">Tidak ada lead handover yang menunggu laporan hasil Sales.</div>');
-  $('modal').classList.remove('hidden');
-}
+async function hmOpenLeadHandover(){
+ const t=document.getElementById('mt'),b=document.getElementById('mb');if(!t||!b)return;const roles=getActiveRoles().map(r=>String(r||'').trim().toUpperCase().replace(/_/g,' ')),facilitator=roles.includes('FASILITATOR'),sales=roles.includes('SALES'),myName=String(profile?.name||'').trim().toUpperCase();t.textContent='🤝 Lead Handover';b.innerHTML='<div class="box">Memuat antrean handover aktif…</div>';
+ try{const {data:conversations,error}=await sb.from('chat_conversations').select('lead_id,status,last_inbound_at,first_inbound_at,created_at').not('lead_id','is',null).limit(5000);if(error)throw error;const cutoff=Date.now()-7*24*60*60*1000,archived=new Set((leads||[]).filter(l=>!!l.archived_at).map(l=>String(l.id)));const active=new Set((conversations||[]).filter(x=>{if(String(x.status||'').toUpperCase()==='CLOSED'||archived.has(String(x.lead_id)))return false;const stamp=x.last_inbound_at||x.first_inbound_at||x.created_at,time=stamp?new Date(stamp).getTime():NaN;return Number.isFinite(time)&&time>cutoff;}).map(x=>String(x.lead_id)));
+ const rows=(leads||[]).filter(l=>hmLeadScopeAllows(l.outlet)&&active.has(String(l.id))).filter(l=>{if(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at)return false;const hasSales=!!String(l.sales_claimed_by||'').trim(),result=String(l.sales_result||'').trim().toUpperCase();if(['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(result))return false;return facilitator||(sales&&!hasSales)||String(l.cs_claimed_by||'').trim().toUpperCase()===myName||String(l.sales_claimed_by||'').trim().toUpperCase()===myName;}).filter(hmLeadVisibleByMonth);
+ b.innerHTML='<div class="small" style="margin-bottom:10px">Antrean claim Sales menampilkan handover yang belum memiliki PIC Sales. CS tetap memantau handover miliknya. Facilitator hanya memantau tanpa mengubah data.</div>'+(rows.map(l=>card(l,{readOnly:facilitator})).join('')||'<div class="small">Tidak ada lead handover aktif dalam antrean atau tanggung jawab akun ini.</div>');$('modal').classList.remove('hidden');
+ }catch(e){console.error('[HM] Lead Handover queue',e);b.innerHTML='<div class="box"><b>Gagal memuat antrean handover.</b><div class="small">'+esc(e?.message||e)+'</div></div>';$('modal').classList.remove('hidden');}}
+
 async function hmOpenBrochuresInline(){
  const panel=document.getElementById('hmMenuPanel');
  const body=document.getElementById('hmMenuPanelBody');
@@ -4332,6 +4318,8 @@ function renderRoleHome(){
    add('📊','Dashboard Inventory Mitra','Posisi stok dan kewajiban modal unit sendiri','window.openCellFinanceReport()');
    add('🤝','Pembayaran Settlement','Settlement khusus unit stockist ini','window.openPartnerSettlement()');
  }else if(facilitator){
+   add('👥','Lead Aktif','Pantauan antrean CS dan lead aktif • hanya baca','hmOpenLeadTracker()');
+   add('🤝','Lead Handover','Pantauan antrean Sales dan handover • hanya baca','hmOpenLeadHandover()');
    add('🎯','Target Outlet','Target & progres outlet','hmOpenTargetOutlet()');
    add('📊','Laporan Performa Tim','Leads, handover & closing per anggota tim','openPerformance()');
    add('🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()');
@@ -4346,8 +4334,14 @@ function renderRoleHome(){
    add('💰','Finance','Finance & kontrol keuangan','openFinance()');
    add('💳','Konfirmasi Pencairan Finance','Catat dana finance/paylater yang benar-benar masuk','window.openFinanceDisbursement()');
    add('💰','Komisi Saya','Komisi pribadi bulan ini & sebelumnya','openCommission()');
+ }else if(sales&&cs){
+   add('👥','Lead Aktif','Antrean claim CS dan lead tanggung jawab CS','hmOpenLeadTracker()');
+   add('🤝','Lead Handover','Antrean claim Sales dan handover milik CS','hmOpenLeadHandover()');
+   add('📦','Product & Stock','Produk siap dijual','openInventorySection(\\'stock\\')');
+   add('📋','Closing Saya','Semua closing saya: Lead, Walk-In & Closing Stock','openMyClosings()');
+   add('💰','Komisi Saya','Komisi pribadi bulan ini & sebelumnya','openCommission()');
  }else if(sales){
-   add('👥','Lead Tracker','Lead yang menjadi tanggung jawab dan siap diklaim Sales','hmOpenLeadTracker()');
+   add('🤝','Lead Handover','Antrean handover untuk di-claim Sales dan lead tanggung jawab Anda','hmOpenLeadHandover()');
    add('🤝','Lead Handover','Daftar lead qualified yang diserahkan CS untuk diklaim Sales','hmOpenLeadHandover()');
    add('🔎','Pencarian Lead','Cari lead berdasarkan ID, nama, WhatsApp, kebutuhan, outlet, atau status','openLeadSearch()');
    add('📋','Data Lead','Seluruh lead: AVAILABLE sampai HASIL','hmOpenLeadTracker()');
@@ -4422,7 +4416,7 @@ function renderRoleHome(){
  // maupun CS sebagai permission/fungsi tambahan pada akun dengan role lain.
  // Ini sengaja ditempatkan setelah seluruh role utama diproses agar tidak
  // bergantung pada urutan role (mis. SALES + CS).
- if(!mg && !stockistUser && cs){
+ if(!mg && !stockistUser && cs && !sales && !facilitator){
    
    add('👥','Lead Aktif','Leads, Qualification, follow-up & status lead','hmOpenLeadTracker()');
    add('🤝','Lead Handover','Qualified/Potensial → handover & share ke Sales','hmOpenLeadHandover()');
@@ -4447,7 +4441,7 @@ function renderRoleHome(){
  if(!mg && !stockistUser && technician){
    add('🔧','Service Saya','Antrian service dan pekerjaan yang ditangani Teknisi','hmOpenTechnicianService()');
  }
- if(!mg && !stockistUser && sales && !cs){
+ if(!mg && !stockistUser && sales && !cs && !facilitator){
    // Sales tetap memperoleh akses ke daftar lead hasil handover tanpa membuka fungsi CS.
    add('🤝','Lead Handover','Qualified/Potensial yang diserahkan CS dan siap diklaim Sales','hmOpenLeadHandover()');
    add('🔎','Pencarian Lead','Cari lead berdasarkan ID, nama, WhatsApp, kebutuhan, outlet, atau status','openLeadSearch()');
@@ -6322,7 +6316,15 @@ async function doLeadSearch(){
 }
 window.openLeadSearch=openLeadSearch;
 window.doLeadSearch=doLeadSearch;
+function hmLeadScopeAllows(leadOutlet){
+ const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' '),mine=n(profile?.outlet),target=n(leadOutlet);if(!mine||!target)return false;if(mine==='JATIM')return ['JATIM','HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(target);return mine===target;
+}
 function viewerLead(l){
+ const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' '),roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(n),role=n(profile?.role),name=n(profile?.name);
+ const mg=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('DIVISI')||role.includes('MANAGEMENT')||role==='DIVISI',dev=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI')||role==='DEVELOPER'||role==='DEVELOPER APLIKASI',fac=roles.includes('FASILITATOR')||role==='FASILITATOR';if(mg||dev)return true;const scope=hmLeadScopeAllows(l?.outlet);if(fac)return scope;if(!scope||!name)return false;if([l?.cs_claimed_by,l?.sales_claimed_by,l?.service_pic].some(x=>n(x)===name))return true;
+ const cs=roles.includes('CS')||roles.includes('CUSTOMER SERVICE')||role==='CS'||role==='CUSTOMER SERVICE',sales=roles.includes('SALES')||role==='SALES',service=n(l?.need_type)==='SERVICE';return (cs&&!service&&n(l?.status_lead)==='AVAILABLE'&&!String(l?.cs_claimed_by||'').trim())||(sales&&!service&&!!l?.sales_handover_at&&!String(l?.sales_claimed_by||'').trim());
+}
+
  const norm=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
  const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(norm);
  const role=norm(profile?.role);
@@ -7041,14 +7043,16 @@ function sharePICQuestion(id){
  const msg=['📌 *KONFIRMASI UPDATE LEAD — HELLO MAJESTY*','','Mohon bantuan PIC terkait untuk update perkembangan lead berikut:','*Customer:* '+(l.customer||'-'),'*Lead ID:* '+(l.lead_id||'-'),'*Outlet:* '+(l.outlet||'-'),'*Produk/Kebutuhan:* '+(l.product||l.need||'-'),'*Status saat ini:* '+status,'*PIC:* '+pic,'*Tanggal follow-up:* '+(raw||'Belum ditentukan'),'','Mohon konfirmasi status terkini, hasil follow-up terakhir, kendala (jika ada), dan rencana/tanggal follow-up berikutnya.','','Terima kasih.','*Hello Majesty — Built on Trust*'].join('\n');
  window.location.href='https://wa.me/?text='+encodeURIComponent(msg);
 }
-function card(l){
- const mg=profile?.is_management;
+function card(l,options={}){
+ const readOnly=!!options.readOnly;
+ const mg=!!profile?.is_management||readOnly;
  const available=l.status_lead==='AVAILABLE';
- const canClaimCS=available&&!mg;
+ const canClaimCS=available&&!mg&&getActiveRoles().some(r=>['CS','CUSTOMER SERVICE'].includes(String(r||'').toUpperCase().replace(/_/g,' ')));
  const q=!mg&&l.cs_claimed_by===profile?.name&&l.status_lead==='CS LOCK'&&!l.qualification_result;
  const canRequalify=!mg&&l.cs_claimed_by===profile?.name&&l.status_lead==='CS LOCK'&&String(l.qualification_result||'').toUpperCase()==='POTENSIAL'&&!l.sales_claimed_by;
  const sh=!mg&&l.need_type!=='SERVICE'&&!l.sales_claimed_by&&l.cs_claimed_by===profile?.name;
- const sr=!mg&&l.sales_claimed_by===profile?.name&&(l.status_lead==='HANDLE'||(l.status_lead==='HASIL'&&String(l.sales_result||'').toUpperCase()==='POTENSIAL'));
+ const sr=!mg&&!readOnly&&l.sales_claimed_by===profile?.name&&(l.status_lead==='HANDLE'||(l.status_lead==='HASIL'&&String(l.sales_result||'').toUpperCase()==='POTENSIAL'));
+ const canClaimSales=!readOnly&&!mg&&!!l.sales_handover_at&&!l.sales_claimed_by&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='SALES');
  const isFac=!!window.hmCanFacilitator||String(profile?.role||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'));
  const isService=String(l.need_type||'').trim().toUpperCase()==='SERVICE';
  const hasChat=String(l.initial_data?.created_from||'').toUpperCase()==='HELLO_MAJESTY_CHAT'||String(l.source||'').toUpperCase()==='HELLO_MAJESTY_CHAT';
@@ -7059,7 +7063,7 @@ function card(l){
  const sv=!mg&&isService&&l.cs_claimed_by===profile?.name&&!l.service_pic&&!['HASIL'].includes(l.status_lead);
  const canServiceClose=!mg&&isService&&l.service_pic===profile?.name&&l.service_status!=='CLOSING'&&l.status_lead!=='HASIL';
  const canAI=mg||(isFac&&l.outlet===profile?.outlet)||l.cs_claimed_by===profile?.name||l.sales_claimed_by===profile?.name||l.service_pic===profile?.name;
- const own=mg||l.cs_claimed_by===profile?.name||l.sales_claimed_by===profile?.name||l.service_pic===profile?.name;
+ const own=(!readOnly&&profile?.is_management)||l.cs_claimed_by===profile?.name||l.sales_claimed_by===profile?.name||l.service_pic===profile?.name;
  const canAskPIC=!!window.hmCanFacilitator||['DIVISI','FASILITATOR'].includes(String(profile?.role||'').toUpperCase().replace(/_/g,' '))||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>['DIVISI','FASILITATOR'].includes(String(r||'').toUpperCase().replace(/_/g,' '))));
  const qualified=l.status_lead==='QUALIFIED';
  const limited=(l.status_lead==='CS LOCK'&&!q&&!mg)||(l.status_lead==='HANDLE'&&!own&&!mg);
@@ -7081,6 +7085,7 @@ function card(l){
  '<div class="row">'+
  (canClaimCS?'<button class="success" onclick="claimCS(\''+esc(l.lead_id)+'\')">Claim CS</button>':'')+
  
+ (canClaimSales?'<button class="success" type="button" onclick="claimFromLink(\\''+esc(l.lead_id)+'\\')">Claim Sales</button>':'')+
  (sv?'<button class="success" onclick="handoverService(\''+esc(l.lead_id)+'\')">🔧 Handover ke Teknisi</button>':'')+
  (sh?'<button class="success" onclick="handoverSales(\''+esc(l.lead_id)+'\')">'+(l.sales_handover_at?'📲 Kirim Ulang ke WA':'🤝 Handover & Kirim ke WA')+'</button>':'')+
  (sr?'<button type="button" class="success" onclick="window.salesResult(\''+esc(l.lead_id)+'\')">'+(String(l.sales_result||'').toUpperCase()==='POTENSIAL'?'↻ Ubah Hasil Sales':'Hasil Sales')+'</button>':'')+
@@ -7090,8 +7095,8 @@ function card(l){
  ((inboxConversationId&&(mg||isFac||own))?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+esc(l.id||'')+'\',\''+esc(inboxConversationId)+'\')">💬 Histori Leads Chat</button>':(hasChat?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+esc(l.id||'')+'\')">💬 Histori Leads Chat</button>':''))+
   (canContactCustomer&&isCentralInboxLead&&inboxConversationId?'<button class="success" type="button" onclick="window.hmOpenLeadWhatsAppInbox(\''+encodeURIComponent(inboxConversationId)+'\')">💬 Buka Lead Chatting</button>':'')+
 
- (own?'<button class="secondary" onclick="editLead(\''+esc(l.lead_id)+'\')">Buka / Update</button>':'')+
- (canAI?'<button class="secondary" type="button" data-lead-ai="'+esc(l.lead_id)+'" onclick="window.openAI(this.dataset.leadAi)">🤖 Tanya AI</button>':'')+
+ (!readOnly&&own?'<button class="secondary" onclick="editLead(\''+esc(l.lead_id)+'\')">Buka / Update</button>':'')+
+ (!readOnly&&canAI?'<button class="secondary" type="button" data-lead-ai="'+esc(l.lead_id)+'" onclick="window.openAI(this.dataset.leadAi)">🤖 Tanya AI</button>':'')+
  (mg?'<button class="secondary" onclick="resetLead(\''+esc(l.lead_id)+'\')">↻ Reset</button><button class="danger" onclick="deleteLead(\''+esc(l.lead_id)+'\')">🗑 Delete</button>':'')+
  '</div></div>';
 }

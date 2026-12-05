@@ -6550,7 +6550,7 @@ async function renderTargetBoard(){
   return '<div class="box"><h3>🎯 '+esc(label)+'</h3><div class="stats">'+bar('LEADS',o.wa_actual,o.wa_target,'📲')+bar('Handover',o.handover_actual,o.qualified_target,'🤝')+bar('Closing',o.closing_actual,o.closing_target,'🏆')+'<div class="stat"><div class="small">📈 Target Laba</div><div class="num">'+shortNominal(targetLaba)+'</div><div class="small">Realisasi '+(accurateProfitLoaded?accountingRp(actualLaba):'Data Accurate belum tersedia')+' • '+(accurateProfitLoaded?labaPct(actualLaba,targetLaba)+'%':'—')+'</div></div></div><div style="margin-top:10px;font-weight:700">🎁 Bonus: '+esc(o.bonus_label)+' Rp'+Number(o.bonus_amount||0).toLocaleString('id-ID')+'</div><div class="small" style="margin-top:6px">Sisa: Leads '+Math.max(0,Number(o.wa_target||0)-Number(o.wa_actual||0))+' • Handover '+Math.max(0,Number(o.qualified_target||0)-Number(o.handover_actual||0))+' • Closing '+Math.max(0,Number(o.closing_target||0)-Number(o.closing_actual||0))+' • Laba '+shortNominal(Math.max(0,targetLaba-actualLaba))+'</div></div>';
  };
  const regionalGroups=[
-  {title:'HELLO MAJESTY JATIM',items:[['Majesty Refill Phone',targetFor('Majesty Refill Phone','Hello Majesty')],['Majesty Space',targetFor('Majesty Space')]]},
+  {title:'HELLO MAJESTY JATIM',items:[['Hello Majesty Jatim',targetFor('Hello Majesty')]]},
   {title:'HELLO MAJESTY BALI',items:[['Majesty Plaza iPhone',targetFor('Majesty Plaza iPhone')]]}
  ];
  const outletCards=regionalGroups.map(group=>{
@@ -6571,8 +6571,8 @@ async function renderTargetBoard(){
 async function openTargetSettings(){
  const monthNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
  const defaults=[
-  {outlet:'Majesty Plaza iPhone',wa_target:300,qualified_target:175,closing_target:40,nominal_target:33000000},
-  {outlet:'Hello Majesty',wa_target:200,qualified_target:100,closing_target:25,nominal_target:0,bonus_label:'',bonus_amount:0}
+  {outlet:'Majesty Plaza iPhone',label:'Majesty Plaza iPhone · Bali',wa_target:300,qualified_target:175,closing_target:40,nominal_target:33000000},
+  {outlet:'Hello Majesty',label:'Hello Majesty · Jatim',wa_target:200,qualified_target:100,closing_target:25,nominal_target:0,bonus_label:'',bonus_amount:0}
  ];
  $('mt').textContent='⚙️ Target Outlet Bulanan';
  $('mb').innerHTML='<div class="box"><div class="small">Atur target per outlet dan per bulan. Perubahan bulan tidak mengubah target bulan lain.</div><label>Bulan Target</label><input type="month" id="hmMonthlyTargetMonth" value="'+monthNow()+'" onchange="window.hmRenderMonthlyTargets()"><div id="hmMonthlyTargetList" style="margin-top:12px"><div class="small">Memuat target…</div></div></div>';
@@ -6592,7 +6592,7 @@ async function openTargetSettings(){
     const row=rows.find(x=>String(x.outlet)===base.outlet)||base;
     const v=(key)=>Number(row[key]||0);
     return '<div class="box" style="margin-top:12px;border:1px solid #d0d5dd">'+
-     '<h3 style="margin:0 0 8px">🏪 '+esc(base.outlet)+'</h3>'+
+     '<h3 style="margin:0 0 8px">🏪 '+esc(base.label||base.outlet)+'</h3>'+
      '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+
       '<div><label>Target WA Masuk</label><input type="number" min="0" id="hmTwa_'+i+'" value="'+v('wa_target')+'"></div>'+
       '<div><label>Target Handover CS</label><input type="number" min="0" id="hmThand_'+i+'" value="'+v('qualified_target')+'"></div>'+

@@ -4342,7 +4342,7 @@ function renderRoleHome(){
  }else if(sales&&cs&&String(profile?.outlet||'').trim().toUpperCase()==='JATIM'){
    add('👥','Lead Aktif','Antrean claim CS dan lead tanggung jawab CS','hmOpenLeadTracker()');
    add('🤝','Lead Handover','Antrean claim Sales dan handover milik CS','hmOpenLeadHandover()');
-   add('📦','Product & Stock','Produk siap dijual','openInventorySection(\\'stock\\')');
+   add('📦','Product & Stock','Produk siap dijual','openInventorySection(\'stock\')');
    add('📋','Closing Saya','Semua closing saya: Lead, Walk-In & Closing Stock','openMyClosings()');
    add('💰','Komisi Saya','Komisi pribadi bulan ini & sebelumnya','openCommission()');
  }else if(sales&&String(profile?.outlet||'').trim().toUpperCase()==='JATIM'){
@@ -7071,7 +7071,7 @@ function card(l,options={}){
  const canServiceClose=!mg&&isService&&l.service_pic===profile?.name&&l.service_status!=='CLOSING'&&l.status_lead!=='HASIL';
  const canAI=!readOnly&&(mg||(isFac&&l.outlet===profile?.outlet)||l.cs_claimed_by===profile?.name||l.sales_claimed_by===profile?.name||l.service_pic===profile?.name);
  const own=(!readOnly&&profile?.is_management)||l.cs_claimed_by===profile?.name||l.sales_claimed_by===profile?.name||l.service_pic===profile?.name;
- const canAskPIC=!readOnly&&(!!window.hmCanFacilitator||['DIVISI','FASILITATOR'].includes(String(profile?.role||'').toUpperCase().replace(/_/g,' '))||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>['DIVISI','FASILITATOR'].includes(String(r||'').toUpperCase().replace(/_/g,' '))));
+ const canAskPIC=!readOnly&&(!!window.hmCanFacilitator||['DIVISI','FASILITATOR'].includes(String(profile?.role||'').toUpperCase().replace(/_/g,' '))||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>['DIVISI','FASILITATOR'].includes(String(r||'').toUpperCase().replace(/_/g,' ')))));
  const qualified=l.status_lead==='QUALIFIED';
  const limited=(l.status_lead==='CS LOCK'&&!q&&!mg)||(l.status_lead==='HANDLE'&&!own&&!mg);
  const displayStatus=l.sales_result==='CLOSING'?'HASIL • CLOSING':l.sales_result==='GAGAL'?'HASIL • GAGAL':l.qualification_result==='GAGAL'?'HASIL • GAGAL':l.status_lead==='HASIL'?'HASIL':l.sales_claimed_by?'HANDLE SALES':l.cs_claimed_by?'CS LOCK':l.qualification_result==='POTENSIAL'||l.sales_result==='POTENSIAL'?'POTENSIAL • FOLLOW-UP':l.status_lead==='QUALIFIED'?'QUALIFIED':l.status_lead;
@@ -7092,7 +7092,7 @@ function card(l,options={}){
  '<div class="row">'+
  (canClaimCS?'<button class="success" onclick="claimCS(\''+esc(l.lead_id)+'\')">Claim CS</button>':'')+
  
- (canClaimSales?'<button class="success" type="button" onclick="claimFromLink(\\''+esc(l.lead_id)+'\\')">Claim Sales</button>':'')+
+ (canClaimSales?'<button class="success" type="button" onclick="claimFromLink(\''+esc(l.lead_id)+'\')">Claim Sales</button>':'')+
  (sv?'<button class="success" onclick="handoverService(\''+esc(l.lead_id)+'\')">🔧 Handover ke Teknisi</button>':'')+
  (sh?'<button class="success" onclick="handoverSales(\''+esc(l.lead_id)+'\')">'+(l.sales_handover_at?'📲 Kirim Ulang ke WA':'🤝 Handover & Kirim ke WA')+'</button>':'')+
  (sr?'<button type="button" class="success" onclick="window.salesResult(\''+esc(l.lead_id)+'\')">'+(String(l.sales_result||'').toUpperCase()==='POTENSIAL'?'↻ Ubah Hasil Sales':'Hasil Sales')+'</button>':'')+

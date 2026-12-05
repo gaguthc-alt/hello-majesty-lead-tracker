@@ -68,10 +68,11 @@ function addBubble(box,m){
   if(messageId)d.dataset.hmMessageId=messageId;
   d.dataset.hmCreatedAt=m.created_at||m.at||'';
   d.innerHTML=esc(m.message??m.text)+'<span class="hm-time">'+esc(time(m.created_at||m.at))+'</span>';
-  const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;
   box.appendChild(d);
-  // Messages arrive chronologically; avoid sorting every bubble (quadratic DOM work).
-  if(nearBottom)box.scrollTop=box.scrollHeight;
+  Array.from(box.children)
+    .sort((a,b)=>new Date(a.dataset.hmCreatedAt||0)-new Date(b.dataset.hmCreatedAt||0))
+    .forEach(node=>box.appendChild(node));
+  box.scrollTop=box.scrollHeight;
 }
 
 async function getMainAuth(){
@@ -209,9 +210,9 @@ async function sendCustomerMessage(conversationId,message,silent){
 
 async function renderCustomerFromDb(cid){
   const box=el('hmCustomerMessages');box.innerHTML='';
-  const {data,error}=await sb.from('chat_messages').select('*').eq('conversation_id',cid).order('created_at',{ascending:false}).limit(100);
+  const {data,error}=await sb.from('chat_messages').select('*').eq('conversation_id',cid).order('created_at',{ascending:true});
   if(error)throw error;
-  if(data?.length){el('hmWelcome').classList.add('hm-hidden');data.reverse().forEach(m=>addBubble(box,m));}
+  if(data?.length){el('hmWelcome').classList.add('hm-hidden');data.forEach(m=>addBubble(box,m));}
 }
 
 async function sendCustomer(){
@@ -500,8 +501,8 @@ async function openCsConversation(cid){
     el('hmInbox').classList.add('hm-hidden');el('hmCsConversation').classList.remove('hm-hidden');el('hmCsCustomerName').textContent=c.customer_name||'Customer';el('hmCsOwnership').textContent='🔒 PIC: '+(c.claimed_name||'CS');
     await loadActiveLeadPhone();
     const box=el('hmCsMessages');box.innerHTML='';
-    const msgs=await sb.from('chat_messages').select('*').eq('conversation_id',cid).order('created_at',{ascending:false}).limit(100);
-    if(msgs.error)throw msgs.error;(msgs.data||[]).reverse().forEach(m=>addBubble(box,m));
+    const msgs=await sb.from('chat_messages').select('*').eq('conversation_id',cid).order('created_at',{ascending:true});
+    if(msgs.error)throw msgs.error;(msgs.data||[]).forEach(m=>addBubble(box,m));
     await subscribeCsConversationRealtime(cid);
     startCsRealtimeWatchdog();
     startCsInboxPolling();

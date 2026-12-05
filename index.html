@@ -4095,7 +4095,7 @@ async function hmRenderHomePerformance(){
      if(!data.is_management&&item.own){
        personalSections+=section('PERFORMA SAYA • '+outlet,item.own,'Aktivitas pribadi '+String(profile?.name||''),null,false);
      }
-     const normalized=outlet.toUpperCase().replace(/\\s+/g,' ').trim();
+     const normalized=outlet.toUpperCase().replace(/\s+/g,' ').trim();
      if(['HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(normalized))continue;
      const region=Object.entries(regionalGroups).find(([,g])=>g.names.includes(normalized));
      if(region){
@@ -4110,7 +4110,7 @@ async function hmRenderHomePerformance(){
    Object.entries(regionalGroups).forEach(([region,g])=>{
      const shouldShow=region==='HELLO MAJESTY JATIM'
        ?!!jatimOrg
-       :g.names.some(name=>data.outlets.some(item=>String(item?.outlet||'').trim().toUpperCase().replace(/\\s+/g,' ').trim()===name));
+       :g.names.some(name=>data.outlets.some(item=>String(item?.outlet||'').trim().toUpperCase().replace(/\s+/g,' ').trim()===name));
      if(shouldShow){
        teamSections+=section('PERFORMA TIM • '+region,g.team,'Akumulasi seluruh tim dalam organisasi operasional',g.targets);
      }
@@ -4623,7 +4623,7 @@ window.hmOpenStockistInfo=function(partner){return window.hmOpenStockistWorkspac
 window.hmOpenStockistReceiving=function(){return window.hmOpenStockistWorkspace('receiving');};
 // Centralized stockist directory: stockist names are records, not permanent menu cards.
 window.hmOpenStockistDirectory=function(){
- const p=window.profile||{},role=String(p.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' '),outlet=String(p.outlet||'').trim();
+ const p=window.profile||{},role=String(p.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '),outlet=String(p.outlet||'').trim();
  const mgmt=!!p.is_management||['MANAGEMENT','BUSINESS LEADER','DEVELOPER'].includes(role)||role.includes('DEVELOPER');
  const cellUser=!mgmt&&(outlet.toUpperCase()==='MAJESTY CELL'||role.includes('STOCKIST')||role==='ADMIN FINANCE MAJESTY CELL');
  if(!mgmt&&!cellUser){alert('Daftar Stockist hanya tersedia untuk Management dan pengguna stockist yang berwenang.');return;}
@@ -6317,15 +6317,15 @@ async function doLeadSearch(){
 window.openLeadSearch=openLeadSearch;
 window.doLeadSearch=doLeadSearch;
 function hmLeadScopeAllows(leadOutlet){
- const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' '),mine=n(profile?.outlet),target=n(leadOutlet);if(!mine||!target)return false;if(mine==='JATIM')return ['JATIM','HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(target);return mine===target;
+ const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '),mine=n(profile?.outlet),target=n(leadOutlet);if(!mine||!target)return false;if(mine==='JATIM')return ['JATIM','HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(target);return mine===target;
 }
 function viewerLead(l){
- const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' '),roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(n),role=n(profile?.role),name=n(profile?.name);
+ const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '),roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(n),role=n(profile?.role),name=n(profile?.name);
  const mg=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('DIVISI')||role.includes('MANAGEMENT')||role==='DIVISI',dev=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI')||role==='DEVELOPER'||role==='DEVELOPER APLIKASI',fac=roles.includes('FASILITATOR')||role==='FASILITATOR';if(mg||dev)return true;const scope=hmLeadScopeAllows(l?.outlet);if(fac)return scope;if(!scope||!name)return false;if([l?.cs_claimed_by,l?.sales_claimed_by,l?.service_pic].some(x=>n(x)===name))return true;
  const cs=roles.includes('CS')||roles.includes('CUSTOMER SERVICE')||role==='CS'||role==='CUSTOMER SERVICE',sales=roles.includes('SALES')||role==='SALES',service=n(l?.need_type)==='SERVICE';return (cs&&!service&&n(l?.status_lead)==='AVAILABLE'&&!String(l?.cs_claimed_by||'').trim())||(sales&&!service&&!!l?.sales_handover_at&&!String(l?.sales_claimed_by||'').trim());
 }
 
- const norm=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+ const norm=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
  const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(norm);
  const role=norm(profile?.role);
  const name=norm(profile?.name);

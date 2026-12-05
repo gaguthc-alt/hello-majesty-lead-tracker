@@ -4117,9 +4117,17 @@ async function hmRenderHomePerformance(){
      });
      overallSection=section('PERFORMA TIM • TOTAL HELLO MAJESTY',totalRegional,'Akumulasi seluruh wilayah',totalRegionalTargets,true);
    }
+   let conversionSection='';
+   if(data.is_management){
+     const pct=(a,b)=>b>0?Math.round((a/b)*100):0;
+     const conversionCard=(name,metrics)=>'<div style="background:rgba(31,65,94,.58);border:1px solid rgba(117,177,225,.45);border-radius:12px;padding:10px;margin-top:8px"><b>'+escH(name)+'</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px"><div><div class="small">Leads → Handover</div><b>'+pct(metrics.handover,metrics.claim_cs)+'%</b><div class="small">'+fmt(metrics.handover)+' / '+fmt(metrics.claim_cs)+'</div></div><div><div class="small">Handover → Closing</div><b>'+pct(metrics.sales_closing,metrics.handover)+'%</b><div class="small">'+fmt(metrics.sales_closing)+' / '+fmt(metrics.handover)+'</div></div><div><div class="small">Leads → Closing</div><b>'+pct(metrics.sales_closing,metrics.claim_cs)+'%</b><div class="small">'+fmt(metrics.sales_closing)+' / '+fmt(metrics.claim_cs)+'</div></div></div></div>';
+     const totalConversion={claim_cs:0,handover:0,sales_closing:0};
+     Object.values(regionalGroups).forEach(group=>addMetrics(totalConversion,group.team));
+     conversionSection='<div class="hm-home-perf-section"><div class="hm-home-perf-head"><div><b>🔎 KONVERSI TIM</b><span>Rasio KPI periode · indikator alur, bukan cohort pelanggan</span></div></div>'+Object.entries(regionalGroups).map(([name,group])=>conversionCard(name,group.team)).join('')+conversionCard('TOTAL HELLO MAJESTY',totalConversion)+'</div>';
+   }
    if(renderToken!==(window.__hmPerfRenderToken||0))return;
    if(!personalSections&&!teamSections&&!overallSection)throw new Error('Belum ada data penugasan outlet aktif');
-   block.innerHTML='<div class="hm-home-perf-title">📊 PERFORMA '+escH(period).toUpperCase()+'</div>'+personalSections+teamSections+overallSection;
+   block.innerHTML='<div class="hm-home-perf-title">📊 PERFORMA '+escH(period).toUpperCase()+'</div>'+personalSections+teamSections+overallSection+conversionSection;
    window.__hmHomePerformanceCache={key:cacheKey,expires_at:Date.now()+2*60*1000,html:block.innerHTML};
  }catch(e){
    console.error('[HM] Home performance:',e);

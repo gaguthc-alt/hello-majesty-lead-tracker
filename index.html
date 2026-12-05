@@ -7242,7 +7242,9 @@ function share(id){
  }else{
   lines.push('Produk: '+(l.product||'-'),'Budget: '+(l.budget||'-'));
  }
- lines.push('','Outlet: '+(l.outlet||'-'),'CS: '+(l.cs_claimed_by||'-'),'','📌 Buka link untuk melihat detail dan CLAIM:',link,'','Hello Majesty','Management System','Built on Trust');
+ const rawOutlet=String(l.outlet||'').trim();
+ const sourceUnit=({'jatim':'Hello Majesty Jatim','majesty plaza iphone':'Hello Majesty Bali'}[rawOutlet.toLowerCase()]||rawOutlet||'-');
+ lines.push('','🏢 *SUMBER LEAD*','Unit: '+sourceUnit,'Content Creator: '+(l.content_creator||'-'),'CS: '+(l.cs_claimed_by||l.cs||'-'),'','📌 Buka link untuk melihat detail dan CLAIM:',link,'','Hello Majesty','Management System','Built on Trust');
  const msg=lines.join(nl);
  navigator.clipboard?.writeText(msg).catch(()=>{});
  location.href='https://wa.me/?text='+encodeURIComponent(msg);

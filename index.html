@@ -7432,15 +7432,252 @@ async function salesResult(id){
    const isPiutang=sel.value==='PIUTANG', isPayLater=sel.value==='PAY_LATER';
    plBox?.classList.toggle('hidden',!isPayLater);
    if(isPayLater){
-  const providerOption=document.getElementById('payLaterProvider')?.selectedOptions?.[0];
-  const providerText=String(providerOption?.textContent||'').toUpperCase();
-  const rawProviderCode=String(providerOption?.dataset?.code||'').toUpperCase();
-  const providerCode=['SPAYLATER','KREDIVO','AKULAKU'].includes(rawProviderCode)?rawProviderCode:
-    (providerText.includes('AKULAKU')?'AKULAKU':providerText.includes('KREDIVO')?'KREDIVO':providerText.includes('SPAY')?'SPAYLATER':rawProviderCode);
-  const providerName=providerText;
-  const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
-  const financeAccount=financeAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===financeAccountName):null;
-  const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):($('saleAccount')?.value||null)):null;
+     const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
+     const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
+     const targetAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
+     const financeAccount=targetAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===targetAccountName):null;
+     acc.innerHTML='<option value="">— Rekening Finance otomatis —</option>';
+     if(financeAccount)acc.value=financeAccount.id;
+     box.classList.add('hidden');box.style.display='none';
+     if(hint)hint.textContent=financeAccount?'Rekening penerimaan otomatis: '+financeAccount.name+'. Agnes tidak perlu memilih Kas/Bank.':'Rekening penerimaan untuk provider ini belum terpetakan. Hubungi Management.';
+     return;
+   }
+   box.style.display='';
+   box.classList.toggle('hidden',isPiutang);
+   if(isPiutang){acc.innerHTML='<option value="">— Tidak memerlukan kas / bank —</option>';acc.value='';return;}
+   const wanted=code==='CASH'?'CASH':'BANK';
+   const normalizeOutlet=v=>String(v||'').toLowerCase()
+     .replace(/maj(e|a)sty/g,'').replace(/mng/g,'')
+     .replace(/iphone|phone/g,'').replace(/[^a-z0-9]/g,'').trim();
+   const selectedStock=rows.find(x=>String(x.id)==String($('ss')?.value||''));
+   const targetOutlet=String(selectedStock?.outlet||currentOutlet).trim();
+   const targetKey=normalizeOutlet(targetOutlet);
+   const allowed=accountRows.filter(o=>{
+     if(String(o.account_type||'').trim().toUpperCase()!==wanted)return false;
+     if(wanted==='BANK')return true;
+     return normalizeOutlet(o.outlet)===targetKey;
+   });
+   acc.innerHTML='<option value="">— Pilih '+(wanted==='CASH'?'Kas Outlet':'Bank Penerima')+' —</option>'+
+     allowed.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+(o.outlet?' — '+esc(o.outlet):'')+'</option>').join('');
+   if(wanted==='CASH'&&allowed.length===1)acc.value=allowed[0].id;
+   if(hint)hint.textContent=allowed.length
+     ?(wanted==='CASH'?'Kas otomatis disesuaikan dengan outlet stok yang akan dijual.':'Pilih rekening bank penerima.')
+     :(wanted==='CASH'?'Kas untuk outlet stok ini belum tersedia.':'Belum ada rekening bank aktif.');
+ };
+ $('ss').onchange=()=>{updatePriceHint();updatePaymentAccount();};
+ const updateTradeInNet=()=>{const v=Number($('tiValue')?.value||0),p=Number($('sap')?.value||0),el=$('tiNetPayment');if(el)el.textContent=(p||v)?'💰 Uang yang dibayar customer setelah tukar tambah: Rp'+Math.max(p-v,0).toLocaleString('id-ID'):'';};
+ $('sap')?.addEventListener('input',updateTradeInNet); $('tiValue')?.addEventListener('input',updateTradeInNet);
+ const updateFinanceBox=()=>{
+   const provider=$('payLaterProvider');
+   const providerOption=provider?.selectedOptions?.[0];
+   const providerText=String(providerOption?.textContent||'').toUpperCase();
+   const rawProviderCode=String(providerOption?.dataset?.code||'').toUpperCase();
+   const code=['SPAYLATER','KREDIVO','AKULAKU'].includes(rawProviderCode)?rawProviderCode:
+     (providerText.includes('AKULAKU')?'AKULAKU':providerText.includes('KREDIVO')?'KREDIVO':providerText.includes('SPAY')?'SPAYLATER':rawProviderCode);
+   const paymentSelect=document.getElementById('salePayment');
+   const paymentText=String(paymentSelect?.selectedOptions?.[0]?.textContent||'').toUpperCase();
+   const isPayLater=paymentSelect?.value==='PAY_LATER' || /PAY\s?LATER/.test(paymentText);
+   const providerKnown=['SPAYLATER','KREDIVO','AKULAKU'].includes(code) || /AKULAKU|KREDIVO|SPAY\s?LATER/.test(providerText);
+   financeBox?.classList.toggle('hidden',!(isPayLater && providerKnown));
+ };
+ const financeBox=document.getElementById('financeSaleBox');
+ $('salePayment').onchange=()=>{updatePaymentAccount();updateFinanceBox();};
+ $('payLaterProvider').addEventListener('change',()=>{updateFinanceBox();});
+ // Delegate at document level because this closing form is injected dynamically.
+ window.hmRecalculateStockFinance=()=>{try{updatePaymentAccount();updateFinanceBox();}catch(err){console.error('Finance auto calculation failed',err);}};
+ if(!window.hmFinanceDelegatedListeners){
+   window.hmFinanceDelegatedListeners=true;
+   document.addEventListener('input',e=>{if(['sap','tiValue','financeCashPayment','financeCashoutAmount'].includes(e.target?.id))window.hmRecalculateStockFinance?.();});
+   document.addEventListener('change',e=>{if(['salePayment','payLaterProvider','sap','tiValue','financeCashPayment','financeCashoutAmount'].includes(e.target?.id))window.hmRecalculateStockFinance?.();});
+ }
+ ['financeCashPayment','financeCashoutAmount','sap','tiValue'].forEach(id=>{const el=$(id);el?.addEventListener('input',updateFinanceBox);el?.addEventListener('change',updateFinanceBox);});
+ $('salePayment').addEventListener('change',()=>{updatePaymentAccount();updateFinanceBox();});
+ updatePaymentAccount();
+ updateFinanceBox();
+ $('closingSalesNo').onclick=()=>{document.querySelectorAll('.closingSalesMember').forEach(x=>x.checked=false);$('closingSalesPicker').classList.add('hidden');$('closingSalesNo').classList.remove('secondary');$('closingSalesYes').classList.add('secondary')};
+ $('closingSalesYes').onclick=()=>{$('closingSalesPicker').classList.remove('hidden');$('closingSalesYes').classList.remove('secondary');$('closingSalesNo').classList.add('secondary')};
+ $('stockBox')?.classList.remove('hidden');
+ $('saveSBtn').onclick=()=>{if(isStockWalkinClosing){submitStockClosingApproval(leadId);return;}saveS(leadId);};
+ modal.classList.remove('hidden');
+ // Pulihkan draft Walk-In yang sebelumnya gagal dikirim. Draft hanya berlaku 24 jam
+ // dan hanya diterapkan pada formulir Walk-In, tidak pada closing lead.
+ if(window.hmStockClosingApprovalMode){
+   const draftKey='hm_walkin_closing_draft_v1';
+   try{
+     const raw=localStorage.getItem(draftKey);
+     if(raw){
+       const d=JSON.parse(raw);
+       const age=Date.now()-new Date(d.saved_at||0).getTime();
+       if(!Number.isFinite(age)||age<0||age>24*60*60*1000){
+         localStorage.removeItem(draftKey);
+       }else{
+         const setValue=(id,value)=>{const el=document.getElementById(id);if(el&&value!=null)el.value=String(value);};
+         setValue('ss',d.stockId);
+         setValue('sap',d.salePrice);
+         setValue('walkinCustomerPhone',d.customerPhone);
+         setValue('salePayment',d.paymentMode);
+         setValue('saleAccount',d.paymentAccount);
+         setValue('payLaterProvider',d.paymentMethod);
+         if(d.closingCapacity){
+           const radio=document.querySelector('input[name="closingCapacity"][value="'+String(d.closingCapacity).replace(/[^A-Z_]/g,'')+'"]');
+           if(radio)radio.checked=true;
+         }
+         ['financeEstimatedFee','financeRequestedAmount','financeCashPayment','financeCashoutAmount','financeNotes'].forEach((id)=>setValue(id,d[id]));
+         document.querySelectorAll('.closingSalesMember').forEach(x=>x.checked=(d.teamMemberIds||[]).includes(x.value));
+         if((d.teamMemberIds||[]).length){$('closingSalesPicker')?.classList.remove('hidden');$('closingSalesYes')?.classList.remove('secondary');$('closingSalesNo')?.classList.add('secondary');}
+         updatePriceHint();
+         updatePaymentAccount();
+         updateFinanceBox();
+         const notice=document.createElement('div');
+         notice.className='box';
+         notice.style.cssText='margin:10px 0;border:1px solid #d97706;background:#fffbeb;color:#78350f';
+         notice.textContent='Draft Walk-In sebelumnya dipulihkan dari perangkat ini. Periksa kembali data pelanggan, unit, harga, dan pembayaran sebelum menekan Simpan.';
+         mb.insertBefore(notice,mb.firstChild);
+       }
+     }
+   }catch(restoreError){console.warn('[HM Walk-In] Draft recovery failed:',restoreError);}
+ }
+}
+window.hmBuybackProducts=[];
+async function hmFilterBuybackProducts(){
+ const cat=document.getElementById('bbCategory')?.value||'',sel=document.getElementById('bbProduct');
+ if(!sel)return;
+ if(cat==='IPHONE_SECOND')document.getElementById('bbIphoneFields')?.classList.remove('hidden');
+ else document.getElementById('bbIphoneFields')?.classList.add('hidden');
+ const rows=window.hmBuybackProducts.filter(p=>{
+   const pc=String(p.category||'').toUpperCase(),name=String(p.product||'').toUpperCase();
+   const isIphone=/IPHONE/.test(name)||pc==='IPHONE_SECOND';
+   return cat==='IPHONE_SECOND'?isIphone:cat==='ANDROID_SECOND'?!isIphone:false;
+ });
+ sel.innerHTML='<option value="">'+(rows.length?'Pilih produk':'Tidak ada produk Second aktif')+'</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc([p.product,p.variant].filter(Boolean).join(' — '))+'</option>').join('');
+ sel.disabled=!cat;
+}
+async function hmLoadBuybackProducts(){
+ const r=await sb.from('product_master').select('id,category,product,variant,active').eq('active',true).order('product');
+ if(r.error){console.warn('[HM] Master produk buyback:',r.error);return;}
+ window.hmBuybackProducts=(r.data||[]).filter(p=>['IPHONE_SECOND','ANDROID_SECOND','STOCK_SECOND_MAJESTY_CELL'].includes(String(p.category||'').toUpperCase())||/\bSECOND\b/i.test(p.product||''));
+}
+window.salesResult=salesResult;
+function salesResultMessage(l){
+ const result=l.sales_result||'-';
+ const pic=l.sales_claimed_by||profile?.name||'-';
+ const product=l.product||'-';
+ const nl=String.fromCharCode(10);
+ if(result==='CLOSING'){
+  return ['🏆 *UPDATE HASIL SALES*','', 'Lead ID: '+l.lead_id,'👤 PIC Sales: '+pic,'','📌 *Hasil: CLOSING*','📱 Produk: '+product,'','Lead berhasil closing dan ditangani oleh '+pic+'.','','Hello Majesty','Management System','Built on Trust'].join(nl);
+ }
+ if(result==='POTENSIAL'){
+  const follow=l.sales_follow_up_date?new Date(l.sales_follow_up_date+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'-';
+  return ['📢 *UPDATE HASIL SALES*','', 'Lead ID: '+l.lead_id,'👤 PIC Sales: '+pic,'','📌 *Hasil: POTENSIAL*','📱 Produk: '+product,'📅 Follow-up: '+follow,'','Lead masih dalam proses follow-up oleh '+pic+'.','Mohon koordinasi dengan PIC untuk lead ini dan tidak melakukan follow-up tanpa koordinasi.','','Hello Majesty','Management System','Built on Trust'].join(nl);
+ }
+ return ['❌ *UPDATE HASIL SALES*','', 'Lead ID: '+l.lead_id,'👤 PIC Sales: '+pic,'','📌 *Hasil: GAGAL*','📱 Produk: '+product,'📝 Alasan: '+(l.objection||'-'),'','Lead dinyatakan gagal setelah proses konsultasi dan follow-up oleh '+pic+'.','','Hello Majesty','Management System','Built on Trust'].join(nl);
+}
+function shareSalesResult(id){const l=leads.find(x=>x.lead_id===id);if(!l)return alert('Lead tidak ditemukan. Silakan refresh terlebih dahulu.');waShare(salesResultMessage(l));}
+async function shareWalkinApprovalWA(stockId,salePrice,submittedApprovalId='',paymentLabel='Belum ditentukan'){
+ const nl=String.fromCharCode(10);
+ const sel=document.getElementById('ss');
+ const product=sel?.selectedOptions?.[0]?.textContent?.replace(/\s*•\s*List.*$/,'').trim()||'Stock Walk-In';
+ const outlet=profile?.outlet||'-';
+ let salesNames=[], requesterName='', additionalSalesNames=[], approvalId='', approvalRow=null;
+ try{
+   // Utamakan ID yang dikembalikan RPC agar pesan selalu menunjuk transaksi
+   // yang baru saja diajukan, bukan pengajuan pending lain pada unit yang sama.
+   if(submittedApprovalId){
+     const a=await sb.from('stock_sale_approvals')
+       .select('id,team_member_ids,requested_by,sale_price,outlet')
+       .eq('id',submittedApprovalId).maybeSingle();
+     if(a?.error)throw a.error;
+     approvalRow=a?.data||null;
+   }else{
+     const a = await sb.from('stock_sale_approvals')
+       .select('id,team_member_ids,requested_by,sale_price,outlet')
+       .eq('stock_unit_id',stockId).eq('status','PENDING')
+       .order('requested_at',{ascending:false}).limit(1).maybeSingle();
+     if(a?.error)throw a.error;
+     approvalRow=a?.data||null;
+   }
+   approvalId=approvalRow?.id||'';
+   const ids=Array.isArray(approvalRow?.team_member_ids)?approvalRow.team_member_ids.filter(Boolean):[];
+   const requestedBy=approvalRow?.requested_by;
+   const lookupIds=[...new Set([...ids,...(requestedBy?[requestedBy]:[])])];
+   if(lookupIds.length && typeof sb.rpc==='function'){
+     const n=await sb.rpc('get_team_profile_names',{p_user_ids:lookupIds});
+     if(!n.error && Array.isArray(n.data)){
+       const map=new Map(n.data.map(x=>[String(x.user_id),x.name]));
+       requesterName=requestedBy?String(map.get(String(requestedBy))||''):'';
+       // requested_by adalah Sales utama/pengaju. team_member_ids adalah
+       // anggota Sales tambahan; keluarkan pengaju dari daftar tambahan.
+       additionalSalesNames=[...new Set(ids.filter(id=>String(id)!==String(requestedBy)).map(id=>map.get(String(id))).filter(Boolean))];
+       salesNames=[...new Set([requesterName,...additionalSalesNames].filter(Boolean))];
+     }
+   }
+ }catch(e){console.warn('[HM] gagal membaca data persetujuan Walk-In:',e);}
+ if(!requesterName)requesterName=profile?.name||'Sales';
+ if(!salesNames.length)salesNames=[requesterName];
+ const approvalLink='https://app.hello-majesty.com/?open=walkin&approval='+encodeURIComponent(approvalId||'');
+ const msg=['🔔 *PERMOHONAN PERSETUJUAN CLOSING WALK-IN*','','Halo Tim Management,','','Mohon bantu periksa transaksi berikut dan berikan persetujuan melalui aplikasi Hello Majesty.','','📱 Produk: '+product,'💰 Harga Closing: Rp'+Number(salePrice||0).toLocaleString('id-ID'),'🏪 Outlet: '+outlet,'👤 *Sales Utama:* '+requesterName,'🤝 *Sales Pendamping:* '+(additionalSalesNames.join(', ')||'Tidak ada'),'💳 *Metode Pembayaran:* '+paymentLabel,'','👉 *BUKA DETAIL PERSETUJUAN*',approvalLink,'','Status: *MENUNGGU PERSETUJUAN*','','Terima kasih atas bantuannya.','','*HELLO MAJESTY*','_Built on Trust_'].join(nl);
+ if(!approvalId){alert('ID persetujuan Walk-In belum ditemukan. Pengajuan mungkin belum tersimpan pada daftar persetujuan. Silakan cek menu Persetujuan Walk-In.');return;}
+ // APK Android: gunakan native share intent agar WhatsApp dibuka di luar WebView.
+ if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.openWhatsAppMessage==='function'){
+   window.HelloMajestyNative.openWhatsAppMessage(msg);
+   return;
+ }
+ // Browser/PWA: tampilkan share sheet agar pengguna dapat memilih WhatsApp,
+ // kontak, atau grup sendiri. Tidak memakai Sambungan/API pengiriman otomatis.
+ if(navigator.share){
+   try{await navigator.share({text:msg});return;}
+   catch(shareError){if(shareError?.name==='AbortError')return;console.warn('[HM WA] Share sheet gagal:',shareError);}
+ }
+ window.location.href='https://wa.me/?text='+encodeURIComponent(msg);
+}
+window.hmOpenWalkinFromLink=async function(){
+ try{
+   const p=new URLSearchParams(window.location.search);
+   if(p.get('open')!=='walkin')return;
+   // Tunggu profil login siap; jika modul inventory belum ada, muat dulu seperti jalur menu utama.
+   if(typeof profile==='undefined'||!profile){setTimeout(window.hmOpenWalkinFromLink,700);return;}
+   if(typeof window.openWalkinApprovals!=='function'){
+     if(typeof hmLoadModule==='function') await hmLoadModule('inventory');
+     else await new Promise((resolve,reject)=>{
+       const existing=document.querySelector('script[data-hm-walkin-link]');
+       if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}
+       const script=document.createElement('script');script.src='inventory.js?v=20261204-facilitator-receive-outlet-1';script.dataset.hmWalkinLink='1';script.onload=resolve;script.onerror=()=>reject(new Error('Modul persetujuan tidak dapat dimuat'));document.head.appendChild(script);
+     });
+   }
+   if(typeof window.openWalkinApprovals!=='function')throw new Error('Fungsi Persetujuan Walk-In belum tersedia.');
+   const approvalId=p.get('approval')||'';
+   let stockUnitId='';
+   if(approvalId){
+     const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;
+     if(!db)throw new Error('Koneksi database belum siap untuk mencari transaksi.');
+     const lookup=await db.from('stock_sale_approvals').select('stock_unit_id,status').eq('id',approvalId).maybeSingle();
+     if(lookup.error)throw lookup.error;
+     if(!lookup.data)throw new Error('ID persetujuan tidak ditemukan. Minta Management membuat ulang tautan.');
+     stockUnitId=String(lookup.data.stock_unit_id||'');
+   }
+   await window.openWalkinApprovals(stockUnitId);
+   // Hapus query hanya setelah menu berhasil dibuka.
+   window.history.replaceState({},document.title,window.location.pathname);
+ }catch(e){console.error('[HM] auto open Walk-In:',e);setTimeout(()=>{const b=document.getElementById('hmMenuPanelBody');const panel=document.getElementById('hmMenuPanel');if(b&&panel){b.innerHTML='<div class="box" style="color:#b42318">Gagal membuka Persetujuan Walk-In: '+String(e?.message||e).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div>';panel.classList.remove('hidden');}},100);}
+};
+if(document.readyState==='complete')setTimeout(window.hmOpenWalkinFromLink,300);
+else window.addEventListener('load',function(){setTimeout(window.hmOpenWalkinFromLink,500);},{once:true});
+async function submitStockClosingApproval(id){
+ const stockId=$('ss')?.value;
+ if(!stockId)return alert('Untuk CLOSING, wajib pilih produk/stock yang laku.');
+ const salePrice=Number($('sap')?.value||0);
+ if(!salePrice)return alert('Untuk CLOSING, Harga Jual Aktual wajib diisi.');
+ const teamMemberIds=[...document.querySelectorAll('.closingSalesMember:checked')].map(x=>x.value);
+ const customerPhone=(document.getElementById('walkinCustomerPhone')?.value||'').trim();
+ if(!customerPhone)return alert('No. HP customer wajib diisi untuk Walk-In.');
+ const closingCapacity=document.querySelector('input[name="closingCapacity"]:checked')?.value||'SALES_CORE';
+ const paymentMode=$('salePayment')?.value||'PIUTANG';
+ const payNow=paymentMode!=='PIUTANG';
+ const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
+ const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
+ const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
+ const financeAccount=financeAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===financeAccountName):null;
+ const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):($('saleAccount')?.value||null)):null;
  if(paymentMode==='PAY_LATER'&&!$('payLaterProvider')?.value)return alert('Untuk Pay Later, wajib pilih provider.');
  const paymentMethod=payNow?(paymentMode==='PAY_LATER'?$('payLaterProvider').value:paymentMode):null;
  if(payNow&&!paymentMethod)return alert('Metode pembayaran wajib dipilih.');

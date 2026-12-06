@@ -1857,8 +1857,24 @@ async function saveStock(){
     }).eq('id',stockId);
     if(mapUpdate.error)throw mapUpdate.error;
    }catch(syncError){
-    accurateWarning=' Stok sudah tersimpan di Hello Majesty, tetapi sinkronisasi Accurate tertunda: '+(syncError?.message||String(syncError))+'. Silakan coba sinkronisasi ulang dari menu Accurate.';
-    console.error('[HM] Local stock saved; Accurate sync deferred:',stockId,syncError);
+    let accurateErrorDetail=String(syncError?.message||syncError||'Sinkronisasi Accurate tertunda.');
+    const errorContext=syncError?.context;
+    if(errorContext&&typeof errorContext.clone==='function'){
+     try{
+      const responseCopy=errorContext.clone();
+      let responseBody=null;
+      try{responseBody=await responseCopy.json();}catch{responseBody={raw:await responseCopy.text().catch(()=> '')};}
+      const serverMessage=String(responseBody?.error||responseBody?.message||responseBody?.details||'').trim();
+      if(serverMessage)accurateErrorDetail=serverMessage;
+      else if(responseBody?.raw)accurateErrorDetail=String(responseBody.raw).slice(0,500);
+     }catch(parseError){console.warn('[HM] Accurate error response could not be parsed:',parseError);}
+    }
+    await sb.from('stock_units').update({
+     accurate_purchase_sync_status:'PENDING',
+     accurate_purchase_last_error:accurateErrorDetail.slice(0,1000)
+    }).eq('id',stockId);
+    accurateWarning=' Stok sudah tersimpan di Hello Majesty dan berstatus READY, tetapi belum tersinkron ke Accurate: '+accurateErrorDetail+'. Setelah master barang tersedia di Accurate, sinkronisasi dapat dicoba ulang dari menu Accurate.';
+    console.error('[HM] Local stock saved; Accurate sync deferred:',stockId,accurateErrorDetail,syncError);
    }
   }
   // Hanya stok dari Stockist yang wajib melalui persetujuan. Stok Management langsung READY.

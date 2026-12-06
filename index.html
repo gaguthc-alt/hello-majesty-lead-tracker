@@ -2512,6 +2512,11 @@ async function start(u,authClient){
   profile=profileRows[0];
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
   window.profile=profile;
+  // Keanggotaan area adalah sumber otoritatif ruang kerja; profil outlet bukan penentu area.
+  const orgMemberships=await fetchJson(SUPABASE_URL+'/rest/v1/operating_org_members?user_id=eq.'+encodeURIComponent(u.id)+'&active=eq.true&select=organization_id,member_name,primary_role','Keanggotaan tim area');
+  window.hmOperatingOrgIds=[...new Set((Array.isArray(orgMemberships)?orgMemberships:[]).map(x=>String(x.organization_id||'')).filter(Boolean))];
+  window.hmOperatingOrgMemberships=Array.isArray(orgMemberships)?orgMemberships:[];
+
   hmDashboardOpened=false;
   hmSetDashboardModulesVisible(false);
   if(typeof window.refreshHunterLauncher==='function')window.refreshHunterLauncher();
@@ -2551,7 +2556,7 @@ async function start(u,authClient){
   }catch(extraErr){console.warn('[HM] Role tambahan gagal dimuat:',extraErr);}
   const displayRoles=getActiveRoles();
   const displayPosition=String(profile?.role||'').trim()|| (profile?.is_management?'Management':displayRoles.join(' + '));
-  $('identity').textContent=profile.name+' • '+displayPosition+(profile.outlet?' • '+profile.outlet:'');
+  $('identity').textContent=profile.name+' • '+displayPosition+(window.hmOperatingOrgMemberships?.length?' • Tim '+(window.hmOperatingOrgMemberships.map(x=>x.member_name||'').filter(Boolean)[0]||'Area'):'');
 
   // RENDER HOME FIRST. Permission/menu logic must never be able to leave
   // the authenticated user with a blank dashboard.
@@ -3495,7 +3500,7 @@ async function hmOpenLeadHandover(){
    return Number.isFinite(time)&&time>cutoff;
   }).map(x=>String(x.lead_id)));
   const rows=(leads||[])
-   .filter(l=>hmLeadScopeAllows(l.outlet)&&active.has(String(l.id)))
+   .filter(l=>hmLeadScopeAllows(l)&&active.has(String(l.id)))
    .filter(l=>{
     if(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at)return false;
     const hasSales=!!String(l.sales_claimed_by||'').trim();
@@ -6375,17 +6380,14 @@ async function doLeadSearch(){
 }
 window.openLeadSearch=openLeadSearch;
 window.doLeadSearch=doLeadSearch;
-function hmLeadScopeAllows(leadOutlet){
- const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '),mine=n(profile?.outlet),target=n(leadOutlet);
- if(!mine||!target)return false;
- const jatim=['JATIM','HELLO MAJESTY JATIM','HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE','MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'];
- const bali=['BALI','HELLO MAJESTY BALI','MAJESTY PLAZA IPHONE','PLAZA REFILL'];
- const mineArea=jatim.includes(mine)?'JATIM':bali.includes(mine)?'BALI':'';
- const targetArea=jatim.includes(target)?'JATIM':bali.includes(target)?'BALI':'';
- if(mineArea&&targetArea)return mineArea===targetArea;
- if(mineArea==='JATIM'&&target==='JATIM')return true;
- if(mineArea==='BALI'&&target==='BALI')return true;
- return mine===target;
+function hmHasOperatingOrg(orgId){
+ const ids=Array.isArray(window.hmOperatingOrgIds)?window.hmOperatingOrgIds:[];
+ return ids.includes(String(orgId||''));
+}
+function hmLeadScopeAllows(lead){
+ const orgId=String(lead?.operating_organization_id||'');
+ if(!orgId)return false;
+ return hmHasOperatingOrg(orgId);
 }
 function viewerLead(l){
  const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');

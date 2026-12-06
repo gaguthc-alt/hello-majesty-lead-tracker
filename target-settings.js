@@ -38,9 +38,9 @@
     const r=await window.sb.from('monthly_outlet_targets').select('*').eq('month_start',ms).order('outlet');
     if(r.error){list.innerHTML='<div style="padding:14px;background:#fff1f0;color:#b42318;border-radius:10px">Gagal memuat target: '+esc(r.error.message)+'</div>';return;}
     const rows=(r.data||[]).filter(x=>x.active===true);
-    // Majesty Space adalah lokasi persediaan, bukan outlet operasional bertarget.
-    const known=[{name:'Hello Majesty Jatim',scope:'REGION'},{name:'Majesty Plaza iPhone',scope:'OUTLET'}];
-    const names=[...new Map([...known,...rows.filter(x=>!/^Majesty Space$/i.test(String(x.outlet||'').trim())&&!/^Majesty Refill Phone$/i.test(String(x.outlet||'').trim())).map(x=>({name:x.outlet,scope:x.target_scope||'OUTLET'}))].map(x=>[x.name,x])).values()];
+    // Target wilayah Jatim terpisah dari target outlet operasional.
+    const known=[{name:'Hello Majesty Jatim',scope:'REGION'},{name:'Majesty Refill Phone',scope:'OUTLET'},{name:'Majesty Space',scope:'OUTLET'},{name:'Majesty Cell',scope:'OUTLET'},{name:'Majesty Store',scope:'OUTLET'},{name:'Majesty Gadget',scope:'OUTLET'},{name:'Majesty Plaza iPhone',scope:'OUTLET'}];
+    const names=[...new Map([...known,...rows.map(x=>({name:x.outlet,scope:x.target_scope||'OUTLET'}))].map(x=>[x.name,x])).values()];
     list.innerHTML=names.map((name,i)=>{
       const targetDef=typeof name==='string'?{name,scope:'OUTLET'}:name; const targetName=targetDef.name; const targetScope=targetDef.scope; const x=rows.find(a=>a.outlet===targetName)||{outlet:targetName,target_scope:targetScope,wa_target:0,qualified_target:0,closing_target:0,nominal_target:0,bonus_label:'Liburan',bonus_amount:0,active:true};
       return '<div class="lead" style="margin-top:10px"><b>'+(targetScope==='REGION'?'🌐 Wilayah / Tim: ':'🏪 Outlet: ')+esc(targetName)+'</b><div class="small">Target '+(targetScope==='REGION'?'wilayah':'outlet')+' bulanan • '+esc(m)+'</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">'+

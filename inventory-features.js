@@ -6,10 +6,9 @@
   function can(){return !!window.profile?.is_management||['DEVELOPER','DEVELOPER APLIKASI','FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(role());}
   async function canMoveStock(){
     if(!!window.profile?.is_management)return true;
-    if(role()!=='FASILITATOR')return false;
     const uid=window.profile?.user_id;
     if(!uid)return false;
-    const r=await sb.from('team_additional_roles').select('role').eq('user_id',uid).eq('active',true).in('role',['MUTASI_STOCK','MUTASI STOCK']).limit(1);
+    const r=await sb.from('team_additional_roles').select('role').eq('user_id',uid).eq('active',true).like('role','ADMIN %').limit(1);
     if(r.error)throw r.error;
     return (r.data||[]).length>0;
   }
@@ -43,23 +42,23 @@
   };
 
   async function openMutasi(){
-    const currentRole=role(),isScopedFac=!window.profile?.is_management&&currentRole==='FASILITATOR';
+    const isSugikCellAdmin=!window.profile?.is_management&&String(window.profile?.name||'').trim().toLowerCase()==='sugik';
     if(!(await canMoveStock()))return alert('Mutasi stok hanya dapat diajukan oleh Management atau Fasilitator yang diberi izin Mutasi Stock.');
     const r=await sb.from('stock_units').select('outlet').not('outlet','is',null);
     if(r.error)throw r.error;
     const allLocations=[...new Set(['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store',...(r.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean)])];const locations=allLocations.filter(Boolean).sort((x,y)=>x.localeCompare(y,'id'));
-    const fromLocations=isScopedFac?['Majesty Cell']:locations;
-    const toLocations=isScopedFac?['Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space']:locations;
+    const fromLocations=isSugikCellAdmin?['Majesty Cell']:locations;
+    const toLocations=isSugikCellAdmin?['Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space']:locations;
     const fromOptions=fromLocations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
     const toOptions=toLocations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
-    const html=(isScopedFac?'<div class="small" style="margin-bottom:10px">Izin khusus Sugik: hanya memindahkan stok dari Majesty Cell ke Majesty Plaza iPhone, Majesty Refill Phone, atau Majesty Space. Kepemilikan stok tetap Majesty Cell dan setiap mutasi menunggu persetujuan Management.</div>':'<div class="small" style="margin-bottom:10px">Tentukan apakah stok hanya berpindah lokasi atau kepemilikannya juga dialihkan. Pengalihan kepemilikan akan membuat kewajiban settlement modal kepada pemilik sebelumnya setelah disetujui.</div>')+
-      '<div class="box"><label>Lokasi Asal</label><select id="hmMutasiFrom" onchange="hmReloadMutasi()"><option value="">— pilih lokasi asal —</option>'+fromOptions+'</select><label>Lokasi Tujuan</label><select id="hmMutasiDefault" onchange="hmReloadMutasi()"><option value="">— pilih lokasi tujuan —</option>'+toOptions+'</select>'+(isScopedFac?'':'<label>Jenis Mutasi</label><select id="hmMutasiType"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select>')+'<div id="hmMutasiSourceHint" class="small" style="margin-top:7px"></div></div>'+
+    const html=(isSugikCellAdmin?'<div class="small" style="margin-bottom:10px">Izin khusus Sugik: hanya memindahkan stok dari Majesty Cell ke Majesty Plaza iPhone, Majesty Refill Phone, atau Majesty Space. Kepemilikan stok tetap Majesty Cell dan setiap mutasi menunggu persetujuan Management.</div>':'<div class="small" style="margin-bottom:10px">Tentukan apakah stok hanya berpindah lokasi atau kepemilikannya juga dialihkan. Pengalihan kepemilikan akan membuat kewajiban settlement modal kepada pemilik sebelumnya setelah disetujui.</div>')+
+      '<div class="box"><label>Lokasi Asal</label><select id="hmMutasiFrom" onchange="hmReloadMutasi()"><option value="">— pilih lokasi asal —</option>'+fromOptions+'</select><label>Lokasi Tujuan</label><select id="hmMutasiDefault" onchange="hmReloadMutasi()"><option value="">— pilih lokasi tujuan —</option>'+toOptions+'</select>'+(isSugikCellAdmin?'':'<label>Jenis Mutasi</label><select id="hmMutasiType"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select>')+'<div id="hmMutasiSourceHint" class="small" style="margin-top:7px"></div></div>'+
       '<div id="hmMutasiList"><div class="box">Pilih lokasi asal dan tujuan terlebih dahulu.</div></div>';
     panel('🔄 Mutasi Stok',html);
   }
 
   window.hmReloadMutasi=async function(){
-    const currentRole=role(),isFacilitator=currentRole==='FASILITATOR';
+    const currentRole=role();
     if(!(await canMoveStock())){list.innerHTML='<div class="box">Akses mutasi stok tidak diizinkan.</div>';return;}
     const from=document.getElementById('hmMutasiFrom')?.value||'';
     const to=document.getElementById('hmMutasiDefault')?.value||'';
@@ -80,7 +79,7 @@
     if(!from||!to||from===to)return;
     const btn=[...document.querySelectorAll('#hmMenuPanelBody button')].find(b=>String(b.getAttribute('onclick')||'').includes("hmDoMutasi('"+id+"'"));
     if(btn?.disabled)return;
-    const transferType=(!window.profile?.is_management&&role()==='FASILITATOR')?'LOCATION_ONLY':(document.getElementById('hmMutasiType')?.value||'LOCATION_ONLY');
+    const transferType=(!window.profile?.is_management&&String(window.profile?.name||'').trim().toLowerCase()==='sugik')?'LOCATION_ONLY':(document.getElementById('hmMutasiType')?.value||'LOCATION_ONLY');
     if(transferType==='OWNERSHIP_TRANSFER'&&!confirm('Alihkan kepemilikan stok kepada '+to+'? Setelah disetujui, sistem akan membuat kewajiban settlement modal kepada pemilik sebelumnya.'))return;
     if(btn){btn.disabled=true;btn.textContent='⏳ Memproses mutasi...';}
     try{

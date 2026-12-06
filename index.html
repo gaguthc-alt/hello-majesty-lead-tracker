@@ -4394,13 +4394,13 @@ function renderRoleHome(){
    add('💰','Finance','Finance & kontrol keuangan','openFinance()');
    add('💳','Konfirmasi Pencairan Finance','Catat dana finance/paylater yang benar-benar masuk','window.openFinanceDisbursement()');
    add('💰','Komisi Saya','Komisi pribadi bulan ini & sebelumnya','openCommission()');
- }else if(sales&&cs&&String(profile?.outlet||'').trim().toUpperCase()==='JATIM'){
+ }else if(sales&&cs&&hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')){
    add('👥','Lead Aktif','Antrean claim CS dan lead tanggung jawab CS','hmOpenLeadTracker()');
    add('🤝','Lead Handover','Antrean claim Sales dan handover milik CS','hmOpenLeadHandover()');
    add('📦','Product & Stock','Produk siap dijual','openInventorySection(\'stock\')');
    add('📋','Closing Saya','Semua closing saya: Lead, Walk-In & Closing Stock','openMyClosings()');
    add('💰','Komisi Saya','Komisi pribadi bulan ini & sebelumnya','openCommission()');
- }else if(sales&&String(profile?.outlet||'').trim().toUpperCase()==='JATIM'){
+ }else if(sales&&hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')){
    add('🤝','Lead Handover','Antrean handover untuk di-claim Sales dan lead tanggung jawab Anda','hmOpenLeadHandover()');
  }else if(sales){
    add('👥','Lead Tracker','Lead yang menjadi tanggung jawab dan siap diklaim Sales','hmOpenLeadTracker()');
@@ -4479,7 +4479,7 @@ function renderRoleHome(){
  // maupun CS sebagai permission/fungsi tambahan pada akun dengan role lain.
  // Ini sengaja ditempatkan setelah seluruh role utama diproses agar tidak
  // bergantung pada urutan role (mis. SALES + CS).
- if(!mg && !stockistUser && cs && !sales && !facilitator && (String(profile?.outlet||'').trim().toUpperCase()==='JATIM'||(window.hmLeadOutlets||[]).some(x=>String(x).trim().toUpperCase()==='JATIM'))){
+ if(!mg && !stockistUser && cs && !sales && !facilitator && hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')){
    
    add('👥','Lead Aktif','Leads, Qualification, follow-up & status lead','hmOpenLeadTracker()');
    add('🤝','Lead Handover','Qualified/Potensial → handover & share ke Sales','hmOpenLeadHandover()');
@@ -4504,7 +4504,7 @@ function renderRoleHome(){
  if(!mg && !stockistUser && technician){
    add('🔧','Service Saya','Antrian service dan pekerjaan yang ditangani Teknisi','hmOpenTechnicianService()');
  }
- if(!mg && !stockistUser && sales && !cs && !facilitator && String(profile?.outlet||'').trim().toUpperCase()==='JATIM'){
+ if(!mg && !stockistUser && sales && !cs && !facilitator && hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')){
    // Sales tetap memperoleh akses ke daftar lead hasil handover tanpa membuka fungsi CS.
    add('🤝','Lead Handover','Qualified/Potensial yang diserahkan CS dan siap diklaim Sales','hmOpenLeadHandover()');
    add('🔎','Pencarian Lead','Cari lead berdasarkan ID, nama, WhatsApp, kebutuhan, outlet, atau status','openLeadSearch()');
@@ -7148,7 +7148,7 @@ function sharePICQuestion(id){
  window.location.href='https://wa.me/?text='+encodeURIComponent(msg);
 }
 function card(l,options={}){
- const readOnly=!!options.readOnly||(String(profile?.outlet||'').trim().toUpperCase()==='JATIM'&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'));
+ const readOnly=!!options.readOnly||(hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'));
  const mg=!!profile?.is_management||readOnly;
  const available=l.status_lead==='AVAILABLE';
  const canClaimCS=available&&!mg&&getActiveRoles().some(r=>['CS','CUSTOMER SERVICE'].includes(String(r||'').toUpperCase().replace(/_/g,' ')));

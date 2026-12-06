@@ -363,7 +363,7 @@ async function reviewWalkinSale(id,action){
  }catch(e){alert('Verifikasi Walk-In gagal: '+String(e?.message||e));}
 }
 
-function canReceiveStock(source=null){const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');if(!!profile?.is_management||inventoryCanOutletAdmin)return true;if(role==='MITRA STOCKIST'||role==='ADMIN FINANCE MAJESTY CELL')return source===null||source==='STOCKIST';return false;}
+function canReceiveStock(){return !!profile?.is_management||inventoryReceiveAllowedOutlets.length>0;}
 function inventoryReviewerRole(){return String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')}
 // Permission tambahan admin stockist dimuat dari database agar role utama tidak menimpa hak admin unit.
 window.hmInventoryReviewerPermissions=window.hmInventoryReviewerPermissions||{roles:[],partners:[]};

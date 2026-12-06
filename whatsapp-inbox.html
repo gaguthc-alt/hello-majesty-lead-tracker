@@ -874,7 +874,7 @@ function renderLeadReview(){
   if(el.dataset.formConversationId===active.id && el.querySelector('#lrName'))return;
   el.innerHTML=
     '<div class="statusline"><h3>Data Lead Awal</h3><span class="decision warn">BELUM DIDAFTARKAN</span></div>'+
-    '<div class="review-note">Claim hanya mengambil alih percakapan dan belum dihitung sebagai Leads. Simpan customer sebagai Lead hanya jika sudah dinilai potensial atau layak ditindaklanjuti. Setelah disimpan, lead masuk ke Lead Tracker dengan status awal CS LOCK; kualifikasi, follow-up, dan handover dilanjutkan melalui alur Lead Tracker.</div>'+
+    '<div class="review-note">Claim hanya mengambil alih percakapan dan belum dihitung sebagai Leads. Simpan customer sebagai Lead jika kebutuhan customer perlu ditindaklanjuti. Setelah disimpan, Lead masuk ke Lead Tracker dengan status awal CS LOCK. CS kemudian menangani Lead dan melakukan Handover kepada Sales sesuai kebutuhan.</div>'+
     '<div class="lead-review-grid">'+
       '<label><span class="field-label">Nama Customer *</span><input id="lrName" maxlength="120" value="'+esc(inboxCustomerName(active))+'" placeholder="Nama customer"></label>'+
 

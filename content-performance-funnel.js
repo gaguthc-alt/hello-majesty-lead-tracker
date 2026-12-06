@@ -44,7 +44,7 @@
     if(a.metric==='claim_cs')historicalLeadCount+=n;
    });
    const rows=Object.values(groups).sort((a,b)=>b.leadIds.size-a.leadIds.size);
-   const th=['Content Creator','Leads','CS Claim','CS Handover','Sales Claim','Closing'];
+   const th=['Content Creator','Leads','CS Claim','Handover','Sales Claim','Closing'];
    const table='<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:690px"><thead><tr>'+th.map(x=>'<th style="padding:9px 7px;text-align:left;border-bottom:1px solid #dbe3ee">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(g=>'<tr><td style="padding:9px 7px;border-bottom:1px solid #edf1f6;font-weight:700">'+escF(g.name)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.wa.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.claim.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.handover.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.salesClaim.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.closing.size)+'</td></tr>').join('')+'</tbody></table></div>';
    document.getElementById('cpfRows').innerHTML=table;
    document.getElementById('cpfStatus').textContent=fmt(leads.length+historicalLeadCount)+' lead dalam periode · '+fmt((msgQ.data||[]).length)+' pesan inbound terhubung · '+fmt(historicalLeadCount)+' lead historis WhatsApp lama ikut dihitung.';

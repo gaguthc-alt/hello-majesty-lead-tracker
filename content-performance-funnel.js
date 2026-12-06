@@ -27,7 +27,7 @@
    const owner={};Object.entries(groups).forEach(([k,g])=>g.leadIds.forEach(id=>owner[id]=k));
    (msgQ.data||[]).forEach(m=>{const g=groups[owner[m.lead_id]];if(g)g.wa.add(m.lead_id);});
    (evQ.data||[]).forEach(e=>{const g=groups[owner[e.lead_id]];if(!g)return;const t=String(e.event_type||'').toUpperCase();if(t==='SALES_CLOSING')g.closing.add(e.lead_id);});
-   // Historical WhatsApp leads are counted as WA Masuk and CS Claim without creating fake inbox messages or operational lead records.
+   // Historical WhatsApp leads are counted as Leads and CS Claim without creating fake inbox messages or operational lead records.
    let historicalLeadCount=0;
    (adjQ.data||[]).forEach(a=>{
     const n=Math.max(0,Number(a.amount)||0);if(!n)return;

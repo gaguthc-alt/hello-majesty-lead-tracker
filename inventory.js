@@ -1832,7 +1832,7 @@ async function saveStock(){
    try{await uploadReceiveStockPhotos(stockId,receivePhotoFiles);}
    catch(photoError){if(source==='STOCKIST')await sb.from('stock_units').delete().eq('id',stockId);throw new Error('Foto Barang Masuk gagal diunggah: '+(photoError?.message||photoError)+(source==='STOCKIST'?' Pengajuan dibatalkan dan stock sementara dibersihkan.':' Stock sudah tersimpan; foto dapat ditambahkan melalui Edit Stock.'));}
   }
-  let accurateWarning='';
+
   if(source==='MANAGEMENT'){
    try{
     const cat=selectedCategory;
@@ -1873,7 +1873,7 @@ async function saveStock(){
      accurate_purchase_sync_status:'PENDING',
      accurate_purchase_last_error:accurateErrorDetail.slice(0,1000)
     }).eq('id',stockId);
-    accurateWarning=' Stok sudah tersimpan di Hello Majesty dan berstatus READY, tetapi belum tersinkron ke Accurate: '+accurateErrorDetail+'. Setelah master barang tersedia di Accurate, sinkronisasi dapat dicoba ulang dari menu Accurate.';
+    console.info('[HM] Accurate sync tertunda; Management dapat memeriksa dari menu Accurate:',accurateErrorDetail);
     console.error('[HM] Local stock saved; Accurate sync deferred:',stockId,accurateErrorDetail,syncError);
    }
   }
@@ -1898,7 +1898,7 @@ async function saveStock(){
    alert('Barang Masuk berhasil diajukan. Status: MENUNGGU PERSETUJUAN.');
    if(confirm('Buka WhatsApp untuk mengirim pengajuan Barang Masuk sekarang?'))window.location.href='https://wa.me/?text='+encodeURIComponent(waMessage);
   }else{
-   alert('Barang Masuk berhasil disimpan di Hello Majesty. Status stock: READY.'+accurateWarning);
+   alert('Barang Masuk berhasil disimpan di Hello Majesty. Status stock: READY.');
   }
   await renderInventory();
  }catch(e){

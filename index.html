@@ -3533,13 +3533,23 @@ function hmLoadModule(name){
   if(ready[key]&&ready[key]())return Promise.resolve();
   if(promises[key])return promises[key];
   promises[key]=new Promise((resolve,reject)=>{
+    const path=String(src).split('?')[0].split('/').pop();
+    const existing=[...document.scripts].find(node=>String(node.src||'').split('?')[0].split('/').pop()===path);
+    const check=()=>{
+      if(ready[key]&&ready[key]())resolve();
+      else reject(new Error('Modul '+key+' sudah dimuat tetapi fungsi yang dibutuhkan belum tersedia.'));
+    };
+    if(existing){
+      if(existing.dataset.hmLoadState==='loaded'){check();return;}
+      existing.addEventListener('load',()=>{existing.dataset.hmLoadState='loaded';check();},{once:true});
+      existing.addEventListener('error',()=>reject(new Error('Modul '+key+' gagal dimuat. Periksa koneksi lalu coba lagi.')),{once:true});
+      return;
+    }
     const script=document.createElement('script');
     script.src=src;
     script.async=true;
-    script.onload=()=>{
-      if(ready[key]&&ready[key]())resolve();
-      else reject(new Error('Modul '+key+' termuat tetapi fungsi yang dibutuhkan belum tersedia.'));
-    };
+    script.dataset.hmLoadState='loading';
+    script.onload=()=>{script.dataset.hmLoadState='loaded';check();};
     script.onerror=()=>reject(new Error('Modul '+key+' gagal dimuat. Periksa koneksi lalu coba lagi.'));
     document.head.appendChild(script);
   }).catch(ex=>{delete promises[key];throw ex;});

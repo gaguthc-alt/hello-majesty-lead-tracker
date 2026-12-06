@@ -3473,12 +3473,48 @@ async function hmOpenLeadTracker(){
 function hmLeadTrackerResetFilters(){const r=document.getElementById('hmLeadTrackerRoot');if(!r)return;['hmLTStatus','hmLTOutlet','hmLTPic','hmLTPeriod','hmLTSort'].forEach(id=>{const e=r.querySelector('#'+id);if(e)e.value=id==='hmLTSort'?'NEWEST':'ALL';});hmLeadTrackerApplyFilter();}
 
 async function hmOpenLeadHandover(){
- const t=document.getElementById('mt'),b=document.getElementById('mb');if(!t||!b)return;const roles=getActiveRoles().map(r=>String(r||'').trim().toUpperCase().replace(/_/g,' ')),facilitator=roles.includes('FASILITATOR'),sales=roles.includes('SALES'),facilitatorOnly=facilitator&&!sales,myName=String(profile?.name||'').trim().toUpperCase(),isJatim=hmLeadScopeAllows('Jatim');
- if(!isJatim){const legacy=leads.filter(viewerLead).filter(l=>String(l.need_type||'').trim().toUpperCase()!=='SERVICE'&&!!l.sales_handover_at&&!['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(String(l.sales_result||'').trim().toUpperCase()));t.textContent='🤝 Lead Handover';b.innerHTML='<div class="small" style="margin-bottom:10px">Pantauan CS atas lead yang sudah di-handover. Lead tetap tampil sampai Sales melaporkan hasilnya.</div>'+(legacy.map(l=>card(l)).join('')||'<div class="small">Tidak ada lead handover yang menunggu laporan hasil Sales.</div>');$('modal').classList.remove('hidden');return;}t.textContent='🤝 Lead Handover';b.innerHTML='<div class="box">Memuat antrean handover aktif…</div>';
- try{const {data:conversations,error}=await sb.from('chat_conversations').select('lead_id,status,last_inbound_at,first_inbound_at,created_at').not('lead_id','is',null).limit(5000);if(error)throw error;const cutoff=Date.now()-7*24*60*60*1000,archived=new Set((leads||[]).filter(l=>!!l.archived_at).map(l=>String(l.id)));const active=new Set((conversations||[]).filter(x=>{if(String(x.status||'').toUpperCase()==='CLOSED'||archived.has(String(x.lead_id)))return false;const stamp=x.last_inbound_at||x.first_inbound_at||x.created_at,time=stamp?new Date(stamp).getTime():NaN;return Number.isFinite(time)&&time>cutoff;}).map(x=>String(x.lead_id)));
- const rows=(leads||[]).filter(l=>hmLeadScopeAllows(l.outlet)&&active.has(String(l.id))).filter(l=>{if(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at)return false;const hasSales=!!String(l.sales_claimed_by||'').trim(),result=String(l.sales_result||'').trim().toUpperCase();if(['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(result))return false;return facilitator||(sales&&!hasSales)||String(l.cs_claimed_by||'').trim().toUpperCase()===myName||String(l.sales_claimed_by||'').trim().toUpperCase()===myName;}).filter(hmLeadVisibleByMonth);
- b.innerHTML='<div class="small" style="margin-bottom:10px">Antrean claim Sales menampilkan handover yang belum memiliki PIC Sales. CS tetap memantau handover miliknya. Facilitator hanya memantau tanpa mengubah data.</div>'+(rows.map(l=>card(l,{readOnly:facilitatorOnly})).join('')||'<div class="small">Tidak ada lead handover aktif dalam antrean atau tanggung jawab akun ini.</div>');$('modal').classList.remove('hidden');
- }catch(e){console.error('[HM] Lead Handover queue',e);b.innerHTML='<div class="box"><b>Gagal memuat antrean handover.</b><div class="small">'+esc(e?.message||e)+'</div></div>';$('modal').classList.remove('hidden');}}
+ const t=document.getElementById('mt'),b=document.getElementById('mb');if(!t||!b)return;
+ const roles=getActiveRoles().map(r=>String(r||'').trim().toUpperCase().replace(/_/g,' '));
+ const facilitator=roles.includes('FASILITATOR')||roles.includes('FACILITATOR');
+ const sales=roles.includes('SALES');
+ const facilitatorOnly=facilitator&&!sales;
+ const myName=String(profile?.name||'').trim().toUpperCase();
+ t.textContent='🤝 Lead Handover';
+ b.innerHTML='<div class="box">Memuat antrean handover aktif…</div>';
+ try{
+  const {data:conversations,error}=await sb.from('chat_conversations')
+   .select('lead_id,status,last_inbound_at,first_inbound_at,created_at')
+   .not('lead_id','is',null).limit(5000);
+  if(error)throw error;
+  const cutoff=Date.now()-7*24*60*60*1000;
+  const archived=new Set((leads||[]).filter(l=>!!l.archived_at).map(l=>String(l.id)));
+  const active=new Set((conversations||[]).filter(x=>{
+   if(String(x.status||'').toUpperCase()==='CLOSED'||archived.has(String(x.lead_id)))return false;
+   const stamp=x.last_inbound_at||x.first_inbound_at||x.created_at;
+   const time=stamp?new Date(stamp).getTime():NaN;
+   return Number.isFinite(time)&&time>cutoff;
+  }).map(x=>String(x.lead_id)));
+  const rows=(leads||[])
+   .filter(l=>hmLeadScopeAllows(l.outlet)&&active.has(String(l.id)))
+   .filter(l=>{
+    if(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at)return false;
+    const hasSales=!!String(l.sales_claimed_by||'').trim();
+    const result=String(l.sales_result||'').trim().toUpperCase();
+    if(['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(result))return false;
+    const ownCS=String(l.cs_claimed_by||'').trim().toUpperCase()===myName;
+    const ownSales=String(l.sales_claimed_by||'').trim().toUpperCase()===myName;
+    return facilitator||(sales&&!hasSales)||ownCS||ownSales;
+   })
+   .filter(hmLeadVisibleByMonth);
+  b.innerHTML='<div class="small" style="margin-bottom:10px">Antrean claim Sales menampilkan handover yang belum memiliki PIC Sales dalam area Anda. CS hanya memantau handover miliknya. Facilitator memantau seluruh handover area tanpa mengubah data.</div>'+
+   (rows.map(l=>card(l,{readOnly:facilitatorOnly})).join('')||'<div class="small">Tidak ada lead handover aktif dalam antrean atau tanggung jawab akun ini.</div>');
+  $('modal').classList.remove('hidden');
+ }catch(e){
+  console.error('[HM] Lead Handover queue',e);
+  b.innerHTML='<div class="box"><b>Gagal memuat antrean handover.</b><div class="small">'+esc(e?.message||e)+'</div></div>';
+  $('modal').classList.remove('hidden');
+ }
+}
 
 async function hmOpenBrochuresInline(){
  const panel=document.getElementById('hmMenuPanel');
@@ -6352,28 +6388,21 @@ function hmLeadScopeAllows(leadOutlet){
  return mine===target;
 }
 function viewerLead(l){
- const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
+ const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
  const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(n);
- const role=n(profile?.role),name=n(profile?.name),outlet=n(profile?.outlet);
+ const role=n(profile?.role),name=n(profile?.name);
  const mg=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('DIVISI')||role.includes('MANAGEMENT')||role==='DIVISI';
  const dev=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI')||role==='DEVELOPER'||role==='DEVELOPER APLIKASI';
  const fac=roles.some(r=>r==='FASILITATOR'||r.startsWith('FASILITATOR '));
  if(mg||dev)return true;
  const scope=hmLeadScopeAllows(l?.outlet);
- if(fac&&!roles.includes('SALES'))return scope;
- if(!scope||!name)return false;
+ if(!scope)return false;
+ // Facilitator monitors every lead in their own area, without gaining edit rights.
+ if(fac)return true;
+ if(!name)return false;
  const own=[l?.cs_claimed_by,l?.sales_claimed_by,l?.service_pic].some(x=>n(x)===name);
- if(outlet!=='JATIM'&&!((window.hmLeadOutlets||[]).some(x=>n(x)==='JATIM'))){
-  if(own)return true;
-  const isSales=roles.includes('SALES')||role==='SALES';
-  const isRefill=outlet==='MAJESTY REFILL PHONE',isSpace=n(l?.outlet)==='MAJESTY SPACE';
-  const result=n(l?.sales_result||l?.hasil);
-  const claimable=!l?.sales_claimed_by&&['QUALIFIED','POTENSIAL'].includes(n(l?.qualification_result))&&(!l?.cs_claimed_by||!!l?.sales_handover_at);
-  return isSales&&isRefill&&isSpace&&claimable&&!['CLOSING','GAGAL','LOST'].includes(result);
- }
- // JATIM: role utama dan role tambahan memiliki hak antrean yang sama.
- // PIC tetap hanya melihat lead yang menjadi tanggung jawabnya.
  if(own)return true;
+ // Queues are shared only within the member's operating area, regardless of primary/additional role.
  if(n(l?.need_type)==='SERVICE')return false;
  const isCS=roles.includes('CS')||roles.includes('CUSTOMER SERVICE')||role==='CS'||role==='CUSTOMER SERVICE';
  const isSales=roles.includes('SALES')||role==='SALES';

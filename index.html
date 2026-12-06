@@ -4374,7 +4374,7 @@ function renderRoleHome(){
    // Pengajuan barang masuk hanya ditampilkan di dalam grup PUSAT PERSEDIAAN.
    add('📊','Dashboard Inventory Mitra','Posisi stok dan kewajiban modal unit sendiri','window.openCellFinanceReport()');
    add('🤝','Pembayaran Settlement','Settlement khusus unit stockist ini','window.openPartnerSettlement()');
- }else if(facilitator){
+ }else if(facilitator&&!sales&&!cs){
    if(hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')){
     add('👥','Lead Aktif','Pantauan antrean CS dan lead aktif • hanya baca','hmOpenLeadTracker()');
     add('🤝','Lead Handover','Pantauan antrean Sales dan handover • hanya baca','hmOpenLeadHandover()');

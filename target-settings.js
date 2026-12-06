@@ -23,7 +23,7 @@
   window.hmOpenTargetSettings=async function(){
     if(!allowed())return alert('Pengaturan target hanya dapat diakses Management.');
     const month=monthNow();
-    panel('🎯 Pengaturan Target Outlet','<div class="box"><div class="small">Atur target untuk bulan yang dipilih. Target tersimpan per outlet dan per bulan.</div><label>Bulan</label><input type="month" id="hmTargetMonth" value="'+month.slice(0,7)+'" onchange="hmLoadTargets()"><div id="hmTargetList" style="margin-top:10px">Memuat target…</div></div>');
+    panel('🎯 Pengaturan Target Wilayah & Outlet','<div class="box"><div class="small">Atur target untuk bulan yang dipilih. Target wilayah dan target outlet disimpan terpisah.</div><label>Bulan</label><input type="month" id="hmTargetMonth" value="'+month.slice(0,7)+'" onchange="hmLoadTargets()"><div id="hmTargetList" style="margin-top:10px">Memuat target…</div></div>');
     await window.hmLoadTargets();
   };
   window.hmLoadTargets=async function(){
@@ -39,30 +39,30 @@
     if(r.error){list.innerHTML='<div style="padding:14px;background:#fff1f0;color:#b42318;border-radius:10px">Gagal memuat target: '+esc(r.error.message)+'</div>';return;}
     const rows=(r.data||[]).filter(x=>x.active===true);
     // Majesty Space adalah lokasi persediaan, bukan outlet operasional bertarget.
-    const known=['Majesty Plaza iPhone','Hello Majesty'];
-    const names=[...new Set([...known,...rows.map(x=>x.outlet).filter(x=>!/^Majesty Space$/i.test(String(x||'').trim())&&!/^Majesty Refill Phone$/i.test(String(x||'').trim()))])];
+    const known=[{name:'Hello Majesty Jatim',scope:'REGION'},{name:'Majesty Plaza iPhone',scope:'OUTLET'}];
+    const names=[...new Map([...known,...rows.filter(x=>!/^Majesty Space$/i.test(String(x.outlet||'').trim())&&!/^Majesty Refill Phone$/i.test(String(x.outlet||'').trim())).map(x=>({name:x.outlet,scope:x.target_scope||'OUTLET'}))].map(x=>[x.name,x])).values()];
     list.innerHTML=names.map((name,i)=>{
-      const x=rows.find(a=>a.outlet===name)||{outlet:name,wa_target:0,qualified_target:0,closing_target:0,nominal_target:0,bonus_label:'Liburan',bonus_amount:0,active:true};
-      return '<div class="lead" style="margin-top:10px"><b>🏪 '+esc(name)+'</b><div class="small">Target bulanan • '+esc(m)+'</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">'+
+      const targetDef=typeof name==='string'?{name,scope:'OUTLET'}:name; const targetName=targetDef.name; const targetScope=targetDef.scope; const x=rows.find(a=>a.outlet===targetName)||{outlet:targetName,target_scope:targetScope,wa_target:0,qualified_target:0,closing_target:0,nominal_target:0,bonus_label:'Liburan',bonus_amount:0,active:true};
+      return '<div class="lead" style="margin-top:10px"><b>'+(targetScope==='REGION'?'🌐 Wilayah / Tim: ':'🏪 Outlet: ')+esc(targetName)+'</b><div class="small">Target '+(targetScope==='REGION'?'wilayah':'outlet')+' bulanan • '+esc(m)+'</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">'+
       '<div><label>Target Leads</label><input type="number" min="0" id="hmTwa'+i+'" value="'+Number(x.wa_target||0)+'"></div>'+
       '<div><label>Target handover</label><input type="number" min="0" id="hmThand'+i+'" value="'+Number(x.qualified_target||0)+'"></div>'+
       '<div><label>Target closing (unit)</label><input type="number" min="0" id="hmTclose'+i+'" value="'+Number(x.closing_target||0)+'"></div>'+
       '<div><label>Target laba (Rp)</label><input type="number" min="0" step="1000" id="hmTprofit'+i+'" value="'+Number(x.nominal_target||0)+'"></div>'+
       '<div><label>Nama reward</label><input id="hmTbonuslabel'+i+'" value="'+esc(x.bonus_label||'')+'"></div>'+
       '<div><label>Nominal reward (Rp)</label><input type="number" min="0" step="1000" id="hmTbonus'+i+'" value="'+Number(x.bonus_amount||0)+'"></div>'+
-       '</div><button class="success" style="margin-top:10px;width:100%" data-outlet="'+esc(name)+'" onclick="hmSaveTarget('+i+', this.dataset.outlet)">💾 Simpan Target '+esc(name)+'</button></div>';
+       '</div><button class="success" style="margin-top:10px;width:100%" data-outlet="'+esc(targetName)+'" data-scope="'+esc(targetScope)+'" onclick="hmSaveTarget('+i+', this.dataset.outlet, this.dataset.scope)">💾 Simpan Target '+esc(targetName)+'</button></div>';
     }).join('');
-    window._hmTargetRows=names;
+    window._hmTargetRows=names.map(x=>x.name);
     }catch(e){
       console.error('[HM target settings load]',e);
       list.innerHTML='<div style="padding:14px;background:#fff1f0;color:#b42318;border-radius:10px">Pengaturan target gagal dimuat: '+esc(e?.message||String(e))+'</div>';
     }
   };
-  window.hmSaveTarget=async function(i,outlet){
+  window.hmSaveTarget=async function(i,outlet,targetScope='OUTLET'){
     if(!allowed())return alert('Akses ditolak.');
     const month=document.getElementById('hmTargetMonth')?.value;if(!month)return;
     const val=id=>Math.max(0,Number(document.getElementById(id+i)?.value||0));
-    const payload={month_start:month+'-01',outlet,wa_target:val('hmTwa'),qualified_target:val('hmThand'),closing_target:val('hmTclose'),nominal_target:val('hmTprofit'),bonus_label:document.getElementById('hmTbonuslabel'+i)?.value||'Reward',bonus_amount:val('hmTbonus'),active:true,updated_at:new Date().toISOString()};
+    const payload={month_start:month+'-01',outlet,target_scope:targetScope,wa_target:val('hmTwa'),qualified_target:val('hmThand'),closing_target:val('hmTclose'),nominal_target:val('hmTprofit'),bonus_label:document.getElementById('hmTbonuslabel'+i)?.value||'Reward',bonus_amount:val('hmTbonus'),active:true,updated_at:new Date().toISOString()};
     const old=await window.sb.from('monthly_outlet_targets').select('id').eq('month_start',payload.month_start).eq('outlet',outlet).maybeSingle();
     if(old.error)return alert('Gagal memeriksa target: '+old.error.message);
     const q=old.data?.id?await window.sb.from('monthly_outlet_targets').update(payload).eq('id',old.data.id):await window.sb.from('monthly_outlet_targets').insert(payload);
@@ -133,7 +133,7 @@
     const line=(label,m)=>m?label+': '+m.actual.toLocaleString('id-ID')+'/'+m.target.toLocaleString('id-ID')+' ('+(m.target?Math.round(m.actual/m.target*100):0)+'%) • kurang '+Math.max(0,m.target-m.actual).toLocaleString('id-ID'):null;
     const parts=[line('📲 WA',wa),line('🤝 Handover',handover),line('🏆 Closing',closing)].filter(Boolean);
     if(profitTarget>0&&profitActual!==null)parts.push('📈 Laba: Rp'+Math.round(profitActual).toLocaleString('id-ID')+'/Rp'+Math.round(profitTarget).toLocaleString('id-ID')+' ('+Math.round(profitActual/profitTarget*100)+'%) • kurang Rp'+Math.max(0,profitTarget-profitActual).toLocaleString('id-ID'));
-    const message='🎯 *UPDATE TARGET OUTLET — HELLO MAJESTY*\n🏪 *'+outlet.trim()+'*\n📅 '+month+' • sisa waktu '+remaining+' hari\n\n'+parts.join('\n')+'\n\n💪 *Kita masih punya kesempatan untuk mengejar target!* Fokus pada aktivitas yang menghasilkan: follow-up tepat waktu, handover berkualitas, dan closing yang sah. Setiap lead ditangani dengan serius, setiap hari ada kemajuan.\n\nAyo saling bantu dan jaga semangat sampai akhir bulan. Target ini kita kejar bersama!\n\n*Hello Majesty — Built on Trust.*';
+    const message='🎯 *UPDATE TARGET — HELLO MAJESTY*\n🏪 *'+outlet.trim()+'*\n📅 '+month+' • sisa waktu '+remaining+' hari\n\n'+parts.join('\n')+'\n\n💪 *Kita masih punya kesempatan untuk mengejar target!* Fokus pada aktivitas yang menghasilkan: follow-up tepat waktu, handover berkualitas, dan closing yang sah. Setiap lead ditangani dengan serius, setiap hari ada kemajuan.\n\nAyo saling bantu dan jaga semangat sampai akhir bulan. Target ini kita kejar bersama!\n\n*Hello Majesty — Built on Trust.*';
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener');
   }
   function addTargetShareButtons(){
@@ -141,7 +141,7 @@
     const headings=[...document.querySelectorAll('h1,h2,h3,h4,h5,strong,b')];
     headings.forEach(heading=>{
       const headingText=String(heading.innerText||heading.textContent||'').replace(/\\s+/g,' ').trim();
-      if(!/^TARGET\\s+(Majesty Plaza iPhone|Majesty Refill Phone|Hello Majesty)$/i.test(headingText))return;
+      if(!/^TARGET\\s+(Majesty Plaza iPhone|Majesty Refill Phone|Hello Majesty Jatim)$/i.test(headingText))return;
       let card=heading.parentElement;
       for(let i=0;i<7&&card;i++,card=card.parentElement){
         const text=card.innerText||card.textContent||'';

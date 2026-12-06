@@ -179,34 +179,17 @@
       }
     });
     let result=[...byPerson.values()];
-    // KPI Leads menghitung percakapan inbound baru berdasarkan nomor bisnis penerima.
-    // Lead Terdaftar dihitung terpisah dari baris Lead yang dibuat CS. Rizky + Aca -> Hello Majesty; Tyo -> Plaza.
-    // Periode menggunakan first_inbound_at agar pesan berulang tidak dihitung sebagai pelanggan baru.
-    const [leadRows,conversationRows,closingResult]=await Promise.all([
+    // KPI Leads hanya menghitung Lead yang sudah didaftarkan CS ke Lead Tracker.
+    // Percakapan WhatsApp yang belum didaftarkan tidak masuk KPI Leads.
+    const [leadRows,closingResult]=await Promise.all([
       sb.from('leads').select('lead_id,cs,outlet,created_at').not('lead_id','is',null),
-      sb.from('chat_conversations').select('customer_phone,whatsapp_account_owner,whatsapp_business_phone,first_inbound_at').gte('first_inbound_at',start).lt('first_inbound_at',end),
       sb.rpc('team_closing_breakdown_by_outlet_scoped',{p_start:start,p_end:end})
     ]);
     if(leadRows.error)throw leadRows.error;
-    if(conversationRows.error)throw conversationRows.error;
     if(closingResult.error)throw closingResult.error;
     const extra=new Map();
-    const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{wa_masuk:0,leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
+    const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
     const outletForLead=l=>organizationForOutlet(l.outlet);
-    // Satu baris chat_conversations = satu siklus pelanggan.
-    // Resolver webhook membuat baris baru hanya setelah jeda inbound >= 7 hari.
-    // Jangan deduplikasi nomor pelanggan: nomor yang sama dapat memulai siklus
-    // baru lebih dari sekali dalam periode laporan.
-    (conversationRows.data||[]).forEach(c=>{
-      const phone=String(c.whatsapp_business_phone||'').replace(/\D/g,'');
-      let outlet='';
-      const mergedFromDec=new Date(start)>=new Date('2026-12-01T00:00:00+08:00');
-      if(phone==='628133183161'||phone==='6285177624664')outlet='Hello Majesty Jatim';
-      else if(phone==='6281330002646')outlet='Hello Majesty Bali';
-      else return;
-      const owner=String(c.whatsapp_account_owner||'').trim()||'-';
-      getExtra(owner,outlet).wa_masuk++;
-    });
     (leadRows.data||[]).filter(l=>new Date(l.created_at)>=new Date(start)&&new Date(l.created_at)<new Date(end)).forEach(l=>getExtra(l.cs,outletForLead(l)).leads++);
     (closingResult.data||[]).forEach(r=>{const x=getExtra(r.employee_name,organizationForOutlet(r.outlet));x.lead_closing=Number(r.lead_closing||0);x.walkin_closing=Number(r.walkin_closing||0);x.unlinked_closing=Number(r.unlinked_closing||0);x.total_closing=Number(r.total_closing||0);});
     const byKey=new Map(result.map(r=>[String(r.employee_name||'-').trim().toLowerCase()+'|'+String(r.outlet||'-').trim().toLowerCase(),r]));
@@ -257,15 +240,14 @@
       const rows=await getFunnel(mode);
       lastPerformanceRows=rows;
       let html='<style>.perf-list{display:block}.perf-person-card{border:1px solid #e5e7eb;background:#fff}.perf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.perf-grid>div{background:#f8fafc;border-radius:10px;padding:10px;text-align:center}.perf-grid span{display:block;font-size:11px;color:#64748b}.perf-grid b{display:block;font-size:19px;margin-top:3px}@media(max-width:900px){.perf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';
-      html+='<div class="box"><div class="row" style="justify-content:space-between"><b>📊 PERFORMA LEAD MASING-MASING ORANG</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Alur: Leads → Claim CS → Lead Terdaftar → Handover → Claim Sales → Closing Lead / Walk-in. CS Closing tetap dihitung untuk komisi, tetapi tidak ditampilkan sebagai KPI performa.</div></div>';
+      html+='<div class="box"><div class="row" style="justify-content:space-between"><b>📊 PERFORMA LEAD MASING-MASING ORANG</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Alur KPI: Leads terdaftar CS → Handover → Closing Lead / Walk-in. Claim CS dan Claim Sales tetap ditampilkan sebagai aktivitas proses. CS Closing tetap dihitung untuk komisi, tetapi tidak ditampilkan sebagai KPI performa.</div></div>';
       html+='<div class="perf-list">';
       rows.forEach(r=>{
         html+='<div class="lead perf-person-card" style="margin-top:10px">'+
           '<div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">'+escP(r.employee_name)+'</b></div>'+
           '<div class="perf-grid" style="margin-top:10px">'+
-          '<div><span>🗂️ Leads</span><b>'+fmt(Number(r.wa_masuk||0))+'</b></div>'+
           '<div><span>👥 Claim CS</span><b>'+fmt(Number(r.claim_cs||0))+'</b></div>'+
-          '<div><span>📝 Lead Terdaftar</span><b>'+fmt(Number(r.leads||0))+'</b></div>'+
+          '<div><span>🗂️ Leads</span><b>'+fmt(Number(r.leads||0))+'</b></div>'+
           '<div><span>🤝 Handover</span><b>'+fmt(Number(r.handover||0))+'</b></div>'+
           '<div><span>📥 Claim Sales</span><b>'+fmt(Number(r.claim_sales||0))+'</b></div>'+
           '<div><span>🏆 Lead Closing</span><b>'+fmt(Number(r.lead_closing||0))+'</b></div>'+
@@ -318,19 +300,18 @@
     const todayRows=await getFunnel('today');
     const normalize=source=>source.map(r=>({
       name:String(r.employee_name||'-'),outlet:String(r.outlet||r.outlet_name||'-'),
-      wa:Number(r.wa_masuk||0),leads:Number(r.leads||0),leadClosing:Number(r.lead_closing||0),walkin:Number(r.walkin_closing||0),claim:Number(r.claim_cs||0),handover:Number(r.handover||0),claimSales:Number(r.claim_sales||0),
+      leads:Number(r.leads||0),leadClosing:Number(r.lead_closing||0),walkin:Number(r.walkin_closing||0),claim:Number(r.claim_cs||0),handover:Number(r.handover||0),claimSales:Number(r.claim_sales||0),
       cs:Number(r.cs_closing||0),sales:Number(r.total_closing||r.sales_closing||0),hunter:Number(r.hunter_closing||0)
     }));
     const month=normalize(monthRows),today=normalize(todayRows),NL=String.fromCharCode(10);
-    const blank=()=>({wa:0,leads:0,leadClosing:0,walkin:0,claim:0,handover:0,claimSales:0,cs:0,sales:0,hunter:0});
-    const sum=rs=>rs.reduce((a,r)=>{['wa','leads','leadClosing','walkin','claim','handover','claimSales','cs','sales','hunter'].forEach(k=>a[k]+=Number(r[k]||0));return a;},blank());
-    const active=r=>r.wa||r.leads||r.claim||r.handover||r.claimSales||r.cs||r.sales||r.hunter;
+    const blank=()=>({leads:0,leadClosing:0,walkin:0,claim:0,handover:0,claimSales:0,cs:0,sales:0,hunter:0});
+    const sum=rs=>rs.reduce((a,r)=>{['leads','leadClosing','walkin','claim','handover','claimSales','cs','sales','hunter'].forEach(k=>a[k]+=Number(r[k]||0));return a;},blank());
+    const active=r=>r.leads||r.claim||r.handover||r.claimSales||r.cs||r.sales||r.hunter;
     const outletNames=[...new Set([...today,...month].map(r=>r.outlet).filter(x=>x&&x!=='-'))];
     const metrics=t=>{
       const lines=[];
-      if(t.wa)lines.push('🗂️ Leads: '+fmt(t.wa));
       if(t.claim)lines.push('👥 Claim CS: '+fmt(t.claim));
-      if(t.leads)lines.push('📝 Lead Terdaftar: '+fmt(t.leads));
+      if(t.leads)lines.push('🗂️ Leads: '+fmt(t.leads));
       if(t.handover)lines.push('🤝 Handover: '+fmt(t.handover));
       if(t.claimSales)lines.push('📥 Claim Sales: '+fmt(t.claimSales));
       if(t.leadClosing)lines.push('🏆 Lead Closing: '+fmt(t.leadClosing));
@@ -340,13 +321,12 @@
       return (lines.length?lines.join(NL):'Belum ada aktivitas')+NL;
     };
     const personLines=rs=>{
-      const activeRows=rs.filter(active).sort((a,b)=>(b.wa+b.claim+b.leads+b.handover+b.claimSales+b.leadClosing+b.walkin+b.sales+b.hunter)-(a.wa+a.claim+a.leads+a.handover+a.claimSales+a.leadClosing+a.walkin+a.sales+a.hunter));
+      const activeRows=rs.filter(active).sort((a,b)=>(b.leads+b.claim+b.handover+b.claimSales+b.leadClosing+b.walkin+b.sales+b.hunter)-(a.leads+a.claim+a.handover+a.claimSales+a.leadClosing+a.walkin+a.sales+a.hunter));
       if(!activeRows.length)return 'Belum ada aktivitas'+NL;
       return activeRows.map(r=>{
         const lines=['👤 *'+r.name+'*'];
-        if(r.wa)lines.push('🗂️ Leads: '+fmt(r.wa));
         if(r.claim)lines.push('👥 Claim CS: '+fmt(r.claim));
-        if(r.leads)lines.push('📝 Lead Terdaftar: '+fmt(r.leads));
+        if(r.leads)lines.push('🗂️ Leads: '+fmt(r.leads));
         if(r.handover)lines.push('🤝 Handover: '+fmt(r.handover));
         if(r.claimSales)lines.push('📥 Claim Sales: '+fmt(r.claimSales));
         if(r.leadClosing)lines.push('🏆 Lead Closing: '+fmt(r.leadClosing));

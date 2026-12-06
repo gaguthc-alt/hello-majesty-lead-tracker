@@ -13,8 +13,8 @@ Production integration for Sambungan WhatsApp in the existing Hello Majesty Lead
 - Only the claimed chat PIC can mark a conversation `NOT_LEAD` or create/link a Lead.
 - `hm_review_whatsapp_conversation(uuid,text,...)` validates the active CS profile and outlet permission.
 - New purchase leads are created through the existing `create_lead` RPC; the existing `leads` table and claim workflow remain the source of truth.
-- Legacy qualification metadata may remain in `chat_conversations.lead_qualification_score` and `leads.initial_data` for compatibility; it is not a workflow stage or KPI.
-- The operational flow has no Qualified stage. After CS registers or links a Lead, the next operational stage is Handover to Sales.
+- Data penilaian lama may remain in `chat_conversations.lead_qualification_score` and `leads.initial_data` for compatibility; it is not a workflow stage or KPI.
+- Tidak ada tahap perantara antara Leads dan Handover. After CS registers or links a Lead, the next operational stage is Handover to Sales.
 - Existing active lead by the same phone/outlet is linked rather than duplicated.
 
 ## Handover

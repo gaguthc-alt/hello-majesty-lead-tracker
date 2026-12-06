@@ -4071,7 +4071,7 @@ async function hmRenderHomePerformance(){
  const period=monthStart.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
  const cacheKey=[profile?.user_id||profile?.id||profile?.name||'user',isManagement?'management':'member',monthKey].join('|');
  const cached=window.__hmHomePerformanceCache;
- if(cached&&cached.key===cacheKey&&cached.expires_at>Date.now()&&cached.html&&!roles.includes('FASILITATOR')){block.innerHTML=cached.html;window.__hmTeamConversionHtml=cached.conversionHtml||window.__hmTeamConversionHtml||'';return;}
+ if(cached&&cached.key===cacheKey&&cached.expires_at>Date.now()&&cached.html&&roles.includes('MANAGEMENT')){block.innerHTML=cached.html;window.__hmTeamConversionHtml=cached.conversionHtml||window.__hmTeamConversionHtml||'';return;}
  const section=(title,data,sub,targets,showPercent=true)=>{
    const metrics=[['Leads','claim_cs','👥'],['Handover','handover','🤝'],['Closing','sales_closing','🏆']];
    const cards=metrics.map(([label,key,icon])=>{
@@ -4142,7 +4142,9 @@ async function hmRenderHomePerformance(){
      if(['HELLO MAJESTY','HELLO MAJESTY JATIM','HELLO MAJESTY BALI','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(normalized))continue;
      const region=Object.entries(regionalGroups).find(([,g])=>g.names.includes(normalized));
      if(region){
-       if(region[0]!=='HELLO MAJESTY JATIM'){
+       if(region[0]==='HELLO MAJESTY BALI'){
+         region[1].team={claim_cs:Number(item.team?.claim_cs||0),handover:Number(item.team?.handover||0),sales_closing:Number(item.team?.sales_closing||0)};
+       }else if(region[0]!=='HELLO MAJESTY JATIM'){
          addMetrics(region[1].team,item.team);
          addMetrics(region[1].targets,item.targets);
        }

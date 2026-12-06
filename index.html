@@ -6625,7 +6625,7 @@ async function renderTargetBoard(){
   return '<div class="box"><h3>🎯 '+esc(label)+'</h3><div class="stats">'+bar('LEADS',o.wa_actual,o.wa_target,'📲')+bar('Handover',o.handover_actual,o.qualified_target,'🤝')+bar('Closing',o.closing_actual,o.closing_target,'🏆')+'<div class="stat"><div class="small">📈 Target Laba</div><div class="num">'+shortNominal(targetLaba)+'</div><div class="small">Realisasi '+(accurateProfitLoaded?accountingRp(actualLaba):'Data Accurate belum tersedia')+' • '+(accurateProfitLoaded?labaPct(actualLaba,targetLaba)+'%':'—')+'</div></div></div><div style="margin-top:10px;font-weight:700">🎁 Bonus: '+esc(o.bonus_label)+' Rp'+Number(o.bonus_amount||0).toLocaleString('id-ID')+'</div><div class="small" style="margin-top:6px">Sisa: Leads '+Math.max(0,Number(o.wa_target||0)-Number(o.wa_actual||0))+' • Handover '+Math.max(0,Number(o.qualified_target||0)-Number(o.handover_actual||0))+' • Closing '+Math.max(0,Number(o.closing_target||0)-Number(o.closing_actual||0))+' • Laba '+shortNominal(Math.max(0,targetLaba-actualLaba))+'</div></div>';
  };
  const regionalGroups=[
-  {title:'HELLO MAJESTY JATIM',items:[['Hello Majesty Jatim',targetFor('Hello Majesty')]]},
+  {title:'HELLO MAJESTY JATIM',items:[['Hello Majesty Jatim',targetFor('Hello Majesty Jatim','Hello Majesty')]]},
   {title:'HELLO MAJESTY BALI',items:[['Hello Majesty Bali',targetFor('Hello Majesty Bali','Majesty Plaza iPhone')] ]}
  ];
  const outletCards=regionalGroups.map(group=>{

@@ -192,7 +192,7 @@
     if(closingResult.error)throw closingResult.error;
     const extra=new Map();
     const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{wa_masuk:0,leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
-    const outletForLead=l=>{const name=String(l.outlet||'').trim();return /^hello majesty$/i.test(name)?'Majesty Refill Phone':(name||'-');};
+    const outletForLead=l=>{const name=String(l.outlet||'').trim();return /^hello majesty(?: jatim)?$/i.test(name)?'Hello Majesty Jatim':(name||'-');};
     // Satu baris chat_conversations = satu siklus pelanggan.
     // Resolver webhook membuat baris baru hanya setelah jeda inbound >= 7 hari.
     // Jangan deduplikasi nomor pelanggan: nomor yang sama dapat memulai siklus
@@ -405,7 +405,7 @@
       try{
         const rows=await getFunnel(period.value);
         const selected=region.value, key=metric.value;
-        const isJatim=o=>['JATIM','HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(String(o||'').trim().toUpperCase());
+        const isJatim=o=>['JATIM','HELLO MAJESTY','HELLO MAJESTY JATIM','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(String(o||'').trim().toUpperCase());
         const isBali=o=>String(o||'').trim().toUpperCase()==='MAJESTY PLAZA IPHONE';
         const filtered=rows.filter(r=>selected==='ALL'||(selected==='JATIM'?isJatim(r.outlet):isBali(r.outlet)));
         const people=new Map();

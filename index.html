@@ -7440,10 +7440,11 @@ async function salesResult(id){
    .select('id,color,asking_price,status,outlet,product_master!inner(product,variant)')
    .eq('status','READY');
  // Outlet stok dipilih eksplisit pada form. RLS stock_units tetap membatasi unit yang boleh dilihat akun ini.
- const [st,buybackLoad,salesRpc]=await Promise.all([
+ const [st,buybackLoad,salesRpc,outletAccessRpc]=await Promise.all([
    stockQuery.order('product_id').order('color'),
    hmLoadBuybackProducts(),
-   sb.rpc('get_outlet_sales_members',{p_outlet:l.outlet||profile.outlet})
+   sb.rpc('get_outlet_sales_members',{p_outlet:l.outlet||profile.outlet}),
+   sb.rpc('get_my_sales_outlets')
  ]);
  if(st.error){modal.classList.add('hidden');return alert('Stock gagal dimuat: '+st.error.message);}
  const rows=(st.data||[]).map(s=>({
@@ -7462,19 +7463,20 @@ async function salesResult(id){
  const stockDetailMap=Object.fromEntries((detailResult.error?[]:(detailResult.data||[])).map(x=>[String(x.id),x]));
  const stockOptionRows=rows.map(s=>{const d=stockDetailMap[String(s.id)]||{},imei=String(d.imei_1||'').replace(/\D/g,'').slice(-4),extra=[s.color||'',d.grade?'Grade '+d.grade:'',d.battery_health!=null?'BH '+d.battery_health+'%':'',imei?'IMEI ••••'+imei:'',d.partner_name?'Stok '+d.partner_name:''].filter(Boolean);return {id:s.id,outlet:String(s.outlet||'').trim(),label:[s.product,s.variant,s.color].filter(Boolean).join(' — ')+' • '+(extra.filter(x=>x!==s.color).join(' • ')||'Unit READY')+' • List Rp'+Number(s.asking_price||0).toLocaleString('id-ID')};});
  const stockOutlets=[...new Set(stockOptionRows.map(x=>x.outlet).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+ const accessibleSalesOutlets=(outletAccessRpc.error?[]:(outletAccessRpc.data||[])).map(x=>String(x.outlet||'').trim()).filter(Boolean);
  const initialStockId=String(window.hmWalkinStockId||'');
  const initialStock=rows.find(x=>String(x.id)===initialStockId);
  const leadOutlet=String(l.outlet||profile?.outlet||'').trim();
  const currentOutlet=String(profile?.outlet||'').trim();
- // Outlet yang dipilih menentukan kas penerima sekaligus daftar unit READY.
- const salesOutlets=stockOutlets;
+ // Outlet penjualan berasal dari keanggotaan area aktif, bukan dari outlet yang kebetulan memiliki stok READY.
+ const salesOutlets=accessibleSalesOutlets.length?accessibleSalesOutlets:([...new Set([leadOutlet,currentOutlet].filter(Boolean))]);
  const initialStockOutlet=String(
-   (initialStock?.outlet&&stockOutlets.includes(initialStock.outlet))?initialStock.outlet:
-   (stockOutlets.includes(leadOutlet)?leadOutlet:(stockOutlets.includes(currentOutlet)?currentOutlet:(stockOutlets[0]||'')))
+   (initialStock?.outlet&&salesOutlets.includes(initialStock.outlet))?initialStock.outlet:
+   (salesOutlets.includes(leadOutlet)?leadOutlet:(salesOutlets.includes(currentOutlet)?currentOutlet:(salesOutlets[0]||''))
  );
  const outletOpts=salesOutlets.map(o=>'<option value="'+esc(o)+'"'+(o===initialStockOutlet?' selected':'')+'>'+esc(o)+'</option>').join('');
  const stockOptsFor=outlet=>stockOptionRows.filter(x=>x.outlet===outlet).map(x=>'<option value="'+esc(x.id)+'"'+(String(x.id)===initialStockId?' selected':'')+'>'+esc(x.label)+'</option>').join('');
- let opts=stockOptsFor(initialStockOutlet);
+ let opts=stockOptsFor(initialStockOutlet)||'<option value="">Belum ada stock READY di outlet ini</option>';
  const salesOpts=salesTeam.map(x=>'<label style="display:flex!important;align-items:center;justify-content:flex-start;width:100%;gap:10px;margin:7px 0;box-sizing:border-box"><input type="checkbox" class="closingSalesMember" value="'+esc(x.user_id)+'" style="width:22px!important;min-width:22px!important;max-width:22px!important;height:22px;flex:0 0 22px;padding:0;margin:0"> <span style="display:block!important;flex:1;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word">'+esc(x.name||'-')+'</span></label>').join('');
  // Tampilkan seluruh akun aktif di awal. Penyaringan Kas dilakukan setelah stock dipilih,
  // berdasarkan outlet stock (atau outlet user untuk user non-management).

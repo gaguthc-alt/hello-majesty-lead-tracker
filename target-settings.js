@@ -23,7 +23,7 @@
   window.hmOpenTargetSettings=async function(){
     if(!allowed())return alert('Pengaturan target hanya dapat diakses Management.');
     const month=monthNow();
-    panel('🎯 Pengaturan Target Wilayah & Outlet','<div class="box"><div class="small">Atur target untuk bulan yang dipilih. Target wilayah dan target outlet disimpan terpisah.</div><label>Bulan</label><input type="month" id="hmTargetMonth" value="'+month.slice(0,7)+'" onchange="hmLoadTargets()"><div id="hmTargetList" style="margin-top:10px">Memuat target…</div></div>');
+    panel('🎯 Pengaturan Target Organisasi Area','<div class="box"><div class="small">Atur satu target bersama untuk setiap organisasi area. Tidak ada target per outlet.</div><label>Bulan</label><input type="month" id="hmTargetMonth" value="'+month.slice(0,7)+'" onchange="hmLoadTargets()"><div id="hmTargetList" style="margin-top:10px">Memuat target…</div></div>');
     await window.hmLoadTargets();
   };
   window.hmLoadTargets=async function(){
@@ -37,10 +37,10 @@
     if(!window.sb){list.innerHTML='<div style="padding:14px;background:#fff1f0;color:#b42318;border-radius:10px">Koneksi database belum siap. Muat ulang halaman lalu coba kembali.</div>';return;}
     const r=await window.sb.from('monthly_outlet_targets').select('*').eq('month_start',ms).order('outlet');
     if(r.error){list.innerHTML='<div style="padding:14px;background:#fff1f0;color:#b42318;border-radius:10px">Gagal memuat target: '+esc(r.error.message)+'</div>';return;}
-    const rows=(r.data||[]).filter(x=>x.active===true);
-    // Target wilayah Jatim terpisah dari target outlet operasional.
-    const known=[{name:'Hello Majesty Jatim',scope:'REGION'},{name:'Majesty Refill Phone',scope:'OUTLET'},{name:'Majesty Space',scope:'OUTLET'},{name:'Majesty Cell',scope:'OUTLET'},{name:'Majesty Store',scope:'OUTLET'},{name:'Majesty Gadget',scope:'OUTLET'},{name:'Majesty Plaza iPhone',scope:'OUTLET'}];
-    const names=[...new Map([...known,...rows.map(x=>({name:x.outlet,scope:x.target_scope||'OUTLET'}))].map(x=>[x.name,x])).values()];
+    const rows=(r.data||[]).filter(x=>x.active===true&&x.target_scope==='REGION');
+    // Target hanya ditetapkan pada organisasi area, tidak pada outlet.
+    const known=[{name:'Hello Majesty Jatim',scope:'REGION'},{name:'Hello Majesty Bali',scope:'REGION'}];
+    const names=[...new Map([...known,...rows.map(x=>({name:x.outlet,scope:'REGION'}))].map(x=>[x.name,x])).values()];
     list.innerHTML=names.map((name,i)=>{
       const targetDef=typeof name==='string'?{name,scope:'OUTLET'}:name; const targetName=targetDef.name; const targetScope=targetDef.scope; const x=rows.find(a=>a.outlet===targetName)||{outlet:targetName,target_scope:targetScope,wa_target:0,qualified_target:0,closing_target:0,nominal_target:0,bonus_label:'Liburan',bonus_amount:0,active:true};
       return '<div class="lead" style="margin-top:10px"><b>'+(targetScope==='REGION'?'🌐 Wilayah / Tim: ':'🏪 Outlet: ')+esc(targetName)+'</b><div class="small">Target '+(targetScope==='REGION'?'wilayah':'outlet')+' bulanan • '+esc(m)+'</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">'+

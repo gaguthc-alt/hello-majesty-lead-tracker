@@ -31,61 +31,74 @@ async function loadInventoryData(){
   inventoryCanHunter=false;
   inventoryCanGadgetAccess=false;
   inventoryCanApproveTransferInbox=false;
-  if(profile?.user_id){const tr=await sb.rpc('hm_can_manage_inventory');if(!tr.error)inventoryCanApproveTransferInbox=!!tr.data;}
-  if(profile?.user_id){const ga=await sb.rpc('has_stock_partner_access',{p_partner_name:'MAJESTY GADGET',p_permission:'APPROVE_STOCK_IN'});if(!ga.error)inventoryCanGadgetAccess=!!ga.data;}
-  if(profile?.user_id&&profile?.outlet){const oa=await sb.rpc('has_inventory_admin_access_for_outlet',{p_outlet:profile.outlet});if(!oa.error)inventoryCanOutletAdmin=!!oa.data;}
   const hmRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
   const hmDeveloper=hmRole==='DEVELOPER APLIKASI'||hmRole==='DEVELOPER';
   const hmDivisi=hmRole==='DIVISI';
   const activeInventoryRoles=[hmRole,...(Array.isArray(window.hmRoles)?window.hmRoles:[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));
   inventoryCanFacilitator=activeInventoryRoles.includes('FASILITATOR')||hmDivisi;
   inventoryCanContentCreator=!!profile?.is_management || activeInventoryRoles.includes('CONTENT CREATOR');
-  if(!profile?.is_management && !inventoryCanFacilitator && !hmDeveloper){
-    const perm=await sb.rpc('has_facilitator_inventory_access');
-    if(!perm.error) inventoryCanFacilitator=!!perm.data;
-  }
-  if(!profile?.is_management && !inventoryCanContentCreator){const cc=await sb.from('team_permissions').select('can_content_creator').eq('name',profile?.name).eq('outlet',profile?.outlet).eq('active',true).maybeSingle();if(!cc.error)inventoryCanContentCreator=!!cc.data?.can_content_creator;}
-  if(!profile?.is_management){const hp=await sb.rpc('has_hunter_inventory_access');if(!hp.error)inventoryCanHunter=!!hp.data;}
-  window.hmCanFacilitator=inventoryCanFacilitator; window.hmCanContentCreator=inventoryCanContentCreator;
-  const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const isPartnerFinance=role==='MITRA STOCKIST'||role==='ADMIN FINANCE MAJESTY CELL'||role.startsWith('ADMIN STOCKIST ');
-  const isDeveloper=hmRole==='DEVELOPER APLIKASI'||hmRole==='DEVELOPER';
-  const stockView=(profile?.is_management||isDeveloper)?'stock_management':((role==='MITRA STOCKIST'||role.startsWith('ADMIN STOCKIST '))?'stockist_inventory':(inventoryCanFacilitator?'stock_facilitator':'stock_catalog'));
-  let stockQuery=sb.from(stockView).select('*').order('status').order('received_at',{ascending:false});
-  // Jangan filter berdasarkan outlet profil di client: tim lintas outlet harus dapat melihat stock pool yang diizinkan. RLS pada stock_units (melalui security_invoker view) menjadi satu-satunya penentu baris yang boleh terlihat; akses Majesty Plaza tetap tertutup oleh unit_access_rules.
-  // product_master may exceed the API's per-request row cap. Fetch in pages so later models (iPhone 14+) are not silently omitted.
-  const productRows=[];
-  const productPageSize=500;
-  for(let offset=0; ; offset+=productPageSize){
-    const page=await sb.from('product_master').select('*').eq('active',true).order('category').order('product').order('variant').order('color').order('grade').range(offset,offset+productPageSize-1);
-    if(page.error) throw page.error;
-    const batch=page.data||[];
-    productRows.push(...batch);
-    if(batch.length<productPageSize) break;
-  }
-  const s=await stockQuery;
-  if(s.error) throw s.error;
-  inventoryProducts=productRows; inventoryStock=s.data||[];
-  try{hmApplyProductMasterAccess();}catch(_e){}
-  if((role==='ADMIN FINANCE'||role==='ADMIN FINANCE MAJESTY CELL'||role==='FREELANCE INTERNAL'||(Array.isArray(window.hmRoles)&&window.hmRoles.some(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='FREELANCE INTERNAL'))) && inventoryStock.length){
-    const ids=inventoryStock.map(x=>x.id).filter(Boolean);
-    const costs=await sb.from('stock_units').select('id,cost').in('id',ids);
-    if(!costs.error){const byId=Object.fromEntries((costs.data||[]).map(x=>[x.id,x.cost]));inventoryStock=inventoryStock.map(x=>({...x,cost:byId[x.id]??x.cost??null}));}
-  }
-  // Foto unit disimpan di stock_units, sementara view inventory tidak selalu mengekspos kolom foto.
-  // Ambil hanya kolom foto dan merge ke hasil view agar Detail Produk/Card selalu menampilkan foto.
-  if(inventoryStock.length){
-    const ids=inventoryStock.map(x=>x.id).filter(Boolean);
-    const photos=await sb.from('stock_units').select('id,source_type,partner_name,photo_1,photo_2,photo_3,photo_4,photo_5').in('id',ids);
-    if(!photos.error){
-      const byId=Object.fromEntries((photos.data||[]).map(x=>[x.id,x]));
-      inventoryStock=inventoryStock.map(x=>({...x,...(byId[x.id]||{})}));
-    }else{
-      console.warn('[HM] Foto stock tidak dapat dimuat:',photos.error);
+  const role=hmRole;
+  const isDeveloper=hmDeveloper;
+  const isPartner=role==='MITRA STOCKIST'||role.startsWith('ADMIN STOCKIST ');
+  const stockView=(profile?.is_management||isDeveloper)?'stock_management':(isPartner?'stockist_inventory':(inventoryCanFacilitator?'stock_facilitator':'stock_catalog'));
+
+  // Permission checks are independent. Run them together instead of serial network round-trips.
+  const permissionJobs=[];
+  if(profile?.user_id){
+    permissionJobs.push(sb.rpc('hm_can_manage_inventory').then(r=>{if(!r.error)inventoryCanApproveTransferInbox=!!r.data;}));
+    permissionJobs.push(sb.rpc('has_stock_partner_access',{p_partner_name:'MAJESTY GADGET',p_permission:'APPROVE_STOCK_IN'}).then(r=>{if(!r.error)inventoryCanGadgetAccess=!!r.data;}));
+    if(profile?.outlet)permissionJobs.push(sb.rpc('has_inventory_admin_access_for_outlet',{p_outlet:profile.outlet}).then(r=>{if(!r.error)inventoryCanOutletAdmin=!!r.data;}));
+    if(!profile?.is_management&&!inventoryCanFacilitator&&!hmDeveloper){
+      permissionJobs.push(sb.rpc('has_facilitator_inventory_access').then(r=>{if(!r.error)inventoryCanFacilitator=!!r.data;}));
+    }
+    if(!profile?.is_management&&!inventoryCanContentCreator){
+      permissionJobs.push(sb.from('team_permissions').select('can_content_creator').eq('name',profile?.name).eq('outlet',profile?.outlet).eq('active',true).maybeSingle().then(r=>{if(!r.error)inventoryCanContentCreator=!!r.data?.can_content_creator;}));
+    }
+    if(!profile?.is_management){
+      permissionJobs.push(sb.rpc('has_hunter_inventory_access').then(r=>{if(!r.error)inventoryCanHunter=!!r.data;}));
     }
   }
-}
+  window.hmCanFacilitator=inventoryCanFacilitator;
+  window.hmCanContentCreator=inventoryCanContentCreator;
 
+  const stockQuery=sb.from(stockView).select('*').order('status').order('received_at',{ascending:false});
+  // RLS tetap menjadi satu-satunya penentu stock pool yang boleh terlihat; tidak menambahkan filter outlet di client.
+  // Ambil master produk per halaman, sambil stock dan pemeriksaan akses berjalan.
+  const productJob=(async()=>{
+    const rows=[],pageSize=500;
+    for(let offset=0;;offset+=pageSize){
+      const page=await sb.from('product_master').select('*').eq('active',true).order('category').order('product').order('variant').order('color').order('grade').range(offset,offset+pageSize-1);
+      if(page.error)throw page.error;
+      const batch=page.data||[];
+      rows.push(...batch);
+      if(batch.length<pageSize)break;
+    }
+    return rows;
+  })();
+  const [s,productRows]=await Promise.all([stockQuery,productJob,Promise.all(permissionJobs)]);
+  if(s.error)throw s.error;
+  inventoryProducts=productRows;
+  inventoryStock=s.data||[];
+  try{hmApplyProductMasterAccess();}catch(_e){}
+
+  // Data tambahan untuk role tertentu dan foto diambil bersamaan agar tidak menambah waktu tunggu berurutan.
+  const ids=inventoryStock.map(x=>x.id).filter(Boolean);
+  const needsCost=['ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','FREELANCE INTERNAL'].includes(role)||(Array.isArray(window.hmRoles)&&window.hmRoles.some(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='FREELANCE INTERNAL'));
+  const [costs,photos]=await Promise.all([
+    needsCost&&ids.length?sb.from('stock_units').select('id,cost').in('id',ids):Promise.resolve(null),
+    ids.length?sb.from('stock_units').select('id,source_type,partner_name,photo_1,photo_2,photo_3,photo_4,photo_5').in('id',ids):Promise.resolve(null)
+  ]);
+  if(costs&&!costs.error){
+    const byId=Object.fromEntries((costs.data||[]).map(x=>[x.id,x.cost]));
+    inventoryStock=inventoryStock.map(x=>({...x,cost:byId[x.id]??x.cost??null}));
+  }
+  if(photos&&!photos.error){
+    const byId=Object.fromEntries((photos.data||[]).map(x=>[x.id,x]));
+    inventoryStock=inventoryStock.map(x=>({...x,...(byId[x.id]||{})}));
+  }else if(photos?.error){
+    console.warn('[HM] Foto stock tidak dapat dimuat:',photos.error);
+  }
+}
 function canViewInventoryDashboard(){const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');if(role==='MITRA STOCKIST'||role==='ADMIN FINANCE MAJESTY CELL')return false;const developer=role==='DEVELOPER APLIKASI'||role==='DEVELOPER';const facilitator=role==='FASILITATOR'||role==='DIVISI'||inventoryCanFacilitator;return !!profile?.is_management||role==='ADMIN FINANCE'||developer||facilitator||inventoryCanOutletAdmin;}
 
 async function loadWalkinApprovalCount(){

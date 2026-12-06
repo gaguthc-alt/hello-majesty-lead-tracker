@@ -7530,6 +7530,13 @@ async function salesResult(id){
    box.classList.toggle('hidden',isPiutang);
    if(isPiutang){acc.innerHTML='<option value="">— Tidak memerlukan kas / bank —</option>';acc.value='';return;}
    const wanted=code==='CASH'?'CASH':'BANK';
+   if(wanted==='CASH'){
+     acc.innerHTML='<option value="">— Kas otomatis berdasarkan outlet —</option>';
+     acc.value='';
+     box.classList.add('hidden');box.style.display='none';
+     if(hint)hint.textContent='Kas ditentukan otomatis berdasarkan outlet transaksi. Tidak perlu memilih rekening kas.';
+     return;
+   }
    const normalizeOutlet=v=>String(v||'').toLowerCase()
      .replace(/maj(e|a)sty/g,'').replace(/mng/g,'')
      .replace(/iphone|phone/g,'').replace(/[^a-z0-9]/g,'').trim();

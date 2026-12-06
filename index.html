@@ -4071,7 +4071,7 @@ async function hmRenderHomePerformance(){
  const period=monthStart.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
  const cacheKey=[profile?.user_id||profile?.id||profile?.name||'user',isManagement?'management':'member',monthKey].join('|');
  const cached=window.__hmHomePerformanceCache;
- if(cached&&cached.key===cacheKey&&cached.expires_at>Date.now()&&cached.html){block.innerHTML=cached.html;window.__hmTeamConversionHtml=cached.conversionHtml||window.__hmTeamConversionHtml||'';return;}
+ if(cached&&cached.key===cacheKey&&cached.expires_at>Date.now()&&cached.html&&!roles.includes('FASILITATOR')){block.innerHTML=cached.html;window.__hmTeamConversionHtml=cached.conversionHtml||window.__hmTeamConversionHtml||'';return;}
  const section=(title,data,sub,targets,showPercent=true)=>{
    const metrics=[['Leads','claim_cs','👥'],['Handover','handover','🤝'],['Closing','sales_closing','🏆']];
    const cards=metrics.map(([label,key,icon])=>{
@@ -4117,6 +4117,12 @@ async function hmRenderHomePerformance(){
        claim_cs:Number(jatimOrg.team?.leads||0),
        handover:Number(jatimOrg.team?.handover||0),
        sales_closing:Number(jatimOrg.team?.closing||0)
+     };
+     // Target area Jatim berasal dari tabel target organisasi; jangan bergantung pada akses baca tabel outlet.
+     regionalGroups['HELLO MAJESTY JATIM'].targets={
+       claim_cs:Number(jatimOrg.targets?.leads||0),
+       handover:Number(jatimOrg.targets?.handover||0),
+       sales_closing:Number(jatimOrg.targets?.closing||0)
      };
    }
    Object.entries(areaTargets).forEach(([key,target])=>{

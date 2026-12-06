@@ -4106,7 +4106,7 @@ async function hmRenderHomePerformance(){
        personalSections+=section('PERFORMA SAYA • '+outlet,item.own,'Aktivitas pribadi '+String(profile?.name||''),null,false);
      }
      const normalized=outlet.toUpperCase().replace(/\s+/g,' ').trim();
-     if(['HELLO MAJESTY','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(normalized))continue;
+     if(['HELLO MAJESTY','HELLO MAJESTY JATIM','HELLO MAJESTY BALI','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(normalized))continue;
      const region=Object.entries(regionalGroups).find(([,g])=>g.names.includes(normalized));
      if(region){
        if(region[0]!=='HELLO MAJESTY JATIM'){

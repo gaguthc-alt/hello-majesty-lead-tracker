@@ -40,7 +40,6 @@ async function loadInventoryData(){
   const role=hmRole;
   const isDeveloper=hmDeveloper;
   const isPartner=role==='MITRA STOCKIST'||role.startsWith('ADMIN STOCKIST ');
-  const stockView=(profile?.is_management||isDeveloper)?'stock_management':(isPartner?'stockist_inventory':(inventoryCanFacilitator?'stock_facilitator':'stock_catalog'));
 
   // Permission checks are independent. Run them together instead of serial network round-trips.
   const permissionJobs=[];
@@ -61,9 +60,11 @@ async function loadInventoryData(){
   window.hmCanFacilitator=inventoryCanFacilitator;
   window.hmCanContentCreator=inventoryCanContentCreator;
 
+  await Promise.all(permissionJobs);
+  const stockView=(profile?.is_management||isDeveloper)?'stock_management':(isPartner?'stockist_inventory':(inventoryCanFacilitator?'stock_facilitator':'stock_catalog'));
   const stockQuery=sb.from(stockView).select('*').order('status').order('received_at',{ascending:false});
   // RLS tetap menjadi satu-satunya penentu stock pool yang boleh terlihat; tidak menambahkan filter outlet di client.
-  // Ambil master produk per halaman, sambil stock dan pemeriksaan akses berjalan.
+  // Ambil master produk per halaman, bersamaan dengan query stock.
   const productJob=(async()=>{
     const rows=[],pageSize=500;
     for(let offset=0;;offset+=pageSize){
@@ -75,7 +76,7 @@ async function loadInventoryData(){
     }
     return rows;
   })();
-  const [s,productRows]=await Promise.all([stockQuery,productJob,Promise.all(permissionJobs)]);
+  const [s,productRows]=await Promise.all([stockQuery,productJob]);
   if(s.error)throw s.error;
   inventoryProducts=productRows;
   inventoryStock=s.data||[];

@@ -45,7 +45,7 @@
       const targetDef=typeof name==='string'?{name,scope:'OUTLET'}:name; const targetName=targetDef.name; const targetScope=targetDef.scope; const x=rows.find(a=>a.outlet===targetName)||{outlet:targetName,target_scope:targetScope,wa_target:0,qualified_target:0,closing_target:0,nominal_target:0,bonus_label:'Liburan',bonus_amount:0,active:true};
       return '<div class="lead" style="margin-top:10px"><b>'+(targetScope==='REGION'?'🌐 Wilayah / Tim: ':'🏪 Outlet: ')+esc(targetName)+'</b><div class="small">Target '+(targetScope==='REGION'?'wilayah':'outlet')+' bulanan • '+esc(m)+'</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">'+
       '<div><label>Target Leads</label><input type="number" min="0" id="hmTwa'+i+'" value="'+Number(x.wa_target||0)+'"></div>'+
-      '<div><label>Target handover</label><input type="number" min="0" id="hmThand'+i+'" value="'+Number(x.qualified_target||0)+'"></div>'+
+      '<div><label>Target Handover</label><input type="number" min="0" id="hmThand'+i+'" value="'+Number(x.qualified_target||0)+'"></div>'+
       '<div><label>Target closing (unit)</label><input type="number" min="0" id="hmTclose'+i+'" value="'+Number(x.closing_target||0)+'"></div>'+
       '<div><label>Target laba (Rp)</label><input type="number" min="0" step="1000" id="hmTprofit'+i+'" value="'+Number(x.nominal_target||0)+'"></div>'+
       '<div><label>Nama reward</label><input id="hmTbonuslabel'+i+'" value="'+esc(x.bonus_label||'')+'"></div>'+
@@ -141,7 +141,7 @@
     const headings=[...document.querySelectorAll('h1,h2,h3,h4,h5,strong,b')];
     headings.forEach(heading=>{
       const headingText=String(heading.innerText||heading.textContent||'').replace(/\\s+/g,' ').trim();
-      if(!/^TARGET\\s+(Majesty Plaza iPhone|Majesty Refill Phone|Hello Majesty Jatim)$/i.test(headingText))return;
+      if(!/^TARGET\\s+(Hello Majesty Bali|Hello Majesty Jatim|Majesty Plaza iPhone|Majesty Refill Phone)$/i.test(headingText))return;
       let card=heading.parentElement;
       for(let i=0;i<7&&card;i++,card=card.parentElement){
         const text=card.innerText||card.textContent||'';

@@ -2,17 +2,15 @@
 (function(){
   const escx=v=>typeof window.esc==='function'?window.esc(v):String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   const money=v=>'Rp'+Number(v||0).toLocaleString('id-ID');
-  const role=()=>String(window.profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
-  function can(){return !!window.profile?.is_management||['DEVELOPER','DEVELOPER APLIKASI','FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(role());}
+  const activeRoles=()=>{const p=window.profile||{};const raw=[p.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])];return [...new Set(raw.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ')).filter(Boolean))];};
+  const role=()=>activeRoles()[0]||'';
+  function can(){const rs=activeRoles();return !!window.profile?.is_management||rs.some(r=>['DEVELOPER','DEVELOPER APLIKASI','FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(r));}
   async function canMoveStock(){
     if(!!window.profile?.is_management)return true;
-    const uid=window.profile?.user_id;
-    if(!uid)return false;
-    const r=await sb.from('team_additional_roles').select('role').eq('user_id',uid).eq('active',true).like('role','ADMIN %').limit(1);
-    if(r.error)throw r.error;
-    return (r.data||[]).length>0;
+    const rs=activeRoles();
+    return rs.some(r=>r.startsWith('ADMIN ')&&!r.startsWith('ADMIN STOCKIST '));
   }
-  function canSeeFullImei(){return !!window.profile?.is_management||['MANAGEMENT','FASILITATOR'].includes(role());}
+  function canSeeFullImei(){const rs=activeRoles();return !!window.profile?.is_management||rs.includes('MANAGEMENT')||rs.includes('FASILITATOR');}
   function displayImei(imei){const value=String(imei||'');if(!value)return '-';return canSeeFullImei()?value:'••••'+value.slice(-4);}
   function panel(title,html){
     const p=document.getElementById('hmMenuPanel'),b=document.getElementById('hmMenuPanelBody'),t=document.getElementById('hmMenuPanelTitle');

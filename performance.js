@@ -330,7 +330,7 @@
       const lines=[];
       if(t.wa)lines.push('🗂️ Leads: '+fmt(t.wa));
       if(t.claim)lines.push('👥 Claim CS: '+fmt(t.claim));
-      if(t.leads)lines.push('🗂️ Leads: '+fmt(t.leads));
+      if(t.leads)lines.push('📝 Lead Terdaftar: '+fmt(t.leads));
       if(t.handover)lines.push('🤝 Handover: '+fmt(t.handover));
       if(t.claimSales)lines.push('📥 Claim Sales: '+fmt(t.claimSales));
       if(t.leadClosing)lines.push('🏆 Lead Closing: '+fmt(t.leadClosing));
@@ -346,7 +346,7 @@
         const lines=['👤 *'+r.name+'*'];
         if(r.wa)lines.push('🗂️ Leads: '+fmt(r.wa));
         if(r.claim)lines.push('👥 Claim CS: '+fmt(r.claim));
-        if(r.leads)lines.push('🗂️ Leads: '+fmt(r.leads));
+        if(r.leads)lines.push('📝 Lead Terdaftar: '+fmt(r.leads));
         if(r.handover)lines.push('🤝 Handover: '+fmt(r.handover));
         if(r.claimSales)lines.push('📥 Claim Sales: '+fmt(r.claimSales));
         if(r.leadClosing)lines.push('🏆 Lead Closing: '+fmt(r.leadClosing));

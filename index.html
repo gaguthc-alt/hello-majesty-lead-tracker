@@ -7472,6 +7472,8 @@ async function salesResult(id){
  const currentOutlet=String(profile?.outlet||'').trim();
  // Outlet penjualan berasal dari keanggotaan area aktif, bukan dari outlet yang kebetulan memiliki stok READY.
  const salesOutlets=accessibleSalesOutlets;
+ // Simpan izin outlet closing pada window agar dapat dibaca saveS() yang berada di scope global.
+ window.hmClosingSalesOutlets=[...salesOutlets];
  const initialStockOutlet=String(
    (initialStock?.outlet&&salesOutlets.includes(initialStock.outlet))
      ? initialStock.outlet
@@ -7927,7 +7929,8 @@ async function saveS(id){
    const paymentLabel=paymentMode==='PIUTANG'?'Piutang Customer':(paymentMode==='PAY_LATER'?($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'Finance'):($('salePayment')?.selectedOptions?.[0]?.textContent||paymentMode));
    let x;
    const selectedSalesOutlet=String($('stockOutlet')?.value||'').trim();
-   if(!selectedSalesOutlet||!salesOutlets.some(o=>o.toLowerCase()===selectedSalesOutlet.toLowerCase()))return alert('Pilih outlet penjualan yang termasuk area kerja Anda.');
+   const allowedSalesOutlets=Array.isArray(window.hmClosingSalesOutlets)?window.hmClosingSalesOutlets:[];
+   if(!selectedSalesOutlet||!allowedSalesOutlets.some(o=>String(o).toLowerCase()===selectedSalesOutlet.toLowerCase()))return alert('Pilih outlet penjualan yang termasuk area kerja Anda.');
    x=await sb.rpc('hm_set_sales_closing_with_payment_for_outlet',{
      p_lead_id:leadId,p_stock_id:stockId,p_sale_price:salePrice,p_outlet:selectedSalesOutlet,p_team_member_ids:teamMemberIds,
      p_payment_account_id:paymentAccount,p_payment_method_id:paymentMethod,p_pay_now:payNow

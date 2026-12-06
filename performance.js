@@ -58,16 +58,17 @@
       const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const startDate=dateKey(start);
       const endDate=dateKey(new Date(end.getFullYear(),end.getMonth(),end.getDate()-1));
-      const outlets=[{card:'Majesty Plaza iPhone',source:'Majesty Plaza iPhone'}];
-      if(new Date(start)>=new Date('2026-12-01T00:00:00+08:00')){
-        outlets.push({card:'Majesty Refill Phone',source:'Majesty Refill Phone'});
-      }else{
-        outlets.push({card:'Majesty Refill Phone',source:'Majesty Refill Phone'});
-      }
+      const outlets=[
+        {card:'Hello Majesty Bali',sources:['Majesty Plaza iPhone']},
+        {card:'Hello Majesty Jatim',sources:['Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget']}
+      ];
       const totals=await Promise.all(outlets.map(async item=>{
-        const x=await sb.rpc('profit_loss_totals',{p_start_date:startDate,p_end_date:endDate,p_outlet:item.source});
-        if(x.error)throw x.error;
-        return {card:item.card,profit:Number(x.data?.[0]?.net_profit||0)};
+        const values=await Promise.all(item.sources.map(async source=>{
+          const x=await sb.rpc('profit_loss_totals',{p_start_date:startDate,p_end_date:endDate,p_outlet:source});
+          if(x.error)throw x.error;
+          return Number(x.data?.[0]?.net_profit||0);
+        }));
+        return {card:item.card,profit:values.reduce((a,b)=>a+b,0)};
       }));
       totals.forEach(x=>{
         if(!map[x.card])map[x.card]={units:0,omzet:0,profit:0};
@@ -131,11 +132,9 @@
       }
     }
     if(!x)throw lastError||new Error('Laporan gagal dimuat.');
-    const isStockistOutlet=name=>/^(majesty cell|majesty gadget|majesty store)$/i.test(String(name||'').trim());
-    const organizationForOutlet=name=>{const n=String(name||'').trim().toLowerCase();if(n==='majesty plaza iphone'||n==='hello majesty bali')return 'Hello Majesty Bali';if(['majesty refill phone','majesty space','hello majesty','hello majesty jatim','jatim'].includes(n))return 'Hello Majesty Jatim';return String(name||'-').trim()||'-';};
-    // Stockist adalah pemilik/sumber stok, bukan outlet operasional funnel lead dan closing.
-    // Jangan tampilkan Majesty Cell, Majesty Gadget, atau Majesty Store pada laporan performa tim.
-    let rows=(x.data||[]).filter(r=>!isStockistOutlet(r.outlet));
+    const organizationForOutlet=name=>{const n=String(name||'').trim().toLowerCase();if(n==='majesty plaza iphone'||n==='hello majesty bali')return 'Hello Majesty Bali';if(['majesty refill phone','majesty space','majesty cell','majesty store','majesty gadget','hello majesty','hello majesty jatim','jatim'].includes(n))return 'Hello Majesty Jatim';return String(name||'-').trim()||'-';};
+    // Semua outlet operasional dihitung pada organisasi area; Central Stock tidak memiliki outlet organisasi dan tidak masuk laporan.
+    let rows=(x.data||[]).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
     // Non-management users hanya melihat performa outlet/divisinya sendiri; jangan tampilkan tim Refill lintas outlet.
     const canViewAll=!!(profile?.is_management || window.isDeveloper || String(profile?.role||'').toUpperCase().includes('DEVELOPER'));
     // RPC scoped sudah membatasi outlet berdasarkan profil utama + penugasan lintas unit.
@@ -143,7 +142,7 @@
     const allowedOutlets=new Set(rows.map(r=>String(r.outlet||'').trim().toLowerCase()).filter(Boolean));
     const h=await sb.from('lead_events').select('employee_name,outlet').eq('event_type','BUYBACK_CLOSING').gte('event_at',start).lt('event_at',end);
     if(h.error)throw h.error;
-    let hunterRows=(h.data||[]).filter(r=>!isStockistOutlet(r.outlet)).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
+    let hunterRows=(h.data||[]).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
     if(!canViewAll){ hunterRows=hunterRows.filter(r=>allowedOutlets.has(String(r.outlet||'').trim().toLowerCase())); }
     // Pengajuan langsung tanpa Lead: hitung sebagai Hunter Closing dari stok yang diajukan.
     // Jika akses baca stock_units dibatasi oleh RLS, laporan utama tetap berjalan.
@@ -212,7 +211,7 @@
     (closingResult.data||[]).forEach(r=>{const x=getExtra(r.employee_name,r.outlet);x.lead_closing=Number(r.lead_closing||0);x.walkin_closing=Number(r.walkin_closing||0);x.unlinked_closing=Number(r.unlinked_closing||0);x.total_closing=Number(r.total_closing||0);});
     const byKey=new Map(result.map(r=>[String(r.employee_name||'-').trim().toLowerCase()+'|'+String(r.outlet||'-').trim().toLowerCase(),r]));
     extra.forEach((v,k)=>{const r=byKey.get(k);if(r)Object.assign(r,v);else{const [employee_name,outlet]=k.split('|');const row={employee_name,outlet,claim_cs:0,handover:0,claim_sales:0,cs_closing:0,sales_closing:0,hunter_closing:0,...v};result.push(row);}});
-    result=result.filter(r=>!isStockistOutlet(r.outlet));
+    // Hasil akhir sudah dikelompokkan per orang dan organisasi area.
     window.__hmTeamPerformanceCache={key:cacheKey,expiresAt:Date.now()+30000,rows:result};
     return result;
   }

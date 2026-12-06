@@ -1639,7 +1639,7 @@ window.openReceiveStock=async function openReceiveStock(){
  if(supplierResult.error)console.warn('[HM] Daftar pemasok opsional gagal dimuat:',supplierResult.error);
  const receiveSupplierRows=supplierResult.data||[];
  const supplierOptions='<option value="">Pemasok (opsional)</option>'+receiveSupplierRows.map(v=>'<option value="'+esc(v.id)+'" data-vendor-no="'+esc(v.accurate_vendor_no||'')+'">'+esc(v.name)+'</option>').join('');
- const teamOptionsResult=await sb.rpc('get_inventory_receive_team_options',{p_outlet:profile?.is_management?null:(profile?.outlet||null)});if(teamOptionsResult.error)throw teamOptionsResult.error;
+ const receiveProfileOutlet=String(profile?.outlet||'').trim(); const receiveTeamOutlet=profile?.is_management?null:(/^hello\s*majesty\s*bali$/i.test(receiveProfileOutlet)?'Majesty Plaza iPhone':(receiveProfileOutlet||null)); const teamOptionsResult=await sb.rpc('get_inventory_receive_team_options',{p_outlet:receiveTeamOutlet});if(teamOptionsResult.error)throw teamOptionsResult.error;
  const teams={data:teamOptionsResult.data||[]};
  const receiveCategories=[['IPHONE_NEW','iPhone New'],['IPHONE_SECOND','iPhone Second'],['ANDROID_NEW','Android New'],['ANDROID_SECOND','Android Second']];
  const products='<option value="">Pilih produk setelah memilih kategori</option>'+inventoryProducts.map(p=>'<option value="'+p.id+'" data-category="'+esc(p.category||'')+'">'+esc(masterProductLabel(p))+'</option>').join('');

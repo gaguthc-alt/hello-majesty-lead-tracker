@@ -355,9 +355,17 @@ async function loadInventoryReviewerPermissions(){
   sb.from('team_additional_roles').select('role').eq('user_id',uid).eq('active',true),
   sb.from('stock_outlet_user_access').select('partner_name,can_approve_stock_in').eq('user_id',uid).eq('active',true).eq('can_approve_stock_in',true)
  ]);
- if(rr.error)console.warn('[HM] Additional reviewer roles gagal dimuat:',rr.error);
+ const roles=(rr.data||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+ if(rr.error||!roles.some(x=>x.includes('MAJESTY CELL'))){
+  // Fallback ke pemeriksaan role melalui RPC SECURITY DEFINER, tetap memakai user_id akun yang sedang login.
+  for(const role of ['ADMIN MAJESTY CELL','ADMIN STOCKIST MAJESTY CELL']){
+   const check=await sb.rpc('has_additional_role',{p_user_id:uid,p_role:role});
+   if(!check.error&&check.data===true&&!roles.includes(role))roles.push(role);
+  }
+ }
+ if(rr.error)console.warn('[HM] Additional reviewer roles query gagal; memakai verifikasi RPC:',rr.error);
  if(ar.error)console.warn('[HM] Stockist approval access gagal dimuat:',ar.error);
- window.hmInventoryReviewerPermissions={roles:(rr.data||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')),partners:(ar.data||[]).map(x=>String(x.partner_name||'').trim().toUpperCase())};
+ window.hmInventoryReviewerPermissions={roles,partners:(ar.data||[]).map(x=>String(x.partner_name||'').trim().toUpperCase())};
 }
 function canReviewInventoryReceive(requesterRole,isCell,requestedBy,partnerName,stockOutlet,requestedByOutlet,requesterManagement){
  const me=inventoryReviewerRole(),self=String(profile?.user_id||'')===String(requestedBy||''),developer=me==='DEVELOPER'||me==='DEVELOPER APLIKASI',management=!!profile?.is_management||me==='DIVISI'||developer,partner=String(partnerName||'').trim().toUpperCase(),isCellRequest=partner==='MAJESTY CELL'&&(isCell===true||String(isCell).toLowerCase()==='true'),myOutlet=String(profile?.outlet||'').trim().toUpperCase(),destination=String(stockOutlet||'').trim().toUpperCase(),facilitator=me==='FASILITATOR',permissions=window.hmInventoryReviewerPermissions||{roles:[],partners:[]},roles=permissions.roles||[],partners=permissions.partners||[],isPartnerAdmin=roles.includes('ADMIN '+partner)||roles.includes('ADMIN STOCKIST '+partner)||partners.includes(partner);

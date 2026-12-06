@@ -179,8 +179,8 @@
       }
     });
     let result=[...byPerson.values()];
-    // Leads dihitung dari lead baru berdasarkan nomor bisnis penerima,
-    // terpisah dari Lead yang disimpan CS. Rizky + Aca -> Hello Majesty; Tyo -> Plaza.
+    // KPI Leads menghitung percakapan inbound baru berdasarkan nomor bisnis penerima.
+    // Lead Terdaftar dihitung terpisah dari baris Lead yang dibuat CS. Rizky + Aca -> Hello Majesty; Tyo -> Plaza.
     // Periode menggunakan first_inbound_at agar pesan berulang tidak dihitung sebagai pelanggan baru.
     const [leadRows,conversationRows,closingResult]=await Promise.all([
       sb.from('leads').select('lead_id,cs,outlet,created_at').not('lead_id','is',null),
@@ -257,7 +257,7 @@
       const rows=await getFunnel(mode);
       lastPerformanceRows=rows;
       let html='<style>.perf-list{display:block}.perf-person-card{border:1px solid #e5e7eb;background:#fff}.perf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.perf-grid>div{background:#f8fafc;border-radius:10px;padding:10px;text-align:center}.perf-grid span{display:block;font-size:11px;color:#64748b}.perf-grid b{display:block;font-size:19px;margin-top:3px}@media(max-width:900px){.perf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';
-      html+='<div class="box"><div class="row" style="justify-content:space-between"><b>📊 PERFORMA LEAD MASING-MASING ORANG</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Alur: Leads → Claim CS → Handover → Claim Sales → Closing Lead / Walk-in. CS Closing tetap dihitung untuk komisi, tetapi tidak ditampilkan sebagai KPI performa.</div></div>';
+      html+='<div class="box"><div class="row" style="justify-content:space-between"><b>📊 PERFORMA LEAD MASING-MASING ORANG</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Alur: Leads → Claim CS → Lead Terdaftar → Handover → Claim Sales → Closing Lead / Walk-in. CS Closing tetap dihitung untuk komisi, tetapi tidak ditampilkan sebagai KPI performa.</div></div>';
       html+='<div class="perf-list">';
       rows.forEach(r=>{
         html+='<div class="lead perf-person-card" style="margin-top:10px">'+
@@ -265,7 +265,7 @@
           '<div class="perf-grid" style="margin-top:10px">'+
           '<div><span>🗂️ Leads</span><b>'+fmt(Number(r.wa_masuk||0))+'</b></div>'+
           '<div><span>👥 Claim CS</span><b>'+fmt(Number(r.claim_cs||0))+'</b></div>'+
-          '<div><span>🗂️ Leads</span><b>'+fmt(Number(r.leads||0))+'</b></div>'+
+          '<div><span>📝 Lead Terdaftar</span><b>'+fmt(Number(r.leads||0))+'</b></div>'+
           '<div><span>🤝 Handover</span><b>'+fmt(Number(r.handover||0))+'</b></div>'+
           '<div><span>📥 Claim Sales</span><b>'+fmt(Number(r.claim_sales||0))+'</b></div>'+
           '<div><span>🏆 Lead Closing</span><b>'+fmt(Number(r.lead_closing||0))+'</b></div>'+

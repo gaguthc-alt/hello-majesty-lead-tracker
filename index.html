@@ -7463,13 +7463,15 @@ async function salesResult(id){
  const stockDetailMap=Object.fromEntries((detailResult.error?[]:(detailResult.data||[])).map(x=>[String(x.id),x]));
  const stockOptionRows=rows.map(s=>{const d=stockDetailMap[String(s.id)]||{},imei=String(d.imei_1||'').replace(/\D/g,'').slice(-4),extra=[s.color||'',d.grade?'Grade '+d.grade:'',d.battery_health!=null?'BH '+d.battery_health+'%':'',imei?'IMEI ••••'+imei:'',d.partner_name?'Stok '+d.partner_name:''].filter(Boolean);return {id:s.id,outlet:String(s.outlet||'').trim(),label:[s.product,s.variant,s.color].filter(Boolean).join(' — ')+' • '+(extra.filter(x=>x!==s.color).join(' • ')||'Unit READY')+' • List Rp'+Number(s.asking_price||0).toLocaleString('id-ID')};});
  const stockOutlets=[...new Set(stockOptionRows.map(x=>x.outlet).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
- const accessibleSalesOutlets=(outletAccessRpc.error?[]:(outletAccessRpc.data||[])).map(x=>String(x.outlet||'').trim()).filter(Boolean);
+ if(outletAccessRpc.error)throw new Error('Gagal memuat daftar outlet penjualan yang diizinkan: '+outletAccessRpc.error.message);
+ const accessibleSalesOutlets=(outletAccessRpc.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean);
+ if(!accessibleSalesOutlets.length)throw new Error('Akun ini belum memiliki outlet penjualan aktif pada area organisasinya.');
  const initialStockId=String(window.hmWalkinStockId||'');
  const initialStock=rows.find(x=>String(x.id)===initialStockId);
  const leadOutlet=String(l.outlet||profile?.outlet||'').trim();
  const currentOutlet=String(profile?.outlet||'').trim();
  // Outlet penjualan berasal dari keanggotaan area aktif, bukan dari outlet yang kebetulan memiliki stok READY.
- const salesOutlets=accessibleSalesOutlets.length?accessibleSalesOutlets:([...new Set([leadOutlet,currentOutlet].filter(Boolean))]);
+ const salesOutlets=accessibleSalesOutlets;
  const initialStockOutlet=String(
    (initialStock?.outlet&&salesOutlets.includes(initialStock.outlet))?initialStock.outlet:
    (salesOutlets.includes(leadOutlet)?leadOutlet:(salesOutlets.includes(currentOutlet)?currentOutlet:(salesOutlets[0]||''))
@@ -7921,8 +7923,10 @@ async function saveS(id){
    const waTab=window.hmPrepareClosingWhatsApp?.()||null;
    const paymentLabel=paymentMode==='PIUTANG'?'Piutang Customer':(paymentMode==='PAY_LATER'?($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'Finance'):($('salePayment')?.selectedOptions?.[0]?.textContent||paymentMode));
    let x;
-   x=await sb.rpc('set_sales_closing_with_payment',{
-     p_lead_id:leadId,p_stock_id:stockId,p_sale_price:salePrice,p_team_member_ids:teamMemberIds,
+   const selectedSalesOutlet=String($('stockOutlet')?.value||'').trim();
+   if(!selectedSalesOutlet||!salesOutlets.some(o=>o.toLowerCase()===selectedSalesOutlet.toLowerCase()))return alert('Pilih outlet penjualan yang termasuk area kerja Anda.');
+   x=await sb.rpc('hm_set_sales_closing_with_payment_for_outlet',{
+     p_lead_id:leadId,p_stock_id:stockId,p_sale_price:salePrice,p_outlet:selectedSalesOutlet,p_team_member_ids:teamMemberIds,
      p_payment_account_id:paymentAccount,p_payment_method_id:paymentMethod,p_pay_now:payNow
    });
    if(x.error){if(waTab&&!waTab.closed)waTab.close();return alert('Closing gagal: '+x.error.message);}

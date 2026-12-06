@@ -205,4 +205,53 @@ BEGIN
   RETURN v_lead;
 END $$;
 
+
+-- Normalize transaction-area snapshots for legacy outlet labels used by sales.
+CREATE OR REPLACE FUNCTION public.hm_snapshot_sale_area_attribution()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,public,pg_temp AS $
+DECLARE v_lead public.leads%rowtype; v_org uuid;
+BEGIN
+  IF NEW.lead_id IS NOT NULL THEN
+    SELECT * INTO v_lead FROM public.leads WHERE id=NEW.lead_id;
+    IF FOUND THEN
+      NEW.content_creator_user_id:=coalesce(NEW.content_creator_user_id,v_lead.content_creator_user_id);
+      NEW.facilitator_user_id:=coalesce(NEW.facilitator_user_id,v_lead.facilitator_user_id);
+      NEW.operating_organization_id:=coalesce(NEW.operating_organization_id,v_lead.operating_organization_id);
+      NEW.cs_pic:=coalesce(NEW.cs_pic,v_lead.cs,v_lead.cs_claimed_by);
+    END IF;
+  END IF;
+  IF NEW.operating_organization_id IS NULL THEN
+    SELECT organization_id INTO v_org FROM public.outlets
+    WHERE active=true AND lower(trim(coalesce(internal_label,name)))=lower(trim(coalesce(NEW.outlet,''))) LIMIT 1;
+    IF v_org IS NULL AND lower(trim(coalesce(NEW.outlet,''))) IN
+      ('majesty refill phone','majesty space','majesty cell','majesty gadget','majesty store') THEN
+      SELECT id INTO v_org FROM public.operating_organizations
+      WHERE code='HELLO_MAJESTY_JATIM' AND active=true LIMIT 1;
+    ELSIF v_org IS NULL AND lower(trim(coalesce(NEW.outlet,'')))='majesty plaza iphone' THEN
+      SELECT id INTO v_org FROM public.operating_organizations
+      WHERE code='HELLO_MAJESTY_BALI' AND active=true LIMIT 1;
+    END IF;
+    NEW.operating_organization_id:=v_org;
+  END IF;
+  IF NEW.sales_closing IS NULL AND NEW.sales_user_id IS NOT NULL THEN
+    SELECT name INTO NEW.sales_closing FROM public.team_profiles
+    WHERE user_id=NEW.sales_user_id AND active=true LIMIT 1;
+  END IF;
+  RETURN NEW;
+END $;
+
+UPDATE public.sales_transactions
+SET operating_organization_id=(
+  SELECT id FROM public.operating_organizations
+  WHERE code=CASE
+    WHEN lower(trim(outlet)) IN ('majesty refill phone','majesty space','majesty cell','majesty gadget','majesty store')
+      THEN 'HELLO_MAJESTY_JATIM'
+    WHEN lower(trim(outlet))='majesty plaza iphone' THEN 'HELLO_MAJESTY_BALI'
+  END LIMIT 1
+)
+WHERE operating_organization_id IS NULL
+  AND lower(trim(coalesce(outlet,''))) IN
+    ('majesty refill phone','majesty space','majesty cell','majesty gadget','majesty store','majesty plaza iphone');
+
 COMMIT;

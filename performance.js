@@ -88,7 +88,7 @@
     const qTarget=Number(o.qualified_target||0),qActual=Number(o.qualified_actual||0);
     return '<div class="lead">'+
       '<div class="row" style="justify-content:space-between;align-items:center">'+
-        '<b style="font-size:16px">🏪 '+escP(o.outlet||'-')+'</b>'+
+        '<b style="font-size:16px">'+(o.target_scope==='REGION'?'🌐 Wilayah / Tim: ':'🏪 Outlet: ')+escP(o.outlet||'-')+'</b>'+
         '<span class="badge">'+unitPct+'% Unit</span>'+
       '</div>'+
       '<div class="stats" style="margin-top:9px">'+

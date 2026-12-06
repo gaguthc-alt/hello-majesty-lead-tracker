@@ -808,7 +808,7 @@ window.openFinanceSection=async function(section){
         const cr=await window.sb.rpc('management_team_commission_report_v2',{p_month_start:startDate});
         if(!cr.error){
           // Komisi Tim hanya untuk outlet operasional internal; mitra stockist tidak masuk rekap.
-          const internalCommissionOutlets=['Majesty Plaza iPhone','Majesty Refill Phone','Hello Majesty'];
+          const internalCommissionOutlets=['Majesty Plaza iPhone','Majesty Refill Phone','Hello Majesty Jatim'];
           commissionRows=(Array.isArray(cr.data)?cr.data:[]).filter(row=>
             internalCommissionOutlets.includes(String(row.outlet||'').trim())
           );
@@ -831,7 +831,7 @@ window.openFinanceSection=async function(section){
       let rewardRows=[];
       try{
         let rq=window.sb.from('monthly_outlet_targets').select('outlet,target_scope,closing_target,closing_actual,bonus_label,bonus_amount').eq('month_start',startDate);
-        rq=rq.neq('outlet','Majesty Space').eq('target_scope','OUTLET');
+        rq=rq.eq('target_scope','OUTLET');
         if(profile?.outlet && !profile?.is_management)rq=rq.eq('outlet',profile.outlet);
         const rr=await rq;
         if(rr.error)throw rr.error;

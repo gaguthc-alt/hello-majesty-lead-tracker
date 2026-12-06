@@ -4079,6 +4079,24 @@ async function hmRenderHomePerformance(){
      const orgResult=await db.rpc('home_operating_org_performance',{p_start:monthStart.toISOString(),p_end:monthEnd.toISOString()});
      if(!orgResult.error&&orgResult.data)jatimOrg=orgResult.data;
    }catch(orgError){console.warn('[HM] Jatim org performance unavailable:',orgError);}
+   // Target disimpan pada level area, bukan pada outlet fisik.
+   // Ambil target kedua area secara eksplisit agar kartu Bali dan Total tidak kosong/salah.
+   let areaTargets={};
+   try{
+     const {data:targetRows,error:targetError}=await db.from('monthly_outlet_targets')
+       .select('outlet,wa_target,qualified_target,closing_target')
+       .eq('month_start',monthKey).eq('active',true)
+       .in('outlet',['Hello Majesty Jatim','Hello Majesty Bali']);
+     if(targetError)throw targetError;
+     (targetRows||[]).forEach(t=>{
+       const key=String(t.outlet||'').trim().toUpperCase();
+       areaTargets[key]={
+         claim_cs:Number(t.wa_target||0),
+         handover:Number(t.qualified_target||0),
+         sales_closing:Number(t.closing_target||0)
+       };
+     });
+   }catch(targetError){console.warn('[HM] Area targets unavailable:',targetError);}
    let personalSections='',teamSections='',overallSection='';
    const regionalGroups={
      'HELLO MAJESTY JATIM':{names:['JATIM'],team:{},targets:{}},
@@ -4090,12 +4108,11 @@ async function hmRenderHomePerformance(){
        handover:Number(jatimOrg.team?.handover||0),
        sales_closing:Number(jatimOrg.team?.closing||0)
      };
-     regionalGroups['HELLO MAJESTY JATIM'].targets={
-       claim_cs:Number(jatimOrg.targets?.leads||0),
-       handover:Number(jatimOrg.targets?.handover||0),
-       sales_closing:Number(jatimOrg.targets?.closing||0)
-     };
    }
+   Object.entries(areaTargets).forEach(([key,target])=>{
+     const region=key==='HELLO MAJESTY JATIM'?'HELLO MAJESTY JATIM':key==='HELLO MAJESTY BALI'?'HELLO MAJESTY BALI':null;
+     if(region)regionalGroups[region].targets=target;
+   });
    const addMetrics=(target,source)=>{
      ['claim_cs','handover','sales_closing'].forEach(key=>{target[key]=Number(target[key]||0)+Number(source?.[key]||0);});
    };

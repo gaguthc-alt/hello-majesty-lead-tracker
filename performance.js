@@ -208,7 +208,7 @@
       getExtra(owner,outlet).wa_masuk++;
     });
     (leadRows.data||[]).filter(l=>new Date(l.created_at)>=new Date(start)&&new Date(l.created_at)<new Date(end)).forEach(l=>getExtra(l.cs,outletForLead(l)).leads++);
-    (closingResult.data||[]).forEach(r=>{const x=getExtra(r.employee_name,r.outlet);x.lead_closing=Number(r.lead_closing||0);x.walkin_closing=Number(r.walkin_closing||0);x.unlinked_closing=Number(r.unlinked_closing||0);x.total_closing=Number(r.total_closing||0);});
+    (closingResult.data||[]).forEach(r=>{const x=getExtra(r.employee_name,organizationForOutlet(r.outlet));x.lead_closing=Number(r.lead_closing||0);x.walkin_closing=Number(r.walkin_closing||0);x.unlinked_closing=Number(r.unlinked_closing||0);x.total_closing=Number(r.total_closing||0);});
     const byKey=new Map(result.map(r=>[String(r.employee_name||'-').trim().toLowerCase()+'|'+String(r.outlet||'-').trim().toLowerCase(),r]));
     extra.forEach((v,k)=>{const r=byKey.get(k);if(r)Object.assign(r,v);else{const [employee_name,outlet]=k.split('|');const row={employee_name,outlet,claim_cs:0,handover:0,claim_sales:0,cs_closing:0,sales_closing:0,hunter_closing:0,...v};result.push(row);}});
     // Hasil akhir sudah dikelompokkan per orang dan organisasi area.

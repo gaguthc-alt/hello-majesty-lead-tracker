@@ -7,7 +7,7 @@
   await base.apply(this,arguments);
   const root=document.getElementById('cpBody');if(!root)return;
   const box=document.createElement('section');box.id='cpFunnel';box.style.cssText='margin-top:18px;padding:14px;border:1px solid #dbe3ee;border-radius:16px;background:#fff';
-  box.innerHTML='<h3 style="margin:0 0 6px">📊 CONTENT PERFORMANCE FUNNEL</h3><div class="small">Melacak perjalanan lead per Content Creator berdasarkan ID lead yang sama.</div><div class="small" id="cpfStatus" style="margin:10px 0">⏳ Menghitung funnel...</div><div id="cpfRows"></div><div class="small" style="margin-top:12px;color:#64748b">WA masuk dihitung dari pesan inbound yang sudah terhubung ke lead. Closing operasional dihitung dari event SALES_CLOSING. Omzet dan laba belum ditampilkan karena memerlukan akses laporan transaksi khusus Management.</div>';
+  box.innerHTML='<h3 style="margin:0 0 6px">📊 CONTENT PERFORMANCE FUNNEL</h3><div class="small">Melacak perjalanan lead per Content Creator berdasarkan ID lead yang sama.</div><div class="small" id="cpfStatus" style="margin:10px 0">⏳ Menghitung funnel...</div><div id="cpfRows"></div><div class="small" style="margin-top:12px;color:#64748b">Leads dihitung dari lead yang terhubung dengan pesan inbound. Closing operasional dihitung dari event SALES_CLOSING. Omzet dan laba belum ditampilkan karena memerlukan akses laporan transaksi khusus Management.</div>';
   root.appendChild(box);
   try{
    const now=new Date();const p={start:new Date(now.getFullYear(),now.getMonth(),1),end:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)};
@@ -44,7 +44,7 @@
     if(a.metric==='claim_cs')historicalLeadCount+=n;
    });
    const rows=Object.values(groups).sort((a,b)=>b.leadIds.size-a.leadIds.size);
-   const th=['Content Creator','WA Masuk','CS Claim','CS Handover','Sales Claim','Closing'];
+   const th=['Content Creator','Leads','CS Claim','CS Handover','Sales Claim','Closing'];
    const table='<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:690px"><thead><tr>'+th.map(x=>'<th style="padding:9px 7px;text-align:left;border-bottom:1px solid #dbe3ee">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(g=>'<tr><td style="padding:9px 7px;border-bottom:1px solid #edf1f6;font-weight:700">'+escF(g.name)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.wa.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.claim.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.handover.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.salesClaim.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.closing.size)+'</td></tr>').join('')+'</tbody></table></div>';
    document.getElementById('cpfRows').innerHTML=table;
    document.getElementById('cpfStatus').textContent=fmt(leads.length+historicalLeadCount)+' lead dalam periode · '+fmt((msgQ.data||[]).length)+' pesan inbound terhubung · '+fmt(historicalLeadCount)+' lead historis WhatsApp lama ikut dihitung.';

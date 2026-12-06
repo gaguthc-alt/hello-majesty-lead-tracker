@@ -77,7 +77,7 @@
     const canSee=allowed();
     document.querySelectorAll('button,a,[role="button"],.role-home-submenu-item').forEach(el=>{
       const label=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();
-      if(label.includes('Pengaturan Target Outlet')){
+      if(label.includes('Pengaturan Target Organisasi')){
         el.style.display=canSee?'':'none';
         el.setAttribute('aria-hidden',canSee?'false':'true');
       }

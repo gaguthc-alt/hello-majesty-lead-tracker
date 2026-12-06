@@ -2554,7 +2554,8 @@ async function start(u,authClient){
   }catch(extraErr){console.warn('[HM] Role tambahan gagal dimuat:',extraErr);}
   const displayRoles=getActiveRoles();
   const displayPosition=String(profile?.role||'').trim()|| (profile?.is_management?'Management':displayRoles.join(' + '));
-  $('identity').textContent=profile.name+' • '+displayPosition+(window.hmOperatingOrgMemberships?.length?' • Tim '+(window.hmOperatingOrgMemberships.map(x=>x.member_name||'').filter(Boolean)[0]||'Area'):'');
+  const areaLabel=hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')?'Hello Majesty Jatim':hmHasOperatingOrg('02f0487e-8e5f-40f2-ac2e-86c31895fade')?'Hello Majesty Bali':'';
+  $('identity').textContent=profile.name+' • '+displayPosition+(areaLabel?' • '+areaLabel:'');
 
   // RENDER HOME FIRST. Permission/menu logic must never be able to leave
   // the authenticated user with a blank dashboard.

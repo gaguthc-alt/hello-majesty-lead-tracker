@@ -448,8 +448,13 @@ async function loadInboxProfile(){
   const {data,error}=await withInboxTimeout(sb.from('team_profiles').select('*').eq('user_id',me.id).maybeSingle(),'Memuat profil akun',10000);
   if(error)throw error;
   profile=data||{};
-  const role=[profile.role,profile.position,profile.access_role,profile.account_role,profile.user_role,profile.department].filter(Boolean).join(' ').trim().toUpperCase().replace(/_/g,' ');
-  let canCS=role.includes('CS'),canSales=role.includes('SALES');
+  let activeRoleNames=[profile.role,profile.position,profile.access_role,profile.account_role,profile.user_role,profile.department].filter(Boolean).map(x=>String(x).trim().toUpperCase().replace(/[_-]+/g,' '));
+  try{
+    const extra=await withInboxTimeout(sb.from('team_additional_roles').select('role').eq('user_id',me.id).eq('active',true),'Memuat role tambahan',8000);
+    if(!extra.error)activeRoleNames.push(...(extra.data||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')));
+  }catch(_e){}
+  const role=[...new Set(activeRoleNames)].join(' ');
+  let canCS=activeRoleNames.includes('CS'),canSales=activeRoleNames.includes('SALES');
   try{
     const {data:permission,error:permissionError}=await withInboxTimeout(sb.from('team_permissions').select('can_cs,can_sales,can_technician').eq('name',profile.name||'').eq('outlet',profile.outlet||'').eq('active',true).limit(1).maybeSingle(),'Memuat izin akun',8000);
     if(!permissionError&&permission){canCS=canCS||permission.can_cs===true;canSales=canSales||permission.can_sales===true;canInboxTechnician=permission.can_technician===true;}

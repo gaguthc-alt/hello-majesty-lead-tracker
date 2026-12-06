@@ -2528,7 +2528,7 @@ async function start(u,authClient){
    const rows=Array.isArray(permRows)?permRows:[];
    const areaIds=Array.isArray(window.hmOperatingOrgIds)?window.hmOperatingOrgIds:[];
    const isJatimMember=areaIds.includes('0860761c-5b54-45c5-8b91-03db151b1a5c');
-   const isBaliMember=areaIds.includes('REPLACE_BALI_ORG_ID_AFTER_VERIFICATION');
+   const isBaliMember=areaIds.includes('02f0487e-8e5f-40f2-ac2e-86c31895fade');
    const areaPermissionOutlet=isJatimMember?'HELLO MAJESTY JATIM':isBaliMember?'HELLO MAJESTY BALI':'';
    p=areaPermissionOutlet?rows.find(x=>String(x.outlet||'').trim().toUpperCase()===areaPermissionOutlet)||{}:{};
    window.hmLeadOutlets=[];

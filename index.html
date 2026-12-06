@@ -7788,11 +7788,13 @@ async function submitStockClosingApproval(id){
  const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
  const financeAccountResult=financeAccountName?await sb.from('financial_accounts').select('id,name').eq('active',true).ilike('name',financeAccountName).maybeSingle():{data:null};
   const financeAccount=financeAccountResult?.data||null;
- const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):($('saleAccount')?.value||null)):null;
+ const paymentMethodCode=String($('salePayment')?.selectedOptions?.[0]?.dataset?.code||paymentMode||'').trim().toUpperCase();
+ const isCashPayment=paymentMethodCode==='CASH';
+ const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):(isCashPayment?null:($('saleAccount')?.value||null))):null;
  if(paymentMode==='PAY_LATER'&&!$('payLaterProvider')?.value)return alert('Untuk Pay Later, wajib pilih provider.');
  const paymentMethod=payNow?(paymentMode==='PAY_LATER'?$('payLaterProvider').value:paymentMode):null;
  if(payNow&&!paymentMethod)return alert('Metode pembayaran wajib dipilih.');
- if(payNow&&paymentMode!=='PAY_LATER'&&!paymentAccount)return alert('Untuk pembayaran ini, wajib pilih Kas/Bank penerima.');
+ if(payNow&&!isCashPayment&&paymentMode!=='PAY_LATER'&&!paymentAccount)return alert('Untuk pembayaran non-tunai, wajib pilih Kas/Bank penerima.');
  const fee=Math.max(Number(document.getElementById('financeEstimatedFee')?.value||0),0);
  const financeRequestedAmount=Math.max(Number(document.getElementById('financeRequestedAmount')?.value||0),0);
  const cashPayment=Math.max(Number(document.getElementById('financeCashPayment')?.value||0),0);

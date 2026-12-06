@@ -6621,12 +6621,13 @@ async function renderTargetBoard(){
 
 async function openTargetSettings(){
  const monthNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+ // Target ditetapkan pada organisasi area, bukan outlet fisik.
  const defaults=[
-  {outlet:'Majesty Plaza iPhone',label:'Hello Majesty Bali',wa_target:300,qualified_target:175,closing_target:40,nominal_target:33000000},
-  {outlet:'Hello Majesty',label:'Hello Majesty · Jatim',wa_target:200,qualified_target:100,closing_target:25,nominal_target:0,bonus_label:'',bonus_amount:0}
+  {outlet:'Hello Majesty Bali',label:'Hello Majesty Bali',organization_id:'02f0487e-8e5f-40f2-ac2e-86c31895fade'},
+  {outlet:'Hello Majesty Jatim',label:'Hello Majesty Jatim',organization_id:'0860761c-5b54-45c5-8b91-03db151b1a5c'}
  ];
- $('mt').textContent='⚙️ Target Outlet Bulanan';
- $('mb').innerHTML='<div class="box"><div class="small">Atur target per outlet dan per bulan. Perubahan bulan tidak mengubah target bulan lain.</div><label>Bulan Target</label><input type="month" id="hmMonthlyTargetMonth" value="'+monthNow()+'" onchange="window.hmRenderMonthlyTargets()"><div id="hmMonthlyTargetList" style="margin-top:12px"><div class="small">Memuat target…</div></div></div>';
+ $('mt').textContent='⚙️ Target Area Bulanan';
+ $('mb').innerHTML='<div class="box"><div class="small">Atur target berdasarkan area operasional. Target berlaku untuk seluruh tim di area tersebut, bukan per outlet. Perubahan bulan tidak mengubah target bulan lain.</div><label>Bulan Target</label><input type="month" id="hmMonthlyTargetMonth" value="'+monthNow()+'" onchange="window.hmRenderMonthlyTargets()"><div id="hmMonthlyTargetList" style="margin-top:12px"><div class="small">Memuat target…</div></div></div>';
  $('modal').classList.remove('hidden');
  window.hmRenderMonthlyTargets=async function(){
   const month=document.getElementById('hmMonthlyTargetMonth')?.value;
@@ -6634,61 +6635,60 @@ async function openTargetSettings(){
   if(!month||!list)return;
   list.innerHTML='<div class="box">⏳ Memuat target bulan '+esc(month)+'…</div>';
   try{
-   if(!window.sb&&!sb)throw new Error('Koneksi database belum siap. Muat ulang halaman.');
    const client=window.sb||sb;
-   const {data,error}=await client.from('monthly_outlet_targets').select('*').eq('month_start',month+'-01');
+   if(!client)throw new Error('Koneksi database belum siap. Muat ulang halaman.');
+   const {data,error}=await client.from('monthly_outlet_targets').select('*').eq('month_start',month+'-01').in('outlet',defaults.map(x=>x.outlet));
    if(error)throw error;
    const rows=data||[];
    list.innerHTML=defaults.map((base,i)=>{
-    const row=rows.find(x=>String(x.outlet)===base.outlet)||base;
-    const v=(key)=>Number(row[key]||0);
+    const row=rows.find(x=>String(x.outlet)===base.outlet)||{};
+    const v=key=>Number(row[key]||0);
     return '<div class="box" style="margin-top:12px;border:1px solid #d0d5dd">'+
-     '<h3 style="margin:0 0 8px">🏪 '+esc(base.label||base.outlet)+'</h3>'+
+     '<h3 style="margin:0 0 8px">🏢 '+esc(base.label)+'</h3>'+
+     '<div class="small">Target berlaku lintas outlet untuk seluruh anggota tim area ini.</div>'+
      '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+
-      '<div><label>Target WA Masuk</label><input type="number" min="0" id="hmTwa_'+i+'" value="'+v('wa_target')+'"></div>'+
-      '<div><label>Target Handover CS</label><input type="number" min="0" id="hmThand_'+i+'" value="'+v('qualified_target')+'"></div>'+
+      '<div><label>Target Leads Terdaftar</label><input type="number" min="0" id="hmTwa_'+i+'" value="'+v('wa_target')+'"></div>'+
+      '<div><label>Target Handover</label><input type="number" min="0" id="hmThand_'+i+'" value="'+v('qualified_target')+'"></div>'+
       '<div><label>Target Closing (Unit)</label><input type="number" min="0" id="hmTclose_'+i+'" value="'+v('closing_target')+'"></div>'+
       '<div><label>Target Laba (Rp)</label><input type="number" min="0" step="1000" id="hmTprofit_'+i+'" value="'+v('nominal_target')+'"></div>'+
       '<div><label>Nama Reward</label><input id="hmTbonuslabel_'+i+'" value="'+esc(row.bonus_label||'')+'"></div>'+
       '<div><label>Nominal Reward (Rp)</label><input type="number" min="0" step="1000" id="hmTbonus_'+i+'" value="'+v('bonus_amount')+'"></div>'+
-     '</div><button class="success" style="width:100%;margin-top:10px" type="button" onclick="window.hmSaveMonthlyTarget('+i+')">💾 Simpan Target '+esc(base.label||base.outlet)+'</button></div>';
+     '</div><button class="success" style="width:100%;margin-top:10px" type="button" onclick="window.hmSaveMonthlyTarget('+i+')">💾 Simpan Target '+esc(base.label)+'</button></div>';
    }).join('');
    window.hmSaveMonthlyTarget=async function(i){
     const monthValue=document.getElementById('hmMonthlyTargetMonth')?.value;
-    if(!monthValue)return;
+    if(!monthValue||!defaults[i])return;
     const number=id=>Math.max(0,Number(document.getElementById(id+'_'+i)?.value||0));
     const payload={
-     month_start:monthValue+'-01',
-     outlet:defaults[i].outlet,
-     wa_target:number('hmTwa'),
-     qualified_target:number('hmThand'),
-     closing_target:number('hmTclose'),
-     nominal_target:number('hmTprofit'),
+     month_start:monthValue+'-01',outlet:defaults[i].outlet,
+     wa_target:number('hmTwa'),qualified_target:number('hmThand'),
+     closing_target:number('hmTclose'),nominal_target:number('hmTprofit'),
      bonus_label:document.getElementById('hmTbonuslabel_'+i)?.value||'',
-     bonus_amount:number('hmTbonus'),
-     active:true,
-     updated_at:new Date().toISOString()
+     bonus_amount:number('hmTbonus'),active:true,updated_at:new Date().toISOString()
     };
     const client=window.sb||sb;
     const {error}=await client.from('monthly_outlet_targets').upsert(payload,{onConflict:'month_start,outlet'});
     if(error){alert('Target gagal disimpan: '+error.message);return;}
-    if(defaults[i].outlet==='Hello Majesty'){
-     const orgPayload={organization_id:'0860761c-5b54-45c5-8b91-03db151b1a5c',month_start:payload.month_start,wa_target:payload.wa_target,handover_target:payload.qualified_target,closing_target:payload.closing_target,nominal_target:payload.nominal_target,active:true,updated_at:payload.updated_at};
-     const {error:orgError}=await client.from('operating_org_monthly_targets').upsert(orgPayload,{onConflict:'organization_id,month_start'});
-     if(orgError){alert('Target outlet tersimpan, tetapi sinkronisasi target organisasi Jatim gagal: '+orgError.message+'. Mohon periksa sebelum mengubah target lagi.');return;}
-    }
-    alert('Target '+(defaults[i].label||defaults[i].outlet)+' bulan '+monthValue+' berhasil disimpan dan disinkronkan.');
+    const orgPayload={
+     organization_id:defaults[i].organization_id,month_start:payload.month_start,
+     wa_target:payload.wa_target,handover_target:payload.qualified_target,
+     closing_target:payload.closing_target,nominal_target:payload.nominal_target,
+     active:true,updated_at:payload.updated_at
+    };
+    const {error:orgError}=await client.from('operating_org_monthly_targets').upsert(orgPayload,{onConflict:'organization_id,month_start'});
+    if(orgError){alert('Target area tersimpan, tetapi sinkronisasi dashboard organisasi gagal: '+orgError.message+'. Mohon audit sebelum mengubah target lagi.');return;}
+    alert('Target '+defaults[i].label+' bulan '+monthValue+' berhasil disimpan dan disinkronkan.');
     await window.hmRenderMonthlyTargets();
    };
   }catch(e){
-   console.error('[HM monthly outlet targets]',e);
+   console.error('[HM monthly area targets]',e);
    list.innerHTML='<div class="box" style="border:1px solid #fda29b;color:#b42318">Gagal memuat target: '+esc(e?.message||String(e))+'</div>';
   }
  };
  await window.hmRenderMonthlyTargets();
 }
 async function saveTarget(outlet){
- const idx=['Majesty Plaza iPhone','Majesty Refill Phone','Hello Majesty'].indexOf(outlet);
+ const idx=['Hello Majesty Bali','Hello Majesty Jatim'].indexOf(outlet);
  return idx>=0?window.hmSaveMonthlyTarget?.(idx):undefined;
 }
  // Expose modal actions globally for inline onclick handlers.

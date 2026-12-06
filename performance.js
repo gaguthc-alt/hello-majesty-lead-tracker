@@ -179,7 +179,7 @@
       }
     });
     let result=[...byPerson.values()];
-    // WA Masuk dihitung dari percakapan baru berdasarkan nomor bisnis penerima,
+    // Leads dihitung dari lead baru berdasarkan nomor bisnis penerima,
     // terpisah dari Lead yang disimpan CS. Rizky + Aca -> Hello Majesty; Tyo -> Plaza.
     // Periode menggunakan first_inbound_at agar pesan berulang tidak dihitung sebagai pelanggan baru.
     const [leadRows,conversationRows,closingResult]=await Promise.all([

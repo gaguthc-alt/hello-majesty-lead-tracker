@@ -6394,7 +6394,7 @@ function viewerLead(l){
  const mg=!!profile?.is_management||roles.includes('MANAGEMENT')||role.includes('MANAGEMENT');
  const fac=roles.some(r=>r==='FASILITATOR'||r.startsWith('FASILITATOR '));
  if(mg)return true;
- const scope=hmLeadScopeAllows(l?.outlet);
+ const scope=hmLeadScopeAllows(l);
  if(!scope)return false;
  // Facilitator monitors every lead in their own area, without gaining edit rights.
  if(fac)return true;

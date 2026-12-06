@@ -118,7 +118,7 @@
   function shareTargetCard(card){
     const text=card.innerText||card.textContent||'';
     const outlet=(text.match(/TARGET\s+([^\n]+)/i)||[])[1]||'Outlet';
-    const wa=parseMetric(text,'WA'),handover=parseMetric(text,'Handover'),closing=parseMetric(text,'Closing');
+    const leads=parseMetric(text,'Leads'),handover=parseMetric(text,'Handover'),closing=parseMetric(text,'Closing');
     const profitTargetMatch=text.match(/Target Laba\s*([\d.,]+)\s*(jt|juta|m|rb|ribu)?/i);
     let profitTarget=0;
     if(profitTargetMatch){
@@ -131,7 +131,7 @@
     const date=new Date();
     const month=date.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
     const line=(label,m)=>m?label+': '+m.actual.toLocaleString('id-ID')+'/'+m.target.toLocaleString('id-ID')+' ('+(m.target?Math.round(m.actual/m.target*100):0)+'%) • kurang '+Math.max(0,m.target-m.actual).toLocaleString('id-ID'):null;
-    const parts=[line('📲 WA',wa),line('🤝 Handover',handover),line('🏆 Closing',closing)].filter(Boolean);
+    const parts=[line('🗂️ Leads',leads),line('🤝 Handover',handover),line('🏆 Closing',closing)].filter(Boolean);
     if(profitTarget>0&&profitActual!==null)parts.push('📈 Laba: Rp'+Math.round(profitActual).toLocaleString('id-ID')+'/Rp'+Math.round(profitTarget).toLocaleString('id-ID')+' ('+Math.round(profitActual/profitTarget*100)+'%) • kurang Rp'+Math.max(0,profitTarget-profitActual).toLocaleString('id-ID'));
     const message='🎯 *UPDATE TARGET — HELLO MAJESTY*\n🏪 *'+outlet.trim()+'*\n📅 '+month+' • sisa waktu '+remaining+' hari\n\n'+parts.join('\n')+'\n\n💪 *Kita masih punya kesempatan untuk mengejar target!* Fokus pada aktivitas yang menghasilkan: follow-up tepat waktu, handover berkualitas, dan closing yang sah. Setiap lead ditangani dengan serius, setiap hari ada kemajuan.\n\nAyo saling bantu dan jaga semangat sampai akhir bulan. Target ini kita kejar bersama!\n\n*Hello Majesty — Built on Trust.*';
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener');
@@ -145,7 +145,7 @@
       let card=heading.parentElement;
       for(let i=0;i<7&&card;i++,card=card.parentElement){
         const text=card.innerText||card.textContent||'';
-        if(/WA/i.test(text)&&/Handover/i.test(text)&&/Closing/i.test(text)&&/Target Laba/i.test(text))break;
+        if(/Leads/i.test(text)&&/Handover/i.test(text)&&/Closing/i.test(text)&&/Target Laba/i.test(text))break;
       }
       if(!card||card===document.body)return;
       if(card.dataset.hmTargetShareAdded==='1')return;

@@ -132,6 +132,7 @@
     }
     if(!x)throw lastError||new Error('Laporan gagal dimuat.');
     const isStockistOutlet=name=>/^(majesty cell|majesty gadget|majesty store)$/i.test(String(name||'').trim());
+    const organizationForOutlet=name=>{const n=String(name||'').trim().toLowerCase();if(n==='majesty plaza iphone'||n==='hello majesty bali')return 'Hello Majesty Bali';if(['majesty refill phone','majesty space','hello majesty','hello majesty jatim','jatim'].includes(n))return 'Hello Majesty Jatim';return String(name||'-').trim()||'-';};
     // Stockist adalah pemilik/sumber stok, bukan outlet operasional funnel lead dan closing.
     // Jangan tampilkan Majesty Cell, Majesty Gadget, atau Majesty Store pada laporan performa tim.
     let rows=(x.data||[]).filter(r=>!isStockistOutlet(r.outlet));
@@ -142,7 +143,7 @@
     const allowedOutlets=new Set(rows.map(r=>String(r.outlet||'').trim().toLowerCase()).filter(Boolean));
     const h=await sb.from('lead_events').select('employee_name,outlet').eq('event_type','BUYBACK_CLOSING').gte('event_at',start).lt('event_at',end);
     if(h.error)throw h.error;
-    let hunterRows=(h.data||[]).filter(r=>!isStockistOutlet(r.outlet));
+    let hunterRows=(h.data||[]).filter(r=>!isStockistOutlet(r.outlet)).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
     if(!canViewAll){ hunterRows=hunterRows.filter(r=>allowedOutlets.has(String(r.outlet||'').trim().toLowerCase())); }
     // Pengajuan langsung tanpa Lead: hitung sebagai Hunter Closing dari stok yang diajukan.
     // Jika akses baca stock_units dibatasi oleh RLS, laporan utama tetap berjalan.
@@ -152,7 +153,7 @@
         const ids=[...new Set(direct.data.map(x=>x.hunter_user_id).filter(Boolean))];
         const prof=ids.length?await sb.from('team_profiles').select('user_id,name').in('user_id',ids):{data:[]};
         const names=new Map((prof.data||[]).map(p=>[String(p.user_id),p.name]));
-        direct.data.forEach(x=>hunterRows.push({employee_name:names.get(String(x.hunter_user_id))||'-',outlet:x.outlet||'-'}));
+        direct.data.forEach(x=>hunterRows.push({employee_name:names.get(String(x.hunter_user_id))||'-',outlet:organizationForOutlet(x.outlet)}));
       }
     }catch(ex){console.warn('[HM] Direct buyback performance unavailable',ex);}
     const hm={}; hunterRows.forEach(e=>{const k=String(e.employee_name||'')+'|'+String(e.outlet||'');hm[k]=(hm[k]||0)+1;});
@@ -192,7 +193,7 @@
     if(closingResult.error)throw closingResult.error;
     const extra=new Map();
     const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{wa_masuk:0,leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
-    const outletForLead=l=>{const name=String(l.outlet||'').trim();return /^hello majesty(?: jatim)?$/i.test(name)?'Hello Majesty Jatim':(name||'-');};
+    const outletForLead=l=>organizationForOutlet(l.outlet);
     // Satu baris chat_conversations = satu siklus pelanggan.
     // Resolver webhook membuat baris baru hanya setelah jeda inbound >= 7 hari.
     // Jangan deduplikasi nomor pelanggan: nomor yang sama dapat memulai siklus
@@ -201,8 +202,8 @@
       const phone=String(c.whatsapp_business_phone||'').replace(/\D/g,'');
       let outlet='';
       const mergedFromDec=new Date(start)>=new Date('2026-12-01T00:00:00+08:00');
-      if(phone==='628133183161'||phone==='6285177624664')outlet='Majesty Refill Phone';
-      else if(phone==='6281330002646')outlet='Majesty Plaza iPhone';
+      if(phone==='628133183161'||phone==='6285177624664')outlet='Hello Majesty Jatim';
+      else if(phone==='6281330002646')outlet='Hello Majesty Bali';
       else return;
       const owner=String(c.whatsapp_account_owner||'').trim()||'-';
       getExtra(owner,outlet).wa_masuk++;
@@ -405,8 +406,8 @@
       try{
         const rows=await getFunnel(period.value);
         const selected=region.value, key=metric.value;
-        const isJatim=o=>['JATIM','HELLO MAJESTY','HELLO MAJESTY JATIM','MAJESTY REFILL PHONE','MAJESTY SPACE'].includes(String(o||'').trim().toUpperCase());
-        const isBali=o=>String(o||'').trim().toUpperCase()==='MAJESTY PLAZA IPHONE';
+        const isJatim=o=>String(o||'').trim().toUpperCase()==='HELLO MAJESTY JATIM';
+        const isBali=o=>String(o||'').trim().toUpperCase()==='HELLO MAJESTY BALI';
         const filtered=rows.filter(r=>selected==='ALL'||(selected==='JATIM'?isJatim(r.outlet):isBali(r.outlet)));
         const people=new Map();
         filtered.forEach(r=>{

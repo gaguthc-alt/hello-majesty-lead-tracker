@@ -4270,14 +4270,14 @@ async function hmOpenTechnicianService(){
  const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(v=>String(v||'').trim().toUpperCase().replace(/_/g,' '));
  const technician=!!window.hmCanTechnician||roles.includes('TECHNICIAN')||roles.includes('TEKNISI')||String(profile?.role||'').trim().toUpperCase()==='TECHNICIAN'||String(profile?.role||'').trim().toUpperCase()==='TEKNISI';
  if(!technician&&!profile?.is_management)return alert('Menu ini khusus Teknisi yang memiliki izin aktif.');
- const outlet=String(profile?.outlet||'').trim();
+ const areaLabel=hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')?'Hello Majesty Jatim':hmHasOperatingOrg('02f0487e-8e5f-40f2-ac2e-86c31895fade')?'Hello Majesty Bali':'Tim Area';
  const name=String(profile?.name||'').trim();
  title.textContent='🔧 Service Saya';
- host.innerHTML='<div class="box small">⏳ Memuat antrian service khusus outlet Anda...</div>';
+ host.innerHTML='<div class="box small">⏳ Memuat antrian service dalam area '+esc(areaLabel)+'...</div>';
  $('modal').classList.remove('hidden');
  try{
-  // Fetch langsung agar inbox Teknisi tidak bergantung pada cache Lead Tracker.
-  const {data,error}=await sb.from('leads').select('*').eq('need_type','SERVICE').eq('outlet',outlet)
+  // Scope service mengikuti operating_org_members dan RLS, bukan outlet profil.
+  const {data,error}=await sb.from('leads').select('*').eq('need_type','SERVICE')
    .or('service_pic.eq.'+name+',and(service_pic.is.null,service_status.eq.MENUNGGU PIC)')
    .order('updated_at',{ascending:false});
   if(error)throw error;
@@ -4285,7 +4285,7 @@ async function hmOpenTechnicianService(){
   for(const row of rows){const i=(leads||[]).findIndex(x=>String(x.lead_id)===String(row.lead_id));if(i>=0)leads[i]=row;else leads.push(row);}
   const assigned=rows.filter(l=>String(l.service_pic||'').trim().toLowerCase()===name.toLowerCase());
   const waiting=rows.filter(l=>!String(l.service_pic||'').trim());
-  host.innerHTML='<div class="box"><h3>🔧 Antrian Service — '+esc(outlet)+'</h3><p class="small">Hanya pekerjaan SERVICE di outlet Anda. Handover SERVICE diarahkan khusus kepada Imas.</p><div class="stats"><div class="stat"><div class="small">Menunggu Claim</div><b>'+waiting.length+'</b></div><div class="stat"><div class="small">Ditangani Anda</div><b>'+assigned.length+'</b></div></div></div>'+
+  host.innerHTML='<div class="box"><h3>🔧 Antrian Service — '+esc(areaLabel)+'</h3><p class="small">Pekerjaan SERVICE dalam area tim Anda. Hak claim dan perubahan mengikuti role serta PIC.</p><div class="stats"><div class="stat"><div class="small">Menunggu Claim</div><b>'+waiting.length+'</b></div><div class="stat"><div class="small">Ditangani Anda</div><b>'+assigned.length+'</b></div></div></div>'+
    (waiting.length?'<h3>Menunggu Claim</h3>'+waiting.map(l=>'<div style="margin-bottom:10px">'+card(l)+'<button class="success" type="button" style="margin-top:6px" onclick="claimFromLink(&quot;'+esc(l.lead_id)+'&quot;)">🔧 Claim Service</button></div>').join(''):'<div class="box small">Tidak ada service yang menunggu claim.</div>')+
    (assigned.length?'<h3>Service yang Ditangani</h3>'+assigned.map(l=>card(l)).join(''):'<div class="box small">Belum ada pekerjaan service yang ditugaskan kepada Anda.</div>');
  }catch(e){

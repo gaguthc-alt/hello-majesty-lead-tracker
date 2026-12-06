@@ -6,15 +6,15 @@ Production integration for Sambungan WhatsApp in the existing Hello Majesty Lead
 - Every inbound WhatsApp number is normalized and upserted into `public.customers`.
 - `customers.whatsapp_normalized` is unique; `chat_conversations.customer_id` links a conversation to one customer record.
 - Repeated messages from the same number reuse the same contact and conversation.
-- Contacts are saved independently of lead qualification. Spam/general questions remain contacts and do not inflate lead KPIs.
+- Contacts are saved independently of Lead registration. Spam/general questions remain contacts and do not inflate Leads KPIs.
 - A returning contact previously marked `NOT_LEAD` is reopened for CS review when a new inbound message arrives.
 
-## CS qualification
-- Only the claimed chat PIC can mark a conversation `NOT_LEAD` or create/link a lead.
+## Leads review by CS
+- Only the claimed chat PIC can mark a conversation `NOT_LEAD` or create/link a Lead.
 - `hm_review_whatsapp_conversation(uuid,text,...)` validates the active CS profile and outlet permission.
 - New purchase leads are created through the existing `create_lead` RPC; the existing `leads` table and claim workflow remain the source of truth.
-- Qualification score is stored in `chat_conversations.lead_qualification_score` and `leads.initial_data`.
-- Score guide: 0–39 = CS follow-up; 40–69 = QUALIFIED; 70–100 = POTENSIAL.
+- Legacy qualification metadata may remain in `chat_conversations.lead_qualification_score` and `leads.initial_data` for compatibility; it is not a workflow stage or KPI.
+- The operational flow has no Qualified stage. After CS registers or links a Lead, the next operational stage is Handover to Sales.
 - Existing active lead by the same phone/outlet is linked rather than duplicated.
 
 ## Handover

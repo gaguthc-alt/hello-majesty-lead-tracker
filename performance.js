@@ -86,15 +86,15 @@
     const unitPct=pct(closingActual,closingTarget);
     const profitPct=pct(profitActual,profitTarget);
     const waTarget=Number(o.wa_target||0),waActual=Number(o.wa_actual||0);
-    const qTarget=Number(o.qualified_target||0),qActual=Number(o.qualified_actual||0);
+    const handoverTarget=Number(o.qualified_target||0),handoverActual=Number(o.handover_actual||0);
     return '<div class="lead">'+
       '<div class="row" style="justify-content:space-between;align-items:center">'+
         '<b style="font-size:16px">'+(o.target_scope==='REGION'?'🌐 Wilayah / Tim: ':'🏪 Outlet: ')+escP(o.outlet||'-')+'</b>'+
         '<span class="badge">'+unitPct+'% Unit</span>'+
       '</div>'+
       '<div class="stats" style="margin-top:9px">'+
-        '<div class="stat"><div class="small">📲 WA</div><div class="num">'+fmt(waActual)+' / '+fmt(waTarget)+'</div><div class="small">'+pct(waActual,waTarget)+'%</div></div>'+
-        '<div class="stat"><div class="small">🔍 Qualified</div><div class="num">'+fmt(qActual)+' / '+fmt(qTarget)+'</div><div class="small">'+pct(qActual,qTarget)+'%</div></div>'+
+        '<div class="stat"><div class="small">🗂️ Leads</div><div class="num">'+fmt(waActual)+' / '+fmt(waTarget)+'</div><div class="small">'+pct(waActual,waTarget)+'%</div></div>'+
+        '<div class="stat"><div class="small">🤝 Handover</div><div class="num">'+fmt(handoverActual)+' / '+fmt(handoverTarget)+'</div><div class="small">'+pct(handoverActual,handoverTarget)+'%</div></div>'+
         '<div class="stat"><div class="small">🏆 Closing</div><div class="num">'+fmt(closingActual)+' / '+fmt(closingTarget)+'</div><div class="small">'+unitPct+'%</div></div>'+
       '</div>'+
       (profile?.is_management?'<div class="box" style="margin:8px 0 0;background:#f8fafc">'+
@@ -257,13 +257,13 @@
       const rows=await getFunnel(mode);
       lastPerformanceRows=rows;
       let html='<style>.perf-list{display:block}.perf-person-card{border:1px solid #e5e7eb;background:#fff}.perf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.perf-grid>div{background:#f8fafc;border-radius:10px;padding:10px;text-align:center}.perf-grid span{display:block;font-size:11px;color:#64748b}.perf-grid b{display:block;font-size:19px;margin-top:3px}@media(max-width:900px){.perf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';
-      html+='<div class="box"><div class="row" style="justify-content:space-between"><b>📊 PERFORMA LEAD MASING-MASING ORANG</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Alur: WA Masuk → Claim CS → Leads → Handover → Claim Sales → Closing Lead / Walk-in. CS Closing tetap dihitung untuk komisi, tetapi tidak ditampilkan sebagai KPI performa.</div></div>';
+      html+='<div class="box"><div class="row" style="justify-content:space-between"><b>📊 PERFORMA LEAD MASING-MASING ORANG</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Alur: Leads → Claim CS → Handover → Claim Sales → Closing Lead / Walk-in. CS Closing tetap dihitung untuk komisi, tetapi tidak ditampilkan sebagai KPI performa.</div></div>';
       html+='<div class="perf-list">';
       rows.forEach(r=>{
         html+='<div class="lead perf-person-card" style="margin-top:10px">'+
           '<div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">'+escP(r.employee_name)+'</b></div>'+
           '<div class="perf-grid" style="margin-top:10px">'+
-          '<div><span>📲 WA Masuk</span><b>'+fmt(Number(r.wa_masuk||0))+'</b></div>'+
+          '<div><span>🗂️ Leads</span><b>'+fmt(Number(r.wa_masuk||0))+'</b></div>'+
           '<div><span>👥 Claim CS</span><b>'+fmt(Number(r.claim_cs||0))+'</b></div>'+
           '<div><span>🗂️ Leads</span><b>'+fmt(Number(r.leads||0))+'</b></div>'+
           '<div><span>🤝 Handover</span><b>'+fmt(Number(r.handover||0))+'</b></div>'+
@@ -291,7 +291,7 @@
     }
     box.classList.remove('hidden');
     box.innerHTML='<h3 style="margin-top:0">📊 LAPORAN PERFORMA TIM</h3>'+
-      '<div class="small" style="margin-bottom:10px">Funnel lead per orang: WA/Lead yang ditangani → Qualified → Handover → Closing.</div>'+
+      '<div class="small" style="margin-bottom:10px">Funnel per orang: Leads → Handover → Closing.</div>'+
       '<div class="row" style="flex-wrap:wrap">'+
         '<button class="secondary" id="perfMonth">📊 Bulan Ini</button>'+
         '<button class="secondary" id="perfLastMonth">↩️ Bulan Kemarin</button>'+
@@ -328,7 +328,7 @@
     const outletNames=[...new Set([...today,...month].map(r=>r.outlet).filter(x=>x&&x!=='-'))];
     const metrics=t=>{
       const lines=[];
-      if(t.wa)lines.push('📲 WA Masuk: '+fmt(t.wa));
+      if(t.wa)lines.push('🗂️ Leads: '+fmt(t.wa));
       if(t.claim)lines.push('👥 Claim CS: '+fmt(t.claim));
       if(t.leads)lines.push('🗂️ Leads: '+fmt(t.leads));
       if(t.handover)lines.push('🤝 Handover: '+fmt(t.handover));
@@ -344,7 +344,7 @@
       if(!activeRows.length)return 'Belum ada aktivitas'+NL;
       return activeRows.map(r=>{
         const lines=['👤 *'+r.name+'*'];
-        if(r.wa)lines.push('📲 WA Masuk: '+fmt(r.wa));
+        if(r.wa)lines.push('🗂️ Leads: '+fmt(r.wa));
         if(r.claim)lines.push('👥 Claim CS: '+fmt(r.claim));
         if(r.leads)lines.push('🗂️ Leads: '+fmt(r.leads));
         if(r.handover)lines.push('🤝 Handover: '+fmt(r.handover));

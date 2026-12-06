@@ -6388,7 +6388,7 @@ function hmLeadScopeAllows(leadOutlet){
  return mine===target;
 }
 function viewerLead(l){
- const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+ const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
  const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(n);
  const role=n(profile?.role),name=n(profile?.name);
  const mg=!!profile?.is_management||roles.includes('MANAGEMENT')||role.includes('MANAGEMENT');

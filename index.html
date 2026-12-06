@@ -7473,8 +7473,11 @@ async function salesResult(id){
  // Outlet penjualan berasal dari keanggotaan area aktif, bukan dari outlet yang kebetulan memiliki stok READY.
  const salesOutlets=accessibleSalesOutlets;
  const initialStockOutlet=String(
-   (initialStock?.outlet&&salesOutlets.includes(initialStock.outlet))?initialStock.outlet:
-   (salesOutlets.includes(leadOutlet)?leadOutlet:(salesOutlets.includes(currentOutlet)?currentOutlet:(salesOutlets[0]||''))
+   (initialStock?.outlet&&salesOutlets.includes(initialStock.outlet))
+     ? initialStock.outlet
+     : (salesOutlets.includes(leadOutlet)
+         ? leadOutlet
+         : (salesOutlets.includes(currentOutlet) ? currentOutlet : (salesOutlets[0]||'')))
  );
  const outletOpts=salesOutlets.map(o=>'<option value="'+esc(o)+'"'+(o===initialStockOutlet?' selected':'')+'>'+esc(o)+'</option>').join('');
  const stockOptsFor=outlet=>stockOptionRows.filter(x=>x.outlet===outlet).map(x=>'<option value="'+esc(x.id)+'"'+(String(x.id)===initialStockId?' selected':'')+'>'+esc(x.label)+'</option>').join('');

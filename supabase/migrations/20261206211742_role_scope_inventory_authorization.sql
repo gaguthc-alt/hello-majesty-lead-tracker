@@ -1,0 +1,12 @@
+create or replace function public.has_facilitator_inventory_access_for_outlet(p_outlet text)
+returns boolean language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
+ select auth.uid() is not null and exists(select 1 from public.team_role_assignments a join public.outlets o on o.active=true and lower(trim(coalesce(o.internal_label,o.name,'')))=lower(trim(coalesce(p_outlet,''))) where a.user_id=auth.uid() and a.active=true and upper(trim(a.role))='FASILITATOR' and a.scope_type='AREA' and a.organization_id=o.organization_id);
+$$;
+create or replace function public.has_inventory_admin_access_for_outlet(p_outlet text)
+returns boolean language sql stable security definer set search_path=pg_catalog,public,pg_temp as $$
+ select auth.uid() is not null and nullif(trim(coalesce(p_outlet,'')),'') is not null and (public.has_role_assignment('ADMIN '||trim(p_outlet),'OUTLET',p_outlet) or public.has_role_assignment('ADMIN STOCKIST '||trim(p_outlet),'STOCKIST',p_outlet) or public.has_role_assignment('ADMIN STOCKIST ALL','GLOBAL','ALL STOCKISTS'));
+$$;
+drop policy if exists stock_units_facilitator_insert_pending_own_outlet on public.stock_units;
+create policy stock_units_facilitator_insert_pending_scoped_role on public.stock_units for insert to authenticated with check ((public.has_facilitator_inventory_access_for_outlet(outlet) or public.has_inventory_admin_access_for_outlet(outlet)) and status='PENDING_APPROVAL' and (upper(trim(coalesce(source_type,'')))='MANAGEMENT' or (upper(trim(coalesce(source_type,'')))=any(array['STOCKIST','MAJESTY_CELL','MAJESTY_GADGET','MAJESTY_STORE']) and upper(trim(coalesce(partner_name,supplier,'')))=any(array['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'])));
+drop policy if exists stock_units_management_update on public.stock_units;
+create policy stock_units_management_update on public.stock_units for update to authenticated using (public.is_management() or public.has_facilitator_inventory_access_for_outlet(outlet) or public.has_inventory_admin_access_for_outlet(outlet)) with check (public.is_management() or public.has_facilitator_inventory_access_for_outlet(outlet) or public.has_inventory_admin_access_for_outlet(outlet));

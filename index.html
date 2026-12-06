@@ -4302,6 +4302,14 @@ function renderRoleHome(){
   if(stockistUser && !financeKeepTitles.includes(title) && !(title==='Lead Chatting' && (cs||sales)))return;
   if(!cards.some(x=>x[1]===title))cards.push([icon,title,desc,fn]);
  };
+ // Lima menu kerja Lead Tracker tersedia bagi seluruh anggota tim aktif.
+ // Hak melihat, mengubah, claim, handover, dan closing tetap mengikuti
+ // pembatasan peran serta scope lead yang ditegakkan oleh fungsi masing-masing.
+ add('💬','Lead Chatting','Percakapan pelanggan • claim dan kelola chat','hmOpenHelloMajestyChat()');
+ add('👥','Lead Aktif','Leads aktif sesuai tanggung jawab dan hak akses','hmOpenLeadTracker()');
+ add('🤝','Lead Handover','Antrean handover sesuai tanggung jawab dan hak akses','hmOpenLeadHandover()');
+ add('🔔','Perlu Perhatian','Follow-up yang harus segera ditindaklanjuti','showNeedsAttention()');
+ add('🔎','Pencarian Lead','Cari lead berdasarkan ID, nama, WhatsApp, kebutuhan, outlet, atau status','openLeadSearch()');
  // Kas & Bank dan Payroll tampil untuk semua role selama pembatasan Finance sementara.
  add('💵','Kas & Bank','Saldo, mutasi & perpindahan dana','openFinanceSection("cashbank")');
  

@@ -2110,7 +2110,9 @@ async function openSalesReport(){
      display_sales_invited:(teamMembersMap[r.id]||[]).join(', ')
    };
  });
- window.hmSalesReportOutlets=[...new Set(rows.map(r=>String(r.outlet||'').trim()).filter(Boolean))].sort();
+ // Tampilkan seluruh outlet operasional walaupun belum memiliki transaksi; transaksi nol bukan alasan outlet hilang dari filter.
+ const canonicalSalesOutlets=['Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget','Majesty Plaza iPhone'];
+ window.hmSalesReportOutlets=[...new Set([...canonicalSalesOutlets,...rows.map(r=>String(r.outlet||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'id'));
  window.hmSalesReportOutlet=profile?.is_management?(window.hmSalesReportOutlet||'ALL'):(profile?.outlet||'ALL');
  if(window.hmSalesReportOutlet!=='ALL'&&!window.hmSalesReportOutlets.includes(window.hmSalesReportOutlet))window.hmSalesReportOutlet='ALL';
  window.hmSalesReportPeriod=window.hmSalesReportPeriod||'MONTH';

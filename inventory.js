@@ -1,4 +1,4 @@
-function hasContentCreatorAccess(){const r=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');return !!profile?.is_management||r==='CONTENT CREATOR'||!!inventoryCanContentCreator;}
+function hasContentCreatorAccess(){const rs=[profile?.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));return !!profile?.is_management||rs.includes('CONTENT CREATOR')||!!inventoryCanContentCreator;}
 function isOwnedStockistUnit(s){
  const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
  const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();
@@ -37,8 +37,9 @@ async function loadInventoryData(){
   const hmRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
   const hmDeveloper=hmRole==='DEVELOPER APLIKASI'||hmRole==='DEVELOPER';
   const hmDivisi=hmRole==='DIVISI';
-  inventoryCanFacilitator=hmRole==='FASILITATOR'||hmDivisi;
-  inventoryCanContentCreator=!!profile?.is_management || String(profile?.role||'').toUpperCase()==='CONTENT CREATOR' || String(profile?.role||'').toUpperCase()==='CONTENT_CREATOR';
+  const activeInventoryRoles=[hmRole,...(Array.isArray(window.hmRoles)?window.hmRoles:[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+  inventoryCanFacilitator=activeInventoryRoles.includes('FASILITATOR')||hmDivisi;
+  inventoryCanContentCreator=!!profile?.is_management || activeInventoryRoles.includes('CONTENT CREATOR');
   if(!profile?.is_management && !inventoryCanFacilitator && !hmDeveloper){
     const perm=await sb.rpc('has_facilitator_inventory_access');
     if(!perm.error) inventoryCanFacilitator=!!perm.data;

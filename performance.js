@@ -132,7 +132,7 @@
       }
     }
     if(!x)throw lastError||new Error('Laporan gagal dimuat.');
-    const organizationForOutlet=name=>{const n=String(name||'').trim().toLowerCase();if(n==='majesty plaza iphone'||n==='hello majesty bali')return 'Hello Majesty Bali';if(['majesty refill phone','majesty space','majesty cell','majesty store','majesty gadget','hello majesty','hello majesty jatim','jatim'].includes(n))return 'Hello Majesty Jatim';return String(name||'-').trim()||'-';};
+    const organizationForOutlet=name=>{const n=String(name||'').trim().toLowerCase();if(n==='majesty plaza iphone'||n==='hello majesty bali')return 'Hello Majesty Bali';if(['majesty refill phone','majesty space','majesty cell','majesty store','majesty gadget','hello majesty jatim'].includes(n))return 'Hello Majesty Jatim';return String(name||'-').trim()||'-';};
     // Semua outlet operasional dihitung pada organisasi area; Central Stock tidak memiliki outlet organisasi dan tidak masuk laporan.
     let rows=(x.data||[]).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
     // Non-management users hanya melihat performa outlet/divisinya sendiri; jangan tampilkan tim Refill lintas outlet.

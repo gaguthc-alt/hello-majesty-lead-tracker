@@ -7470,7 +7470,7 @@ async function salesResult(id){
  // Ambil langsung dari stock_units + product_master. Relasi stock_catalog
  // tidak tersedia di schema Supabase aktif; query lama menghentikan form sebelum submit.
  let stockQuery=sb.from('stock_units')
-   .select('id,color,asking_price,status,outlet,product_master!inner(product,variant)')
+   .select('id,color,asking_price,status,outlet,product_master!inner(product,variant,category)')
    .eq('status','READY');
  // Outlet stok dipilih eksplisit pada form. RLS stock_units tetap membatasi unit yang boleh dilihat akun ini.
  const [st,buybackLoad,salesRpc,outletAccessRpc]=await Promise.all([
@@ -7483,7 +7483,8 @@ async function salesResult(id){
  const rows=(st.data||[]).map(s=>({
    ...s,
    product:s.product_master?.product||'',
-   variant:s.product_master?.variant||''
+   variant:s.product_master?.variant||'',
+   category:s.product_master?.category||''
  }));
  const salesTeam=(salesRpc.error?[]:(salesRpc.data||[])).filter(x=>x.user_id!==profile?.user_id);
  const additionalRoles=(Array.isArray(window.hmRoles)?window.hmRoles:[]).map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '));
@@ -7494,7 +7495,14 @@ async function salesResult(id){
    sb.from('financial_accounts').select('id,code,name,account_type,outlet').eq('active',true).order('code')
  ]);
  const stockDetailMap=Object.fromEntries((detailResult.error?[]:(detailResult.data||[])).map(x=>[String(x.id),x]));
- const stockOptionRows=rows.map(s=>{const d=stockDetailMap[String(s.id)]||{},imei=String(d.imei_1||'').replace(/\D/g,'').slice(-4),extra=[s.color||'',d.grade?'Grade '+d.grade:'',d.battery_health!=null?'BH '+d.battery_health+'%':'',imei?'IMEI ••••'+imei:'',d.partner_name?'Stok '+d.partner_name:''].filter(Boolean);return {id:s.id,outlet:String(s.outlet||'').trim(),label:[s.product,s.variant,s.color].filter(Boolean).join(' — ')+' • '+(extra.filter(x=>x!==s.color).join(' • ')||'Unit READY')+' • List Rp'+Number(s.asking_price||0).toLocaleString('id-ID')};});
+ const stockOptionRows=rows.map(s=>{const d=stockDetailMap[String(s.id)]||{},imei=String(d.imei_1||'').replace(/\D/g,'').slice(-4),extra=[s.color||'',d.grade?'Grade '+d.grade:'',d.battery_health!=null?'BH '+d.battery_health+'%':'',imei?'IMEI ••••'+imei:'',d.partner_name?'Stok '+d.partner_name:''].filter(Boolean);return {id:s.id,outlet:String(s.outlet||'').trim(),product:s.product,variant:s.variant,category:s.category,color:String(s.color||''),label:[s.product,s.variant,s.color].filter(Boolean).join(' — ')+' • '+(extra.filter(x=>x!==s.color).join(' • ')||'Unit READY')+' • List Rp'+Number(s.asking_price||0).toLocaleString('id-ID')};});
+ // Urutan closing: merek, NEW sebelum SECOND, generasi terbaru, varian, kapasitas, lalu warna.
+ const stockBrandRank=v=>{const x=String(v||'').toUpperCase();if(x.includes('IPHONE')||x.includes('APPLE'))return 0;if(x.includes('SAMSUNG'))return 1;if(x.includes('REDMI'))return 2;if(x.includes('XIAOMI'))return 3;if(x.includes('OPPO'))return 4;if(x.includes('VIVO'))return 5;if(x.includes('REALME'))return 6;return 20;};
+ const stockConditionRank=v=>/SECOND|BEKAS|USED/i.test(String(v.category||'')+' '+String(v.product||''))?1:0;
+ const stockGeneration=v=>{const m=(String(v.product||'')+' '+String(v.variant||'')).match(/\b(\d{1,3})\b/);return m?Number(m[1]):0;};
+ const stockVariantRank=v=>{const x=(String(v.product||'')+' '+String(v.variant||'')).toUpperCase();if(x.includes('PRO MAX')||x.includes('ULTRA'))return 0;if(/\bPRO\b/.test(x))return 1;if(x.includes('PLUS'))return 2;if(x.includes('BASIC')||x.includes('REGULAR'))return 3;return 4;};
+ const stockCapacity=v=>{const m=(String(v.variant||'')+' '+String(v.product||'')).match(/(\d+)\s*GB/i);return m?Number(m[1]):0;};
+ stockOptionRows.sort((a,b)=>stockBrandRank(a.product)-stockBrandRank(b.product)||stockConditionRank(a)-stockConditionRank(b)||stockGeneration(b)-stockGeneration(a)||stockVariantRank(a)-stockVariantRank(b)||stockCapacity(a)-stockCapacity(b)||String(a.product||'').localeCompare(String(b.product||''),'id',{numeric:true,sensitivity:'base'})||a.color.localeCompare(b.color,'id',{sensitivity:'base'}));
  const stockOutlets=[...new Set(stockOptionRows.map(x=>x.outlet).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  if(outletAccessRpc.error)throw new Error('Gagal memuat daftar outlet penjualan yang diizinkan: '+outletAccessRpc.error.message);
  const accessibleSalesOutlets=(outletAccessRpc.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean);

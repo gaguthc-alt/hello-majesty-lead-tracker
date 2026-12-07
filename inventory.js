@@ -249,6 +249,7 @@ async function reviewUnifiedWalkin(id,kind,action){
    let people=[];
    if(profileIds.length){const person=await sb.rpc('get_team_profile_names',{p_user_ids:profileIds});if(!person.error&&Array.isArray(person.data))people=person.data;}
    requesterName=people.find(x=>String(x.user_id)===String(approval.data?.requested_by))?.name||requesterName;
+   if(requesterName==='Sales'&&approval.data?.requested_by){const directRequester=await sb.from('team_profiles').select('name').eq('user_id',approval.data.requested_by).maybeSingle();if(!directRequester.error&&directRequester.data?.name)requesterName=directRequester.data.name;}
    const companionNames=[...new Set(memberIds.filter(x=>String(x)!==String(approval.data?.requested_by)).map(x=>people.find(p=>String(p.user_id)===String(x))?.name).filter(Boolean))];
    if(companionNames.length)salesCompanion=companionNames.join(', ');
    if(stockId){

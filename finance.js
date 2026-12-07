@@ -356,7 +356,7 @@ window.openFinance=async function(){
       '<div class="fin-grid" style="margin-top:10px">'+cards.map(c=>'<div class="fin-card"><div class="small">'+c[0]+'</div><div class="fin-big">'+money(c[1])+'</div></div>').join('')+'</div>'+
       '<div class="box" style="margin-top:12px"><h3 style="margin-top:0">🧾 Transaksi Finance</h3><div class="small">Transaksi yang sudah tercatat dan POSTED.</div><div id="hmFinanceTransactions" style="margin-top:8px">Memuat...</div></div>'+
       '<div class="box" style="margin-top:12px"><h3 style="margin-top:0">💵 Posisi Kas & Bank</h3><div class="small">Pilih akun untuk melihat mutasi.</div><div style="margin-top:8px">'+(accounts.length?accounts.map(a=>'<button class="secondary" style="width:100%;text-align:left;margin:4px 0" onclick="hmOpenCash(\''+String(a.code||'').replace(/'/g,"\'")+'\')"><div class="row" style="justify-content:space-between"><span><b>'+esc(String(a.code||''))+'</b> '+esc(String(a.name||''))+'</span><b>'+money(a.balance)+'</b></div></button>').join(''):'<div class="small">Belum ada saldo.</div>')+'</div></div>'+
-      '<div class="box" style="margin-top:12px"><h3 style="margin-top:0">⚡ Aksi Finance</h3><div class="row"><button class="secondary" type="button" onclick="window.openFinanceDisbursement()">💳 Pencairan Finance</button><button class="secondary" type="button" onclick="window.openPartnerSettlement()">🤝 Kewajiban & Settlement Cell</button></div></div>';
+      '<div class="box" style="margin-top:12px"><h3 style="margin-top:0">⚡ Aksi Finance</h3><div class="small">Pencairan hanya untuk transaksi Bali yang memang menunggu transfer provider. Finance Jatim langsung tercatat ke Kas Majesty Cell (1106) saat closing.</div><div class="row"><button class="secondary" type="button" onclick="window.openFinanceDisbursement()">💳 Pencairan Finance Bali</button><button class="secondary" type="button" onclick="window.openPartnerSettlement()">🤝 Kewajiban & Settlement Cell</button></div></div>';
     window.hmCashAccounts=accounts;
     const jr=await sb.from('journal_entries').select('id,journal_no,journal_date,source_type,description,posted').eq('posted',true).order('journal_date',{ascending:false}).limit(50);
     const tx=document.getElementById('hmFinanceTransactions');
@@ -593,7 +593,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const canOpen=!!p.is_management||roles.includes('ADMIN FINANCE')||roles.includes('ADMIN FINANCE MAJESTY CELL')||roles.includes('ADMIN STOCKIST MAJESTY CELL')||roles.includes('MITRA STOCKIST');
     if(!canOpen){alert('Akses pencairan finance tidak diizinkan.');return;}
     const pendingResult=await window.sb.rpc('finance_sales_detail_rows',{p_ids:null,p_pending_only:true});
-    const rows=pendingResult.data||[],error=pendingResult.error;
+    let rows=pendingResult.data||[];const error=pendingResult.error;
     if(error)return alert(error.message);
     const ids=(rows||[]).map(r=>r.finance_payment_method_id).filter(Boolean);
     const pm=ids.length?await window.sb.from('payment_methods').select('id,code,name').in('id',ids):{data:[]};
@@ -601,13 +601,15 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const fa=await window.sb.from('financial_accounts').select('id,code,name,outlet,account_type').eq('active',true).not('name','ilike','%finance%').order('name');
     if(fa.error)return alert('Gagal memuat akun pencairan: '+fa.error.message);
     const isJatimOutlet=outlet=>['HELLO MAJESTY JATIM','MAJESTY REFILL PHONE','MAJESTY SPACE','MAJESTY CELL','MAJESTY STORE','MAJESTY GADGET'].includes(norm(outlet));
+    // Finance Jatim langsung dibukukan saat closing ke Kas Majesty Cell (1106), bukan antrean pencairan.
+    rows=rows.filter(r=>!isJatimOutlet(r.outlet));
     const accounts=(row,selectedId)=>{
       const jatim=isJatimOutlet(row.outlet);
       const available=(fa.data||[]).filter(x=>jatim?String(x.code)==='1106'&&x.account_type==='CASH':x.account_type==='BANK');
       return '<option value="">'+(jatim?'Pilih Kas Majesty Cell (1106)':'Pilih rekening Bank penerima pencairan')+'</option>'+available.map(x=>'<option value="'+escF(x.id)+'"'+(String(x.id)===String(selectedId||'')?' selected':'')+'>'+escF(x.name)+(x.outlet?' — '+escF(x.outlet):'')+'</option>').join('');
     };
     const b=document.getElementById('mb'),t=document.getElementById('mt'),m=document.getElementById('modal');
-    t.textContent='💳 Pencairan Finance';
+    t.textContent='💳 Pencairan Finance — Bali';
     b.innerHTML=(rows||[]).length?rows.map(r=>{
       const provider=map[r.finance_payment_method_id]?.name||'Finance';
       const jatim=isJatimOutlet(r.outlet);

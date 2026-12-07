@@ -68,19 +68,32 @@ begin
     'Management'
   );
 
-  insert into public.stock_transfers(from_outlet,to_outlet,status,requested_by,requested_at,notes,transfer_type,ownership_from,ownership_to)
-  values(v_stock.outlet,v_destination,'PENDING_APPROVAL',v_user,now(),
-    'Pindah lokasi saja • Kepemilikan tetap '||v_owner,'LOCATION_ONLY',null,null)
+  insert into public.stock_transfers(
+    from_outlet,to_outlet,status,requested_by,requested_at,notes,
+    transfer_type,ownership_from,ownership_to
+  )
+  values(
+    v_stock.outlet,v_destination,'PENDING_APPROVAL',v_user,now(),
+    case when v_type='OWNERSHIP_TRANSFER'
+      then 'Pengalihan kepemilikan: '||v_owner||' → '||v_destination||' • Settlement modal diverifikasi saat persetujuan.'
+      else 'Pindah lokasi saja • Kepemilikan tetap '||v_owner end,
+    v_type,
+    case when v_type='OWNERSHIP_TRANSFER' then v_owner else null end,
+    case when v_type='OWNERSHIP_TRANSFER' then v_destination else null end
+  )
   returning id,transfer_no into v_transfer,v_no;
 
   insert into public.stock_transfer_items(transfer_id,stock_unit_id) values(v_transfer,p_stock_unit_id);
   update public.stock_units set status='PENDING_APPROVAL',updated_at=now() where id=p_stock_unit_id;
   insert into public.stock_movements(stock_unit_id,movement_type,from_status,to_status,actor_user_id,note)
-  values(p_stock_unit_id,'TRANSFER_REQUEST','READY','PENDING_APPROVAL',v_user,'Permintaan pindah lokasi ke '||v_destination||'; pemilik tetap '||v_owner);
+  values(p_stock_unit_id,'TRANSFER_REQUEST','READY','PENDING_APPROVAL',v_user,
+    'Permintaan '||case when v_type='OWNERSHIP_TRANSFER' then 'pengalihan kepemilikan' else 'pindah lokasi' end||' ke '||v_destination);
 
   insert into public.app_notifications(recipient_user_id,notification_type,title,message,reference_id,created_at)
   select distinct tra.user_id,'STOCK_TRANSFER_APPROVAL','📦 Persetujuan Mutasi Stok',
-    v_no||' • '||v_stock.outlet||' → '||v_destination||' • PINDAH LOKASI',v_transfer,now()
+    v_no||' • '||v_stock.outlet||' → '||v_destination||' • '||
+      case when v_type='OWNERSHIP_TRANSFER' then 'PENGALIHAN KEPEMILIKAN' else 'PINDAH LOKASI' end,
+    v_transfer,now()
   from public.team_role_assignments tra
   join public.team_profiles tp on tp.user_id=tra.user_id and tp.active=true
   where tra.active=true and tra.user_id<>v_user
@@ -98,8 +111,10 @@ begin
   get diagnostics v_count = row_count;
 
   return jsonb_build_object('ok',true,'transfer_id',v_transfer,'transfer_no',v_no,
-    'status','PENDING_APPROVAL','transfer_type','LOCATION_ONLY',
-    'ownership_from',v_owner,'ownership_to',v_owner,'notified_in_app',v_count);
+    'status','PENDING_APPROVAL','transfer_type',v_type,
+    'ownership_from',case when v_type='OWNERSHIP_TRANSFER' then v_owner end,
+    'ownership_to',case when v_type='OWNERSHIP_TRANSFER' then v_destination end,
+    'notified_in_app',v_count);
 end
 $function$;
 

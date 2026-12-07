@@ -7569,14 +7569,14 @@ async function salesResult(id){
    const isPiutang=sel.value==='PIUTANG', isPayLater=sel.value==='PAY_LATER';
    plBox?.classList.toggle('hidden',!isPayLater);
    if(isPayLater){
-     const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
-     const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
-     const targetAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
-     const financeAccount=targetAccountName?accountRows.find(o=>String(o.name||'').trim().toUpperCase()===targetAccountName):null;
+     const financeOutlet=String($('stockOutlet')?.value||rows.find(x=>String(x.id)===String($('ss')?.value||''))?.outlet||currentOutlet||'').trim().toLowerCase();
+     const isJatimOutlet=['majesty refill phone','majesty space','majesty cell','majesty store','majesty gadget'].includes(financeOutlet);
+     const targetAccountName=isJatimOutlet?'Kas Majesty Cell':financeOutlet==='majesty plaza iphone'?'Kas MNG Majesty Plaza':'';
+     const financeAccount=targetAccountName?accountRows.find(o=>String(o.name||'').trim().toLowerCase()===targetAccountName.toLowerCase()):null;
      if(financeAccount)acc.value=financeAccount.id;
      else acc.value='';
      box.classList.add('hidden');box.style.display='none';
-     if(hint)hint.textContent=financeAccount?'Rekening penerimaan otomatis: '+financeAccount.name+'. Agnes tidak perlu memilih Kas/Bank.':'Rekening penerimaan untuk provider ini belum terpetakan. Hubungi Management.';
+     if(hint)hint.textContent=financeAccount?'Pencairan '+(isJatimOutlet?'Jatim: ':'Bali: ')+financeAccount.name+'. Provider hanya menentukan metode, bukan rekening penerimaan.':'Kas penerimaan Finance untuk outlet ini belum tersedia. Hubungi Management.';
      return;
    }
    box.style.display='';
@@ -7836,11 +7836,11 @@ async function submitStockClosingApproval(id){
  const closingCapacity=document.querySelector('input[name="closingCapacity"]:checked')?.value||'SALES_CORE';
  const paymentMode=$('salePayment')?.value||'PIUTANG';
  const payNow=paymentMode!=='PIUTANG';
- const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
- const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
- const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
+ const financeOutlet=String($('stockOutlet')?.value||'').trim().toLowerCase();
+ const isJatimFinanceOutlet=['majesty refill phone','majesty space','majesty cell','majesty store','majesty gadget'].includes(financeOutlet);
+ const financeAccountName=isJatimFinanceOutlet?'Kas Majesty Cell':financeOutlet==='majesty plaza iphone'?'Kas MNG Majesty Plaza':'';
  const financeAccountResult=financeAccountName?await sb.from('financial_accounts').select('id,name').eq('active',true).ilike('name',financeAccountName).maybeSingle():{data:null};
-  const financeAccount=financeAccountResult?.data||null;
+ const financeAccount=financeAccountResult?.data||null;
  const paymentMethodCode=String($('salePayment')?.selectedOptions?.[0]?.dataset?.code||paymentMode||'').trim().toUpperCase();
  const isCashPayment=paymentMethodCode==='CASH';
  const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):(isCashPayment?null:($('saleAccount')?.value||null))):null;
@@ -7987,7 +7987,7 @@ async function saveS(id){
  const isCashPayment=paymentMethodCode==='CASH';
  const paymentAccount=payNow?(paymentMode==='PAY_LATER'?(financeAccount?.id||null):(isCashPayment?null:($('saleAccount')?.value||null))):null;
    if(paymentMode==='PAY_LATER'&&!$('payLaterProvider')?.value)return alert('Untuk Pay Later, wajib pilih provider.');
-   if(payNow&&!isCashPayment&&!paymentAccount)return alert(paymentMode==='PAY_LATER'?'Rekening penerimaan provider Pay Later belum terpetakan. Hubungi Management.':'Untuk pembayaran ini, wajib pilih Kas/Bank penerima.');
+   if(payNow&&!isCashPayment&&!paymentAccount)return alert(paymentMode==='PAY_LATER'?'Kas penerimaan Finance untuk outlet ini belum tersedia. Hubungi Management.':'Untuk pembayaran ini, wajib pilih Kas/Bank penerima.');
    const paymentMethod=payNow?(paymentMode==='PAY_LATER'?$('payLaterProvider').value:paymentMode):null;
    const waTab=window.hmPrepareClosingWhatsApp?.()||null;
    const paymentLabel=paymentMode==='PIUTANG'?'Piutang Customer':(paymentMode==='PAY_LATER'?($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'Finance'):($('salePayment')?.selectedOptions?.[0]?.textContent||paymentMode));

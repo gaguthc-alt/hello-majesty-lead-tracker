@@ -3463,7 +3463,17 @@ async function hmOpenLeadTracker(){
   const rows=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(hmLeadVisibleByMonth);
  const statuses=[['ALL','Semua'],['HANDOVER_QUEUE','Antrean Handover'],['AVAILABLE','Available'],['CS LOCK','CS Lock'],['HANDLE','Handle Sales'],['CLOSING','Closing'],['SERVICE','Service']];
  const outlets=[...new Set(rows.map(l=>String(l.outlet||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
- const pics=[...new Set(rows.map(l=>String(l.sales_claimed_by||'').trim()||String(l.cs_claimed_by||'').trim()||String(l.cs_owner||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+ // Daftar PIC berasal dari hak CS/SALES aktif pada area, bukan hanya nama yang sudah pernah memiliki lead.
+ // Dengan begitu anggota baru seperti Eka tetap tersedia untuk filter PIC.
+ const picOutlet=String(profile?.outlet||'').trim();
+ let picQuery=sb.from('team_permissions').select('name,outlet').eq('active',true).or('can_cs.eq.true,can_sales.eq.true');
+ if(!profile?.is_management && picOutlet)picQuery=picQuery.eq('outlet',picOutlet);
+ const picPermissionResult=await picQuery;
+ if(picPermissionResult.error)throw picPermissionResult.error;
+ const pics=[...new Set([
+  ...rows.map(l=>String(l.sales_claimed_by||'').trim()||String(l.cs_claimed_by||'').trim()||String(l.cs_owner||'').trim()),
+  ...(picPermissionResult.data||[]).map(p=>String(p.name||'').trim())
+ ].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  const nStatus=k=>k==='ALL'?rows.length:k==='HANDOVER_QUEUE'?rows.filter(l=>String(l.need_type||'').trim().toUpperCase()!=='SERVICE'&&!!l.sales_handover_at&&!String(l.sales_claimed_by||'').trim()).length:rows.filter(l=>hmLeadTrackerBucket(l)===k).length;
  t.textContent='👥 Lead Tracker — Data Lead';
  b.innerHTML='<div id="hmLeadTrackerRoot">'+

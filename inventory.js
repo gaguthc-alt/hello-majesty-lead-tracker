@@ -188,7 +188,7 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
    const st=stocks.find(x=>x.id===a.stock_unit_id)||{}, p=products[st.product_id]||{}, rq=users[a.requested_by]||{};
    const reviewerRole=String(profile?.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
    const isFacilitator=reviewerRole==='FASILITATOR'||roles.includes('FASILITATOR');
-   const canReview=(!!profile?.is_management||role==='DEVELOPER'||role==='DEVELOPER APLIKASI'||(isFacilitator&&String(profile?.outlet||'').trim()==='Majesty Refill Phone'&&String(st.outlet||'').trim()==='Majesty Refill Phone'))&&String(rq.user_id||'')!==String(profile?.user_id||'');
+   const canReview=(!!profile?.is_management||reviewerRole==='DEVELOPER'||reviewerRole==='DEVELOPER APLIKASI'||(isFacilitator&&String(profile?.outlet||'').trim()===String(st.outlet||'').trim()))&&String(rq.user_id||'')!==String(profile?.user_id||'');
    const isStock=a.approval_kind==='STOCK';
    const memberIds=Array.isArray(a.team_member_ids)?a.team_member_ids:Array.isArray(a.sales_user_ids)?a.sales_user_ids:[];
    const memberNames=[...new Set(memberIds.filter(id=>String(id)!==String(a.requested_by)).map(id=>users[id]?.name).filter(Boolean))];

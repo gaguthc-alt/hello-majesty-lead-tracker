@@ -252,12 +252,17 @@ async function reviewUnifiedWalkin(id,kind,action){
    const companionNames=[...new Set(memberIds.filter(x=>String(x)!==String(approval.data?.requested_by)).map(x=>people.find(p=>String(p.user_id)===String(x))?.name).filter(Boolean))];
    if(companionNames.length)salesCompanion=companionNames.join(', ');
    if(stockId){
-     const stockRes=await sb.from('stock_units').select('product_id,product,variant,color,imei_1,outlet,cost,source_type,partner_name').eq('id',stockId).maybeSingle();
+     const stockRes=await sb.from('stock_units').select('product_id,imei_1,outlet,cost,source_type,partner_name').eq('id',stockId).maybeSingle();
+     if(stockRes.error)throw new Error('Detail stok tidak dapat dibaca: '+stockRes.error.message);
      st=stockRes.data||{};
-     if(st.product)productLabel=[st.product,st.variant,st.color].filter(Boolean).join(' — ');
-     else if(st.product_id){
+     if(st.product_id){
        const p=await sb.from('product_master').select('product,variant,color').eq('id',st.product_id).maybeSingle();
-       if(!p.error&&p.data)productLabel=[p.data.product,p.data.variant,st.color||p.data.color].filter(Boolean).join(' — ');
+       if(p.error)throw new Error('Master produk tidak dapat dibaca: '+p.error.message);
+       if(p.data)productLabel=[p.data.product,p.data.variant,p.data.color].filter(Boolean).join(' — ');
+     }
+     if(!st.outlet&&approval.data?.sale_id){
+       const saleOutlet=await sb.from('sales_transactions').select('outlet').eq('id',approval.data.sale_id).maybeSingle();
+       if(!saleOutlet.error&&saleOutlet.data?.outlet)st.outlet=saleOutlet.data.outlet;
      }
      if(action==='APPROVE'){
        await cleanupTerminalStockPhotos(stockId);

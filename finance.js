@@ -482,6 +482,12 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     return FIN_CODES.includes(code);
   }
   function escF(v){return String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  function hmIsJatimFinanceArea(){
+    const p=window.profile||{};
+    const norm=v=>String(v||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+    const labels=[p.outlet,p.operating_area,p.area,p.organization_name,p.operating_organization_name,window.hmOperatingArea].map(norm);
+    return labels.some(v=>['HELLO MAJESTY JATIM','MAJESTY REFILL PHONE','MAJESTY SPACE','MAJESTY CELL','MAJESTY STORE','MAJESTY GADGET'].includes(v));
+  }
   function addFinanceFields(){
     const pay=document.getElementById('salePayment');
     if(!pay || document.getElementById('financeSaleBox')) return;
@@ -491,12 +497,16 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     box.style.marginTop='10px';
     box.innerHTML='<b>🏦 Pembagian Finance</b>'+
       '<div class="small" style="margin-top:4px">Harga penjualan menjadi dasar pencairan Finance. Tarik tunai menambah nilai pencairan, sedangkan cash customer menguranginya. Biaya admin mengikuti pencairan aktual.</div>'+
-      '<div class="small" id="financeDestinationInfo" style="margin-top:8px;padding:10px;border-radius:8px;background:#e8f5e9;color:#166534">Untuk provider Akulaku, tujuan pencairan otomatis ke akun <b>Aku Laku Finance</b>. Tidak perlu memilih rekening Bank.</div>'+
+      '<div class="small" id="financeDestinationInfo" style="margin-top:8px;padding:10px;border-radius:8px;background:#e8f5e9;color:#166534"></div>'+
       '<label>Cash Dibayar Customer</label><input id="financeCashPayment" type="number" min="0" step="1000" value="0" placeholder="Jika ada pembayaran cash">'+
       '<label>Tarik Tunai Customer</label><input id="financeCashoutAmount" type="number" min="0" step="1000" value="0" placeholder="Jika ada tarik tunai">'+
       '<div id="financeSplitStatus" class="small" style="margin-top:7px"></div>'+
       '<label>Catatan</label><input id="financeNotes" placeholder="Opsional">';
     pay.parentElement?.insertAdjacentElement('afterend',box);
+    const destination=document.getElementById('financeDestinationInfo');
+    if(destination) destination.innerHTML=hmIsJatimFinanceArea()
+      ? 'Hello Majesty Jatim: seluruh provider Pay Later (SPayLater, Kredivo, Akulaku) langsung dibukukan ke <b>Kas Majesty Cell (1106)</b>. Tidak memerlukan mapping rekening per provider.'
+      : 'Hello Majesty Bali: penerimaan Finance mengikuti rekening masing-masing provider yang telah dipetakan Management.';
     const update=()=>{
       const price=Number(document.getElementById('sap')?.value||0);
       const cash=Number(document.getElementById('financeCashPayment')?.value||0);

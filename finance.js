@@ -587,7 +587,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
 
   async function openFinanceDisbursement(){
     const p=window.profile||{};
-    const norm=v=>String(v||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+    const norm=v=>String(v||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
     const activeRoles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
     const roles=[norm(p.role),...(Array.isArray(window.hmRoles)?window.hmRoles.map(norm):[]),...(Array.isArray(activeRoles)?activeRoles.map(norm):[])];
     const canOpen=!!p.is_management||roles.includes('ADMIN FINANCE')||roles.includes('ADMIN FINANCE MAJESTY CELL')||roles.includes('ADMIN STOCKIST MAJESTY CELL')||roles.includes('MITRA STOCKIST');

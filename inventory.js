@@ -372,7 +372,7 @@ async function reviewWalkinSale(id,action){
  }catch(e){alert('Verifikasi Walk-In gagal: '+String(e?.message||e));}
 }
 
-function canReceiveStock(){return !!profile?.is_management||inventoryReceiveAllowedOutlets.length>0;}
+function canReceiveStock(){const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');return !!profile?.is_management||role==='MITRA STOCKIST'||inventoryReceiveAllowedOutlets.length>0;}
 function inventoryReviewerRole(){return String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')}
 // Permission tambahan admin stockist dimuat dari database agar role utama tidak menimpa hak admin unit.
 window.hmInventoryReviewerPermissions=window.hmInventoryReviewerPermissions||{roles:[],partners:[]};
@@ -953,6 +953,11 @@ function inventoryReceiveOutlet(){
  const sel=$('stoutlet');
  const chosen=String(sel?.value||'').trim();
  if(profile?.is_management)return chosen;
+ const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
+ if(role==='MITRA STOCKIST'){
+  const allowed=[String(profile?.outlet||'').trim(),'Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space'].filter(Boolean);
+  return allowed.find(x=>x.toLowerCase()===chosen.toLowerCase())||'';
+ }
  return inventoryReceiveAllowedOutlets.find(x=>x.toLowerCase()===chosen.toLowerCase())||'';
 }
 function hmRestoreStockCardActions(){
@@ -1649,7 +1654,7 @@ async function filterReceiveProducts(){
 }
 window.openReceiveStock=async function openReceiveStock(){
  window.hmReceiveSelectedCheckers=[];
- if(!canReceiveStock()){alert('Barang Masuk hanya dapat diakses Management, Fasilitator, dan Admin Finance Majesty Cell.');return;}
+ if(!canReceiveStock()){alert('Akun ini belum memiliki hak pengajuan Barang Masuk.');return;}
  $('mt').textContent='📦 Barang Masuk';$('mb').innerHTML='<div class="box" style="text-align:center;padding:24px"><b>⏳ Menyiapkan formulir Barang Masuk…</b><div class="small" style="margin-top:8px">Sedang memuat daftar tim dan hak akses.</div></div>';$('modal').classList.remove('hidden');
  try{
  // Selalu ambil katalog master terbaru saat form dibuka agar produk yang baru dibuat/diaktifkan langsung tersedia.
@@ -1668,7 +1673,7 @@ window.openReceiveStock=async function openReceiveStock(){
  if(supplierResult.error)console.warn('[HM] Daftar pemasok opsional gagal dimuat:',supplierResult.error);
  const receiveSupplierRows=supplierResult.data||[];
  const supplierOptions='<option value="">Pemasok (opsional)</option>'+receiveSupplierRows.map(v=>'<option value="'+esc(v.id)+'" data-vendor-no="'+esc(v.accurate_vendor_no||'')+'">'+esc(v.name)+'</option>').join('');
- const receiveProfileOutlet=String(profile?.outlet||'').trim(); const additionalRoleResult=profile?.user_id?await sb.from('team_additional_roles').select('role').eq('user_id',profile.user_id).eq('active',true):{data:[],error:null}; if(additionalRoleResult.error)throw additionalRoleResult.error; const activeAdditionalRoles=(additionalRoleResult.data||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')); const isPlazaOutletAdmin=activeAdditionalRoles.includes('ADMIN MAJESTY PLAZA IPHONE'); window.hmIsPlazaOutletAdmin=isPlazaOutletAdmin; const receiveTeamOutlet=profile?.is_management?null:(isPlazaOutletAdmin||/^hello\s*majesty\s*bali$/i.test(receiveProfileOutlet)?'Majesty Plaza iPhone':(receiveProfileOutlet||null)); const teamOptionsResult=await sb.rpc('get_inventory_receive_team_options',{p_outlet:receiveTeamOutlet});if(teamOptionsResult.error)throw teamOptionsResult.error;
+ const receiveProfileOutlet=String(profile?.outlet||'').trim(); const additionalRoleResult=profile?.user_id?await sb.from('team_additional_roles').select('role').eq('user_id',profile.user_id).eq('active',true):{data:[],error:null}; if(additionalRoleResult.error)throw additionalRoleResult.error; const activeAdditionalRoles=(additionalRoleResult.data||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')); const isPlazaOutletAdmin=activeAdditionalRoles.includes('ADMIN MAJESTY PLAZA IPHONE'); window.hmIsPlazaOutletAdmin=isPlazaOutletAdmin; const receiveTeamOutlet=profile?.is_management?null:(isPlazaOutletAdmin||/^hello\s*majesty\s*bali$/i.test(receiveProfileOutlet)?'Majesty Plaza iPhone':(receiveProfileOutlet||null)); const isStockist=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')==='MITRA STOCKIST'; const teamOptionsResult=isStockist?{data:[],error:null}:await sb.rpc('get_inventory_receive_team_options',{p_outlet:receiveTeamOutlet});if(teamOptionsResult.error)throw teamOptionsResult.error;
  const teams={data:teamOptionsResult.data||[]};
  const receiveCategories=[['IPHONE_NEW','iPhone New'],['IPHONE_SECOND','iPhone Second'],['ANDROID_NEW','Android New'],['ANDROID_SECOND','Android Second']];
  const products='<option value="">Pilih produk setelah memilih kategori</option>'+inventoryProducts.map(p=>'<option value="'+p.id+'" data-category="'+esc(p.category||'')+'">'+esc(masterProductLabel(p))+'</option>').join('');
@@ -1676,7 +1681,7 @@ window.openReceiveStock=async function openReceiveStock(){
  const selectedCategory=receiveProductCategory(selected);
  const isIphoneNew=selectedCategory==='IPHONE_NEW',isIphoneSecond=selectedCategory==='IPHONE_SECOND',isAndroidNew=selectedCategory==='ANDROID_NEW';
  const teamRows=teams.data||[]; const activeProfiles=teamRows; const mgmtIds=new Set(); const allowed=teamRows.filter(x=>x.can_hunter===true).map(x=>({name:x.name,outlet:x.outlet,can_hunter:true,active:true})); const normName=v=>String(v||'').trim().toLocaleLowerCase('id'); const directoryByName=new Map(teamRows.filter(t=>t.user_id&&t.name).map(t=>[normName(t.name),t])); const hunterById=new Map(); for(const t of [...activeProfiles,...teamRows]){const uid=String(t.user_id||'').trim(),name=String(t.name||t.full_name||t.display_name||'').trim(); if(!uid||!name||mgmtIds.has(uid)||t.is_management===true||String(t.is_management).toLowerCase()==='true')continue; const permitted=allowed.some(x=>normName(x.name)===normName(name)); if(!permitted)continue; const dir=directoryByName.get(normName(name)); const row={user_id:uid,name,outlet:t.outlet||dir?.outlet||'Majesty Plaza iPhone'}; if(!hunterById.has(uid))hunterById.set(uid,row);} const hunterRows=Array.from(hunterById.values()); const hunters=hunterRows.map(t=>'<option value="'+esc(t.user_id)+'" data-hunter-outlet="'+esc(t.outlet||'')+'">'+esc(t.name)+'</option>').join('');
- const isMgmt=!!profile?.is_management;const receiveRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');const isStockist=false;const isFacilitator=false;const canSubmitReceive=isMgmt||inventoryReceiveAllowedOutlets.length>0;const supplyUnitsResult=await sb.from('business_units').select('name,can_supply').eq('can_supply',true);if(supplyUnitsResult.error)throw new Error('Kapabilitas unit pemasok gagal dimuat: '+supplyUnitsResult.error.message);const supplyUnitNames=(supplyUnitsResult.data||[]).map(x=>String(x.name||'').trim()).filter(Boolean);const allowedSupplyNames=['Majesty Cell','Majesty Gadget','Majesty Store'].filter(n=>supplyUnitNames.some(x=>x.toLowerCase()===n.toLowerCase()));if(!allowedSupplyNames.length)throw new Error('Belum ada unit Stockist dengan kapabilitas can_supply aktif.');const permittedReceiveOutlets=isMgmt?(await sb.from('outlets').select('name,internal_label').eq('active',true)).data?.map(x=>String(x.internal_label||x.name||'').trim()).filter(Boolean)||inventoryReceiveAllowedOutlets:inventoryReceiveAllowedOutlets;const hunterOptions=hunters;
+ const isMgmt=!!profile?.is_management;const receiveRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');const isStockist=receiveRole==='MITRA STOCKIST';const isFacilitator=false;const canSubmitReceive=isMgmt||isStockist||inventoryReceiveAllowedOutlets.length>0;const supplyUnitsResult=await sb.from('business_units').select('name,can_supply').eq('can_supply',true);if(supplyUnitsResult.error)throw new Error('Kapabilitas unit pemasok gagal dimuat: '+supplyUnitsResult.error.message);const supplyUnitNames=(supplyUnitsResult.data||[]).map(x=>String(x.name||'').trim()).filter(Boolean);const allowedSupplyNames=['Majesty Cell','Majesty Gadget','Majesty Store'].filter(n=>supplyUnitNames.some(x=>x.toLowerCase()===n.toLowerCase()));if(!allowedSupplyNames.length)throw new Error('Belum ada unit Stockist dengan kapabilitas can_supply aktif.');const permittedReceiveOutlets=isMgmt?(await sb.from('outlets').select('name,internal_label').eq('active',true)).data?.map(x=>String(x.internal_label||x.name||'').trim()).filter(Boolean)||inventoryReceiveAllowedOutlets:(isStockist?[receiveProfileOutlet,'Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space']:inventoryReceiveAllowedOutlets);const hunterOptions=hunters;
  /* Checker dropdown: merge active team profiles and team directory because RLS/active flags can make team_profiles incomplete. Exclude management accounts and deduplicate by user_id. */
  const checkerById=new Map();
  for(const t of [...activeProfiles,...teamRows]){
@@ -1755,10 +1760,10 @@ async function saveStock(){
  if(receivePhotoFiles.length>5)return alert('Maksimal 5 foto untuk setiap unit.');
 
  const source=$('stsource')?.value||'MANAGEMENT';
- if(!canReceiveStock(source)){alert('Admin Finance Majesty Cell hanya dapat input Barang Masuk sumber Majesty Cell.');return;}
+ if(!canReceiveStock(source)){alert('Akun ini belum memiliki hak pengajuan Barang Masuk.');return;}
  const receiveOutlet=inventoryReceiveOutlet();
  const receiveRoleCheck=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- if(['MITRA STOCKIST','ADMIN FINANCE MAJESTY CELL'].includes(receiveRoleCheck)){
+ if(receiveRoleCheck==='MITRA STOCKIST'||receiveRoleCheck==='ADMIN FINANCE MAJESTY CELL'){
   const allowedDestinations=[String(profile?.outlet||'').trim(),'Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space'].filter(Boolean).map(x=>x.toLowerCase());
   if(!allowedDestinations.includes(String(receiveOutlet||'').trim().toLowerCase()))return alert('Akun mitra hanya dapat memasukkan barang ke unit sendiri atau unit internal yang diizinkan. Central Stock khusus divisi internal.');
  }

@@ -5199,6 +5199,21 @@ window.hmRunStockistJournalReclass = async function(){
   }
 };
 
+ // Kebijakan tetap: seluruh anggota tim non-Mitra Stockist wajib melihat lima menu inti Lead Tracker,
+ // tanpa bergantung pada role utama/tambahan (termasuk Admin Stockist, Hunter, Checker, dan Fasilitator).
+ // Mitra Stockist adalah satu-satunya kelompok yang dikecualikan dari lima menu ini.
+ if(!stockistUser){
+   const requiredLeadMenus=[
+     ['💬','Lead Chatting','Percakapan pelanggan • claim & kelola chat','hmOpenHelloMajestyChat()'],
+     ['👥','Lead Aktif','Leads aktif sesuai tanggung jawab dan hak akses','hmOpenLeadTracker()'],
+     ['🤝','Lead Handover','Antrean handover sesuai tanggung jawab dan hak akses','hmOpenLeadHandover()'],
+     ['🔔','Perlu Perhatian','Follow-up yang harus segera ditindaklanjuti','showNeedsAttention()'],
+     ['🔎','Pencarian Lead','Cari lead berdasarkan ID, nama, WhatsApp, kebutuhan, outlet, atau status','openLeadSearch()']
+   ];
+   requiredLeadMenus.forEach(item=>{
+     if(!cards.some(card=>card[1]===item[1]))cards.push(item);
+   });
+ }
  const menuGroups=[
    ['🎯','LEAD TRACKER',[
      
@@ -5348,6 +5363,8 @@ window.hmRunStockistJournalReclass = async function(){
    // Developer tetap melihat seluruh kelompok menu.
    if(!forceVisible && !developer && !mg && !isAccountingGroup && gi>1 && g[1]!=='KINERJA DIVISI' && !(g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa Tim') || cards.some(x=>x[1]==='Ranking Individu'))) && !(g[1]==='INVENTORY & STOCK' && inventoryAccess))return '';
    let allowed=(forceVisible || isAccountingGroup || g[1]==='KINERJA DIVISI') ? g[2] : g[2].filter(item=>cards.some(x=>x[1]===item[1]));
+   // Jangan biarkan filter role lain menyembunyikan lima menu inti dari anggota tim non-Mitra Stockist.
+   if(g[1]==='LEAD TRACKER' && !stockistUser) allowed=g[2];
    // Grup Audit & Kontrol Inventory khusus Management/Developer; tampilkan semua item grup ini meskipun belum ada di cards umum.
    if(g[1]==='AUDIT & KONTROL INVENTORY'){
      if(mg || developer) allowed=g[2];

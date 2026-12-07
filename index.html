@@ -7168,7 +7168,11 @@ function sharePICQuestion(id){
  window.location.href='https://wa.me/?text='+encodeURIComponent(msg);
 }
 function card(l,options={}){
- const readOnly=!!options.readOnly||(hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'));
+ const activeCardRoles=getActiveRoles().map(r=>String(r||'').trim().toUpperCase().replace(/_/g,' '));
+ // Facilitator bersifat read-only hanya bila tidak memiliki role operasional Sales/CS aktif.
+ // Role tambahan berlaku setara dengan role utama.
+ const cardFacilitatorOnly=activeCardRoles.includes('FASILITATOR')&&!activeCardRoles.includes('SALES')&&!activeCardRoles.includes('CS')&&!activeCardRoles.includes('CUSTOMER SERVICE');
+ const readOnly=!!options.readOnly||cardFacilitatorOnly;
  const mg=!!profile?.is_management||readOnly;
  const available=l.status_lead==='AVAILABLE';
  const canClaimCS=available&&!mg&&getActiveRoles().some(r=>['CS','CUSTOMER SERVICE'].includes(String(r||'').toUpperCase().replace(/_/g,' ')));

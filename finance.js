@@ -617,7 +617,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
         '<label>Potongan Aktual</label><input id="ff-'+r.id+'" type="number" min="0" step="1000" value="'+Number(r.finance_estimated_fee||0)+'">'+
         '<label>'+(jatim?'Kas Pencairan (wajib Kas Majesty Cell 1106)':'Rekening Bank Pencairan (wajib dipilih)')+'</label><select id="fa-'+r.id+'" required>'+accounts(r,r.finance_expected_bank_account_id)+'</select>'+
         '<label>Tanggal Cair</label><input id="fd-'+r.id+'" type="date" value="'+new Date().toISOString().slice(0,10)+'">'+
-        '<button class="success" onclick="window.hmDisburseFinance(\\''+r.id+'\\')">💸 Catat Dana Cair</button></div>';
+        '<button class="success" onclick="window.hmDisburseFinance(&quot;'+r.id+'&quot;)">💸 Catat Dana Cair</button></div>';
     }).join(''):'<div class="small">Tidak ada pencairan finance yang menunggu.</div>';
     m.classList.remove('hidden');m.style.display='flex';
   }

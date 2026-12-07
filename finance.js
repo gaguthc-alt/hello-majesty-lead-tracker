@@ -17,9 +17,10 @@ window.openPartnerSettlement=async function(){
   if(typeof window.openPartnerSettlementWorkflow==='function') return window.openPartnerSettlementWorkflow();
   const p=window.profile||{};
   const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const isFacilitator=!p.is_management&&role==='FASILITATOR';
-  const isStockistPartner=!p.is_management&&(role.includes('STOCKIST')||role.startsWith('ADMIN FINANCE MAJESTY CELL'));
-  const isDeveloper=role==='DEVELOPER'||role==='DEVELOPER APLIKASI';
+  const roles=[...new Set([role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
+  const isFacilitator=!p.is_management&&roles.includes('FASILITATOR');
+  const isStockistPartner=!p.is_management&&roles.some(r=>r.includes('STOCKIST')||r.startsWith('ADMIN FINANCE MAJESTY CELL'));
+  const isDeveloper=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI');
   if(!p.is_management && !isStockistPartner && !isFacilitator && !isDeveloper){
     alert('Akses settlement tidak diizinkan.');
     return;
@@ -158,8 +159,8 @@ window.payPartnerCapitalSettlement=async function(){
   window.openPartnerSettlement();
 };
 window.loadPartnerProfitSettlement=async function(){
-  const p=window.profile||{};const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  if(!p.is_management&&(role.includes('STOCKIST')||role.startsWith('ADMIN FINANCE MAJESTY CELL'))){alert('Rincian profit sharing tidak tersedia pada akun mitra stockist.');return;}
+  const p=window.profile||{};const roles=[...new Set([p.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
+  if(!p.is_management&&roles.some(role=>role.includes('STOCKIST')||role.startsWith('ADMIN FINANCE MAJESTY CELL'))){alert('Rincian profit sharing tidak tersedia pada akun mitra stockist.');return;}
   const box=document.getElementById('partnerSettlementDetail');if(!box)return;
   const now=new Date(),start=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
   const {data:r}=await sb.rpc('partner_profit_share_monthly_row',{p_outlet:'Majesty Refill Phone',p_partner:'Majesty Cell',p_period_start:start});

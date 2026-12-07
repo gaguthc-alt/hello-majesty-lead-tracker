@@ -1,4 +1,5 @@
-function hasContentCreatorAccess(){const rs=[profile?.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));return !!profile?.is_management||rs.includes('CONTENT CREATOR')||!!inventoryCanContentCreator;}
+function hmInventoryActiveRoles(){const raw=[profile?.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])];return [...new Set(raw.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];}
+function hasContentCreatorAccess(){return !!profile?.is_management||hmInventoryActiveRoles().includes('CONTENT CREATOR')||!!inventoryCanContentCreator;}
 function isOwnedStockistUnit(s){
  const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
  const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();
@@ -15,7 +16,8 @@ let inventoryProducts=[], inventoryStock=[], inventoryView='stock';
 let inventoryDashboardLock=false;
 let hunterDashboard=[]; let inventoryCanFacilitator=false; let inventoryCanOutletAdmin=false; let inventoryCanContentCreator=false; let inventoryCanHunter=false; let inventoryCanGadgetAccess=false; let inventoryCanApproveTransferInbox=false; let inventoryReceiveAllowedOutlets=[];
 function canViewFullImei(){
- return !!profile?.is_management || inventoryCanFacilitator || inventoryCanOutletAdmin || String(profile?.role||'').toUpperCase()==='FASILITATOR' || (Array.isArray(window.hmRoles) && window.hmRoles.some(r=>String(r).toUpperCase()==='FASILITATOR'));
+ const roles=hmInventoryActiveRoles();
+ return !!profile?.is_management || inventoryCanFacilitator || inventoryCanOutletAdmin || roles.includes('FASILITATOR');
 }
 function maskImei(v){
  const x=String(v||'').trim();
@@ -1497,7 +1499,7 @@ async function askStockAI(id){
  }catch(e){if(out)out.textContent='AI belum dapat digunakan. Pastikan layanan AI sudah dikonfigurasi oleh Management.\n\n'+(e?.message||e)}
  finally{if(btn)btn.disabled=false}
 }
-function canMarkStockSold(){ const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' '); return !!profile?.is_management || !!inventoryCanFacilitator || role==='SALES' || role==='CS'; }
+function canMarkStockSold(){ const roles=hmInventoryActiveRoles(); return !!profile?.is_management || !!inventoryCanFacilitator || roles.includes('SALES') || roles.includes('CS') || roles.includes('CUSTOMER SERVICE'); }
 async function cleanupSoldStockPhotos(stockId){
  const paths=[];
  ['jpg','jpeg','png','webp'].forEach(ext=>{
@@ -1517,8 +1519,8 @@ async function markStockSold(id){
  if(typeof openSellStock==='function') return openSellStock(id);
  return alert('Form Closing belum siap. Silakan refresh aplikasi.');
 }
-function hmCanManageProductMaster(){const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');return role==='DIVISI'||role==='DEVELOPER'||role==='DEVELOPER APLIKASI';}
-function hmCanCreateProductMaster(){return String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')==='DIVISI';}
+function hmCanManageProductMaster(){const roles=hmInventoryActiveRoles();return !!profile?.is_management||roles.some(r=>['DIVISI','DEVELOPER','DEVELOPER APLIKASI'].includes(r));}
+function hmCanCreateProductMaster(){return !!profile?.is_management||hmInventoryActiveRoles().includes('DIVISI');}
 function hmApplyProductMasterAccess(){const allowed=hmCanManageProductMaster();document.querySelectorAll('button,a,[role="button"]').forEach(el=>{const label=String(el.innerText||el.textContent||'').trim().toLowerCase();const action=String(el.getAttribute('onclick')||'').toLowerCase();if(label.includes('master produk')||action.includes('openproductmaster')){el.style.display=allowed?'':'none';el.hidden=!allowed;}});}
 function openProductMaster(){
  if(!hmCanManageProductMaster())return alert('Master Produk hanya dapat diakses dan dikelola oleh Divisi.');

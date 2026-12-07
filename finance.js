@@ -505,7 +505,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
       const status=document.getElementById('financeSplitStatus');
       if(status) status.textContent=receivable<0
         ? '⚠️ Cash customer melebihi harga penjualan + tarik tunai.'
-        : 'Piutang Finance: Rp'+receivable.toLocaleString('id-ID')+' • Menunggu pencairan aktual';
+        : 'Pencairan Finance tunai: Rp'+receivable.toLocaleString('id-ID')+' • Langsung masuk kas area/outlet';
     };
     ['financeCashPayment','financeCashoutAmount'].forEach(id=>document.getElementById(id)?.addEventListener('input',update));
     document.getElementById('sap')?.addEventListener('input',update);
@@ -579,8 +579,8 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
         else console.info('[HM Accurate] Finance closing berhasil disinkronkan:',sync.data);
       }else console.warn('[HM Accurate] Finance closing tersimpan, sale_id tidak ditemukan. Periksa Accurate Sync Monitor.');
     }catch(syncError){console.warn('[HM Accurate] Finance closing tersimpan; sync otomatis terkendala, tanpa notifikasi tim:',syncError);}
-    alert(code+' tersimpan sebagai PIUTANG FINANCE Rp'+Number(financeRequestedAmount).toLocaleString('id-ID')+'. Nilai ini mengurangi kewajiban outlet setelah pencairan Finance dicatat. Biaya admin mengikuti nilai pencairan aktual.');
-    await window.hmSendClosingWhatsApp?.(waTab,id,stockId,salePrice,code+' / Piutang Finance Rp'+Number(financeRequestedAmount).toLocaleString('id-ID'));
+    alert(code+' berhasil dicatat LUNAS sebagai pencairan tunai Rp'+Number(financeRequestedAmount).toLocaleString('id-ID')+'. Dana masuk ke kas area/outlet sesuai aturan Hello Majesty. Biaya admin mengikuti nilai yang diinput.');
+    await window.hmSendClosingWhatsApp?.(waTab,id,stockId,salePrice,code+' / Finance tunai cair Rp'+Number(financeRequestedAmount).toLocaleString('id-ID'));
     if(typeof window.closeModal==='function') window.closeModal();
     if(typeof window.render==='function') await window.render();
   }

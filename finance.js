@@ -587,28 +587,36 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
 
   async function openFinanceDisbursement(){
     const p=window.profile||{};
-    if(!p.is_management && String(p.role||'').toUpperCase()!=='ADMIN FINANCE' && String(p.role||'').toUpperCase()!=='ADMIN FINANCE MAJESTY CELL'){
-      alert('Akses pencairan finance tidak diizinkan.'); return;
-    }
+    const norm=v=>String(v||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+    const roles=[norm(p.role),...(Array.isArray(window.hmRoles)?window.hmRoles.map(norm):[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles().map(norm):[])];
+    const canOpen=!!p.is_management||roles.includes('ADMIN FINANCE')||roles.includes('ADMIN FINANCE MAJESTY CELL')||roles.includes('ADMIN STOCKIST MAJESTY CELL')||roles.includes('MITRA STOCKIST');
+    if(!canOpen){alert('Akses pencairan finance tidak diizinkan.');return;}
     const pendingResult=await window.sb.rpc('finance_sales_detail_rows',{p_ids:null,p_pending_only:true});
     const rows=pendingResult.data||[],error=pendingResult.error;
     if(error)return alert(error.message);
     const ids=(rows||[]).map(r=>r.finance_payment_method_id).filter(Boolean);
     const pm=ids.length?await window.sb.from('payment_methods').select('id,code,name').in('id',ids):{data:[]};
     const map={};(pm.data||[]).forEach(x=>map[x.id]=x);
-    const fa=await window.sb.from('financial_accounts').select('id,name,outlet,account_type').eq('active',true).eq('account_type','BANK').not('name','ilike','%finance%').order('name');
-    const accounts=selectedId=>'<option value="">Pilih rekening Bank penerima pencairan</option>'+(fa.data||[]).map(x=>'<option value="'+escF(x.id)+'"'+(String(x.id)===String(selectedId||'')?' selected':'')+'>'+escF(x.name)+(x.outlet?' — '+escF(x.outlet):'')+'</option>').join('');
+    const fa=await window.sb.from('financial_accounts').select('id,code,name,outlet,account_type').eq('active',true).not('name','ilike','%finance%').order('name');
+    if(fa.error)return alert('Gagal memuat akun pencairan: '+fa.error.message);
+    const isJatimOutlet=outlet=>['HELLO MAJESTY JATIM','MAJESTY REFILL PHONE','MAJESTY SPACE','MAJESTY CELL','MAJESTY STORE','MAJESTY GADGET'].includes(norm(outlet));
+    const accounts=(row,selectedId)=>{
+      const jatim=isJatimOutlet(row.outlet);
+      const available=(fa.data||[]).filter(x=>jatim?String(x.code)==='1106'&&x.account_type==='CASH':x.account_type==='BANK');
+      return '<option value="">'+(jatim?'Pilih Kas Majesty Cell (1106)':'Pilih rekening Bank penerima pencairan')+'</option>'+available.map(x=>'<option value="'+escF(x.id)+'"'+(String(x.id)===String(selectedId||'')?' selected':'')+'>'+escF(x.name)+(x.outlet?' — '+escF(x.outlet):'')+'</option>').join('');
+    };
     const b=document.getElementById('mb'),t=document.getElementById('mt'),m=document.getElementById('modal');
     t.textContent='💳 Pencairan Finance';
     b.innerHTML=(rows||[]).length?rows.map(r=>{
       const provider=map[r.finance_payment_method_id]?.name||'Finance';
+      const jatim=isJatimOutlet(r.outlet);
       return '<div class="lead"><b>'+escF(provider)+' • '+escF(r.customer_name||'-')+'</b>'+
         '<div class="small">'+escF(r.outlet)+' • '+new Date(r.sold_at).toLocaleString('id-ID')+'</div>'+
         '<div style="margin-top:5px">Harga HP: <b>Rp'+Number(r.sale_price||0).toLocaleString('id-ID')+'</b> • Finance: <b>Rp'+Number(r.finance_requested_amount||0).toLocaleString('id-ID')+'</b> • Cash: Rp'+Number(r.finance_cash_payment||0).toLocaleString('id-ID')+(Number(r.finance_cashout_amount||0)>0?' • Tarik Tunai: <b>Rp'+Number(r.finance_cashout_amount||0).toLocaleString('id-ID')+'</b>':'')+'</div>'+
         '<label>Potongan Aktual</label><input id="ff-'+r.id+'" type="number" min="0" step="1000" value="'+Number(r.finance_estimated_fee||0)+'">'+
-        '<label>Rekening Bank Pencairan (wajib dipilih)</label><select id="fa-'+r.id+'" required>'+accounts(r.finance_expected_bank_account_id)+'</select>'+
+        '<label>'+(jatim?'Kas Pencairan (wajib Kas Majesty Cell 1106)':'Rekening Bank Pencairan (wajib dipilih)')+'</label><select id="fa-'+r.id+'" required>'+accounts(r,r.finance_expected_bank_account_id)+'</select>'+
         '<label>Tanggal Cair</label><input id="fd-'+r.id+'" type="date" value="'+new Date().toISOString().slice(0,10)+'">'+
-        '<button class="success" onclick="window.hmDisburseFinance(\''+r.id+'\')">💸 Catat Dana Cair</button></div>';
+        '<button class="success" onclick="window.hmDisburseFinance(\\''+r.id+'\\')">💸 Catat Dana Cair</button></div>';
     }).join(''):'<div class="small">Tidak ada pencairan finance yang menunggu.</div>';
     m.classList.remove('hidden');m.style.display='flex';
   }

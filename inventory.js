@@ -1053,12 +1053,15 @@ async function hmRequestStockTransfer(stockId){
  }
  if(!s||String(s.status||'').trim().toUpperCase()!=='READY')return alert('Hanya stok READY yang dapat diajukan mutasi.');
 
- const isMitraStockist=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')==='MITRA STOCKIST';
- const profileOutlet=String(profile?.outlet||'').trim();
- if(isMitraStockist&&(!profileOutlet||String(s.outlet||'').trim()!==profileOutlet))return alert('Mitra hanya dapat mengajukan mutasi untuk stok dari outletnya sendiri.');
- const allowedTargets=isMitraStockist?['Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space']:['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store'];
- const targets=allowedTargets.filter(x=>x.toLowerCase()!==String(s.outlet||'').trim().toLowerCase());
- if(!targets.length)return alert('Tidak ada lokasi tujuan yang tersedia untuk stok ini.');
+ const canTransferOwnership=Boolean(profile?.is_management);
+ const sourceOutlet=String(s.outlet||'').trim();
+ const jatimOutlets=['Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
+ const baliOutlets=['Majesty Plaza iPhone'];
+ const areaTargets=jatimOutlets.includes(sourceOutlet)?jatimOutlets:(baliOutlets.includes(sourceOutlet)?baliOutlets:[]);
+ if(!canTransferOwnership&&!areaTargets.length)return alert('Area lokasi sumber tidak dapat dikenali. Mutasi dibatalkan untuk mencegah perpindahan lintas area.');
+ const allowedTargets=canTransferOwnership?['Central Stock',...jatimOutlets,...baliOutlets]:areaTargets;
+ const targets=allowedTargets.filter(x=>x.toLowerCase()!==sourceOutlet.toLowerCase());
+ if(!targets.length)return alert('Tidak ada lokasi tujuan dalam area yang sama.');
  // Pilihan tujuan menggunakan dropdown agar nama lokasi tidak perlu diketik manual.
  document.getElementById('hmStockTransferChoice')?.remove();
  const overlay=document.createElement('div');
@@ -1084,7 +1087,7 @@ async function hmRequestStockTransfer(stockId){
   select.addEventListener('change',syncCentralStockRule);
   syncCentralStockRule();
   overlay.querySelector('#hmTransferCancel').onclick=()=>{overlay.remove();resolve(null);};
-  overlay.querySelector('#hmTransferContinue').onclick=()=>{const value=select.value;const transferType=isMitraStockist?'LOCATION_ONLY':type.value;overlay.remove();resolve(value?{target:value,transferType}:null);};
+  overlay.querySelector('#hmTransferContinue').onclick=()=>{const value=select.value;const transferType=canTransferOwnership?type.value:'LOCATION_ONLY';overlay.remove();resolve(value?{target:value,transferType}:null);};
   overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.remove();resolve(null);}});
   select.focus();
  });

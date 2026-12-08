@@ -7531,21 +7531,14 @@ async function salesResult(id){
  if(!accessibleSalesOutlets.length)throw new Error('Akun ini belum memiliki outlet penjualan aktif pada area organisasinya.');
  const initialStockId=String(window.hmWalkinStockId||'');
  const initialStock=rows.find(x=>String(x.id)===initialStockId);
- const leadOutlet=String(l.outlet||profile?.outlet||'').trim();
  const currentOutlet=String(profile?.outlet||'').trim();
- // Outlet penjualan berasal dari keanggotaan area aktif, bukan dari outlet yang kebetulan memiliki stok READY.
+ // Sales memilih outlet secara eksplisit. Lead/profil tidak boleh menentukan outlet transaksi.
  const salesOutlets=accessibleSalesOutlets;
- // Simpan izin outlet closing pada window agar dapat dibaca saveS() yang berada di scope global.
  window.hmClosingSalesOutlets=[...salesOutlets];
- const initialStockOutlet=String(
-   (initialStock?.outlet&&salesOutlets.includes(initialStock.outlet))
-     ? initialStock.outlet
-     : (salesOutlets.includes(leadOutlet)
-         ? leadOutlet
-         : (salesOutlets.includes(currentOutlet) ? currentOutlet : (salesOutlets[0]||'')))
- );
- const outletOpts=salesOutlets.map(o=>'<option value="'+esc(o)+'"'+(o===initialStockOutlet?' selected':'')+'>'+esc(o)+'</option>').join('');
- const stockOptsFor=outlet=>stockOptionRows.filter(x=>x.outlet===outlet).map(x=>'<option value="'+esc(x.id)+'"'+(String(x.id)===initialStockId?' selected':'')+'>'+esc(x.label)+'</option>').join('');
+ const initialStockOutlet='';
+ const outletOpts=salesOutlets.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('');
+ // Produk tidak dipilih otomatis, termasuk ketika form dibuka dari stok Walk-In.
+ const stockOptsFor=outlet=>stockOptionRows.filter(x=>x.outlet===outlet).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join('');
  let opts=stockOptsFor(initialStockOutlet)||'<option value="">Belum ada stock READY di outlet ini</option>';
  const salesOpts=salesTeam.map(x=>'<label style="display:flex!important;align-items:center;justify-content:flex-start;width:100%;gap:10px;margin:7px 0;box-sizing:border-box"><input type="checkbox" class="closingSalesMember" value="'+esc(x.user_id)+'" style="width:22px!important;min-width:22px!important;max-width:22px!important;height:22px;flex:0 0 22px;padding:0;margin:0"> <span style="display:block!important;flex:1;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word">'+esc(x.name||'-')+'</span></label>').join('');
  // Tampilkan seluruh akun aktif di awal. Penyaringan Kas dilakukan setelah stock dipilih,

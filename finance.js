@@ -584,12 +584,12 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
         const source=String(stockMeta.data?.source_type||'').toUpperCase();
         const partner=String(stockMeta.data?.partner_name||'');
         const isConsignment=['STOCKIST','MAJESTY_CELL'].includes(source)&&/^(majesty cell|majesty gadget|majesty store)$/i.test(partner.trim());
-        const sync=await window.sb.functions.invoke('accurate-sync',{body:{action:isConsignment?'sync_consign_journal':'sync_sale',sale_id:saleId}});
+        const sync=await window.sb.functions.invoke('accurate-sync',{body:{action:'sync_finance_journal',sale_id:saleId}});
         if(sync.error||!sync.data?.ok)console.warn('[HM Accurate] Finance closing tersimpan; sync otomatis belum berhasil. Periksa Accurate Sync Monitor:',sync.error||sync.data);
         else console.info('[HM Accurate] Finance closing berhasil disinkronkan:',sync.data);
       }else console.warn('[HM Accurate] Finance closing tersimpan, sale_id tidak ditemukan. Periksa Accurate Sync Monitor.');
     }catch(syncError){console.warn('[HM Accurate] Finance closing tersimpan; sync otomatis terkendala, tanpa notifikasi tim:',syncError);}
-    alert(code+' berhasil dicatat LUNAS sebagai pencairan tunai Rp'+Number(financeRequestedAmount).toLocaleString('id-ID')+'. Dana masuk ke kas area/outlet sesuai aturan Hello Majesty. Biaya admin mengikuti nilai yang diinput.');
+    alert(code+' berhasil dicatat LUNAS. Nilai Finance Rp'+Number(financeRequestedAmount).toLocaleString('id-ID')+' otomatis dijurnal melalui akun penampung Finance di Accurate. Tidak perlu menunggu pencairan manual.');
     await window.hmSendClosingWhatsApp?.(waTab,id,stockId,salePrice,code+' / Finance tunai cair Rp'+Number(financeRequestedAmount).toLocaleString('id-ID'));
     if(typeof window.closeModal==='function') window.closeModal();
     if(typeof window.render==='function') await window.render();

@@ -815,7 +815,7 @@
   function hmAddFacilitatorReportButton(){
     try{
       const p=window.profile||{};
-      const roles=[p.role,...(Array.isArray(p.roles)?p.roles:[]),...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+      const roles=[...(Array.isArray(p.roles)?p.roles:[]),...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' '));
       const isFacilitator=roles.includes('FASILITATOR');
       if(!p.is_management&&!isFacilitator)return;
       if(typeof window.openFacilitatorReports!=='function')return;

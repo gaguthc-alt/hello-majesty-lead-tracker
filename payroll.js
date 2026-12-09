@@ -22,13 +22,23 @@
     if(!window.sb) throw new Error('Koneksi database belum siap.');
     const x=await window.sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart()});
     if(x.error) throw x.error;
+    // RPC komisi tidak mengembalikan outlet_profit. Ambil laba dari transaksi SOLD
+    // aktif melalui RPC Management terpisah agar rasio budget tidak keliru menjadi Rp0.
+    const profitResult=await window.sb.rpc('management_commission_outlet_profit_v1',{p_month_start:monthStart()});
+    if(profitResult.error) throw profitResult.error;
+    const profitMap=new Map((profitResult.data||[]).map(r=>[
+      String(r.outlet||'').trim().toLowerCase(),Number(r.outlet_profit||0)
+    ]));
     // Rekap Komisi Tim mencakup Plaza, Refill, dan kelompok operasional Hello Majesty.
     // Stockist (Majesty Cell, Majesty Gadget, Majesty Store) tidak masuk
     // kartu budget, rincian anggota, maupun total komisi tim.
     const internalOutlets=new Set(['majesty plaza iphone','majesty refill phone','hello majesty']);
     const rows=(Array.isArray(x.data)?x.data:[]).filter(r=>
       internalOutlets.has(String(r.outlet||'').trim().toLowerCase())
-    );
+    ).map(r=>({
+      ...r,
+      outlet_profit:profitMap.get(String(r.outlet||'').trim().toLowerCase())||0
+    }));
     // Konsolidasi organisasi berlaku mulai Desember 2026. Riwayat November
     // dan sebelumnya tetap menampilkan outlet asal tanpa perubahan.
     if(monthStart()<'2026-12-01')return rows;

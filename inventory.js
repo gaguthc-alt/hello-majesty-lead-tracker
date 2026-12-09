@@ -103,7 +103,7 @@ async function loadInventoryData(){
 function canViewInventoryDashboard(){const roles=hmInventoryActiveRoles();const developer=roles.some(r=>['DEVELOPER APLIKASI','DEVELOPER'].includes(r));const facilitator=roles.some(r=>['FASILITATOR','DIVISI'].includes(r))||inventoryCanFacilitator;const finance=roles.includes('ADMIN FINANCE');const restrictedOnly=roles.length>0&&roles.every(r=>r==='MITRA STOCKIST'||r==='ADMIN FINANCE MAJESTY CELL');return !restrictedOnly&&(!!profile?.is_management||finance||developer||facilitator||inventoryCanOutletAdmin);}
 
 async function loadWalkinApprovalCount(){
- const roles=hmInventoryActiveRoles(),isDeveloper=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI'),isAssignedFacilitator=roles.includes('FASILITATOR'),can=!!profile?.is_management||isDeveloper||isAssignedFacilitator;
+ const roles=hmInventoryActiveRoles(),isAdmin=roles.some(r=>r.startsWith('ADMIN ')),can=!!profile?.is_management||isAdmin;
  const btn=document.getElementById('walkinApprovalBtn');
  if(!can||!btn)return;
  const [w,s]=await Promise.all([
@@ -122,12 +122,10 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
  if(walkinPanel)walkinPanel.classList.remove('hidden');
  if(walkinBody)walkinBody.innerHTML='<div class="box" style="text-align:center">⏳ Memuat Persetujuan Walk-In...</div>';
  const roles=hmInventoryActiveRoles();
- const isDeveloper=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI');
- const isFacilitator=roles.includes('FASILITATOR');
- const facilitatorAssigned=isFacilitator&&!!String(profile?.outlet||'').trim();
- const can=!!profile?.is_management||isDeveloper||facilitatorAssigned;
- if(!can)return alert('Persetujuan Walk-In hanya untuk Management/Developer atau Fasilitator yang memiliki penugasan outlet.');
- const reviewerOutlet=(!profile?.is_management&&!isDeveloper)?String(profile?.outlet||'').trim():null;
+ const isAdmin=roles.some(r=>r.startsWith('ADMIN '));
+ const can=!!profile?.is_management||isAdmin;
+ if(!can)return alert('Persetujuan Walk-In hanya untuk Management atau Admin outlet.');
+ const reviewerOutlet=(!profile?.is_management&&isAdmin)?String(profile?.outlet||'').trim():null;
 
  const [w,sale]=await Promise.all([
    sb.from('walkin_sale_approvals').select('id,stock_unit_id,requested_by,requested_at,sale_price,status,sales_user_ids').eq('status','PENDING').order('requested_at',{ascending:false}),
@@ -183,9 +181,10 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
 
  const html=rows.map((a,i)=>{
    const st=stocks.find(x=>x.id===a.stock_unit_id)||{}, p=products[st.product_id]||{}, rq=users[a.requested_by]||{};
-   const isFacilitator=hmInventoryHasRole('FASILITATOR');
-   const canReview=(!!profile?.is_management||hmInventoryHasAnyRole('DEVELOPER','DEVELOPER APLIKASI')||(isFacilitator&&String(profile?.outlet||'').trim()===String(st.outlet||'').trim()))&&String(rq.user_id||'')!==String(profile?.user_id||'');
    const isStock=a.approval_kind==='STOCK';
+   const isAdmin=hmInventoryActiveRoles().some(r=>r.startsWith('ADMIN '));
+   const reviewerAllowed=isStock?(!!profile?.is_management||hmInventoryHasAnyRole('DEVELOPER','DEVELOPER APLIKASI')):(!!profile?.is_management||isAdmin);
+   const canReview=reviewerAllowed&&String(rq.user_id||'')!==String(profile?.user_id||'');
    const memberIds=Array.isArray(a.team_member_ids)?a.team_member_ids:Array.isArray(a.sales_user_ids)?a.sales_user_ids:[];
    const memberNames=[...new Set(memberIds.filter(id=>String(id)!==String(a.requested_by)).map(id=>users[id]?.name).filter(Boolean))];
    const capacity=String(a.closing_capacity||'SALES_CORE').toUpperCase();

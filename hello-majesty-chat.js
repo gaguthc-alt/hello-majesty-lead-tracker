@@ -351,9 +351,8 @@ async function subscribeChatNotifications(){
     if(customerOnly)return;
     const user=await getMainUser();
     if(!user?.id)return;
-    const r=await sb.from('team_profiles').select('role,active').eq('user_id',user.id).maybeSingle();
-    const role=String(r.data?.role||'').toUpperCase().replace(/_/g,' ');
-    if(!r.data?.active||!(role==='CS'||role==='CUSTOMER SERVICE'))return;
+    const r=await sb.rpc('hm_is_active_cs',{p_user_id:user.id});
+    if(r.error||r.data!==true)return;
     await requestChatNotifications();
 
     if(csNotificationChannel){try{await sb.removeChannel(csNotificationChannel)}catch(_e){}}

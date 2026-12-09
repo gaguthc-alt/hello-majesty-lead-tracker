@@ -158,12 +158,12 @@ window.payPartnerCapitalSettlement=async function(){
   window.openPartnerSettlement();
 };
 window.loadPartnerProfitSettlement=async function(){
-  const p=window.profile||{};const roles=[...new Set([p.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
+  const p=window.profile||{};const roles=[...new Set([...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
   if(!p.is_management&&roles.some(role=>role==='MITRA STOCKIST'||role==='ADMIN FINANCE MAJESTY CELL')){alert('Rincian profit sharing tidak tersedia pada akun mitra stockist.');return;}
   const box=document.getElementById('partnerSettlementDetail');if(!box)return;
   const now=new Date(),start=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
   const {data:r}=await sb.rpc('partner_profit_share_monthly_row',{p_outlet:'Majesty Refill Phone',p_partner:'Majesty Cell',p_period_start:start});
-  const isMasked=String((window.profile||{}).name||'').trim().toLowerCase()==='saka'||String((window.profile||{}).role||'').trim().toUpperCase().replace(/_/g,' ')==='FASILITATOR';
+  const isMasked=String((window.profile||{}).name||'').trim().toLowerCase()==='saka'||(typeof window.getActiveRoles==='function'&&window.getActiveRoles().includes('FASILITATOR'));
   const gross=Number(r?.partner_profit_share||0);
   const {data:settlements}=await sb.from('partner_settlements').select('amount').eq('partner_name','Majesty Cell').eq('outlet','Majesty Refill Phone').eq('settlement_type','PROFIT_SHARING').eq('status','PAID').eq('period_start',start);
   const paid=(p||[]).reduce((s,x)=>s+Number(x.amount||0),0),due=Math.max(gross-paid,0);
@@ -280,9 +280,8 @@ window.payPartnerCapitalBalance=async function(outlet,amount){
 };
 window.openFinanceInventoryApprovals=async function(){
   const p=window.profile||{};
-  const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const roles=Array.isArray(window.hmRoles)?window.hmRoles.map(x=>String(x||'').trim().toUpperCase().replace(/_/g,' ')):[role];
-  const canApprove=!!p.is_management||['DIVISI','DEVELOPER','DEVELOPER APLIKASI','FASILITATOR','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(role)||roles.some(x=>['FASILITATOR','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(x));
+  const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  const canApprove=!!p.is_management||['DIVISI','DEVELOPER','DEVELOPER APLIKASI','FASILITATOR','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].some(x=>roles.includes(x));
   if(!canApprove){alert('Persetujuan Barang Masuk hanya dapat dilakukan Management, Fasilitator, atau Admin Finance Majesty Cell.');return;}
   const fn=window.openInventoryApprovals;
   if(typeof fn!=='function'){alert('Modul Inventory untuk persetujuan belum siap. Silakan refresh aplikasi.');return;}

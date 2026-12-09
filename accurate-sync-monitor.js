@@ -4,8 +4,8 @@
 
   function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function isFinanceAdmin(){
-    const r=String(window.profile?.role||'').toUpperCase().replace(/_/g,' ');
-    const developer = !!window.profile?.is_developer || r==='DEVELOPER' || r==='DEVELOPER APLIKASI';
+    const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+    const developer = !!window.profile?.is_developer || roles.includes('DEVELOPER') || roles.includes('DEVELOPER APLIKASI');
     return developer || !!window.profile?.is_management || r==='ADMIN FINANCE' || r==='ADMIN FINANCE MAJESTY CELL';
   }
   function openModal(title,html){
@@ -780,7 +780,7 @@
 
   window.hmOpenAccurateSyncMonitor=async function(){
     try{
-      if(!isFinanceAdmin()) throw new Error('Akun ini belum dikenali sebagai Developer/Management. Role terbaca: '+String(window.profile?.role||'(kosong)'));
+      if(!isFinanceAdmin()) throw new Error('Akun ini belum dikenali sebagai Developer/Management. Role terbaca: '+(role assignments aktif));
       openModal('🔗 Accurate Sync Monitor','<div class="box"><b>⏳ Memuat status sinkronisasi...</b><div class="small">Mengambil antrean, riwayat sinkronisasi, dan konflik.</div></div>');
       await load();
     }catch(e){

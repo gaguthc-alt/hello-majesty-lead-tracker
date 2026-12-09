@@ -2611,9 +2611,10 @@ async function changePassword(){
  $('passwordBox').classList.add('hidden');$('roleHome').classList.remove('hidden');await loadLeads();openUrl();
 }
 function getActiveRoles(){
- const raw=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- const base=raw.split(/[,;|+]+/).map(x=>x.trim()).filter(Boolean);
- return [...new Set([...base,...hmPermissionRoles])];
+ // Every active assignment is equal; legacy profile.role is display-only.
+ return [...new Set((Array.isArray(hmPermissionRoles)?hmPermissionRoles:[])
+  .map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' '))
+  .filter(Boolean))];
 }
 function currentManagementForStockApproval(){
  const rs=(typeof getActiveRoles==='function'?getActiveRoles():[String(profile?.role||'')]).map(r=>String(r).trim().toUpperCase().replace(/_/g,' '));
@@ -3454,14 +3455,19 @@ async function hmOpenLeadTracker(){
  const outlets=[...new Set(rows.map(l=>String(l.outlet||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  // Daftar PIC berasal dari hak CS/SALES aktif pada area, bukan hanya nama yang sudah pernah memiliki lead.
  // Dengan begitu anggota baru seperti Eka tetap tersedia untuk filter PIC.
- const picOutlet=String(profile?.outlet||'').trim();
- let picQuery=sb.from('team_permissions').select('name,outlet').eq('active',true).or('can_cs.eq.true,can_sales.eq.true');
- if(!profile?.is_management && picOutlet)picQuery=picQuery.eq('outlet',picOutlet);
- const picPermissionResult=await picQuery;
- if(picPermissionResult.error)throw picPermissionResult.error;
+ const myAreaIds=Array.isArray(window.hmOperatingOrgIds)?window.hmOperatingOrgIds:[];
+ const {data:picAssignments,error:picAssignmentError}=await sb.from('team_role_assignments')
+  .select('user_id,role,organization_id').eq('active',true).eq('scope_type','AREA')
+  .in('organization_id',myAreaIds.length?myAreaIds:['00000000-0000-0000-0000-000000000000']);
+ if(picAssignmentError)throw picAssignmentError;
+ const eligiblePicIds=[...new Set((picAssignments||[]).filter(a=>['CS','SALES','SALES CORE'].includes(String(a.role||'').trim().toUpperCase().replace(/_/g,' '))).map(a=>a.user_id).filter(Boolean))];
+ const {data:picProfiles,error:picProfilesError}=eligiblePicIds.length
+  ?await sb.from('team_profiles').select('user_id,name').eq('active',true).in('user_id',eligiblePicIds)
+  :{data:[],error:null};
+ if(picProfilesError)throw picProfilesError;
  const pics=[...new Set([
   ...rows.map(l=>String(l.sales_claimed_by||'').trim()||String(l.cs_claimed_by||'').trim()||String(l.cs_owner||'').trim()),
-  ...(picPermissionResult.data||[]).map(p=>String(p.name||'').trim())
+  ...(picProfiles||[]).map(p=>String(p.name||'').trim())
  ].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  const nStatus=k=>k==='ALL'?rows.length:k==='HANDOVER_QUEUE'?rows.filter(l=>String(l.need_type||'').trim().toUpperCase()!=='SERVICE'&&!!l.sales_handover_at&&!String(l.sales_claimed_by||'').trim()).length:rows.filter(l=>hmLeadTrackerBucket(l)===k).length;
  t.textContent='👥 Lead Tracker — Data Lead';

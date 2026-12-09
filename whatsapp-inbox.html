@@ -448,15 +448,11 @@ async function loadInboxProfile(){
   const {data,error}=await withInboxTimeout(sb.from('team_profiles').select('*').eq('user_id',me.id).maybeSingle(),'Memuat profil akun',10000);
   if(error)throw error;
   profile=data||{};
-  let activeRoleNames=[profile.role,profile.position,profile.access_role,profile.account_role,profile.user_role,profile.department].filter(Boolean).map(x=>String(x).trim().toUpperCase().replace(/[_-]+/g,' '));
+  let activeRoleNames=[];
   // Semua penugasan role aktif diperlakukan setara: role utama, role tambahan,
   // dan penugasan area/outlet. Hak Inbox tidak boleh bergantung pada kolom role utama.
   try{
-    const [extra,assignments]=await Promise.all([
-      withInboxTimeout(sb.from('team_additional_roles').select('role').eq('user_id',me.id).eq('active',true),'Memuat role tambahan',8000),
-      withInboxTimeout(sb.from('team_role_assignments').select('role').eq('user_id',me.id).eq('active',true),'Memuat penugasan role',8000)
-    ]);
-    if(!extra.error)activeRoleNames.push(...(extra.data||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')));
+    const assignments=await withInboxTimeout(sb.from('team_role_assignments').select('role,scope_type,scope_value,organization_id').eq('user_id',me.id).eq('active',true),'Memuat penugasan role',8000);
     if(!assignments.error)activeRoleNames.push(...(assignments.data||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')));
   }catch(_e){}
   const role=[...new Set(activeRoleNames)].join(' ');

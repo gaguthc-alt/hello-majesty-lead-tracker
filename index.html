@@ -9452,17 +9452,25 @@ async function addContentPost(){
  if(!can)return alert('Akses Content Creator tidak tersedia.');
  let names=[];
  if(profile?.is_management){
-   const cc=await sb.from('team_profiles').select('name').eq('outlet',profile?.outlet||'').eq('active',true).order('name');
-   if(cc.error)throw cc.error;
-   names=(cc.data||[]).map(x=>x.name);
- }else if(getActiveRoles().includes('CONTENT CREATOR')||String(profile?.role||'').toUpperCase().replace(/_/g,' ')==='CONTENT CREATOR'){
+   // Daftar Content Creator mengikuti AREA assignment, bukan outlet profil management.
+   const areaIds=[...new Set((Array.isArray(window.hmOperatingOrgIds)?window.hmOperatingOrgIds:[]).map(String).filter(Boolean))];
+   if(!areaIds.length)return alert('Akun Management belum memiliki penugasan area aktif.');
+   const assignments=await sb.from('team_role_assignments')
+     .select('user_id,role,organization_id')
+     .eq('active',true).eq('scope_type','AREA').in('organization_id',areaIds);
+   if(assignments.error)throw assignments.error;
+   const creatorIds=[...new Set((assignments.data||[])
+     .filter(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='CONTENT CREATOR')
+     .map(a=>String(a.user_id||'')).filter(Boolean))];
+   if(creatorIds.length){
+     const cc=await sb.from('team_profiles').select('user_id,name').eq('active',true).in('user_id',creatorIds).order('name');
+     if(cc.error)throw cc.error;
+     names=[...new Set((cc.data||[]).map(x=>String(x.name||'').trim()).filter(Boolean))];
+   }
+ }else if(getActiveRoles().includes('CONTENT CREATOR')){
    names=[profile?.name].filter(Boolean);
- }else{
-   const cc=await sb.from('team_permissions').select('name').eq('outlet',profile.outlet).eq('active',true).eq('can_content_creator',true).order('name');
-   if(cc.error)throw cc.error;
-   names=(cc.data||[]).map(x=>x.name);
  }
- if(!names.length)return alert('Belum ada Content Creator yang aktif untuk outlet ini.');
+ if(!names.length)return alert('Belum ada Content Creator aktif pada area tim ini.');
  const options=names.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
  $('mt').textContent='🎬 Tambah Content';
  $('mb').innerHTML='<label>Content Creator</label><select id="cpcreator">'+options+'</select><label>Platform</label><select id="cpplatform"><option>TIKTOK</option><option>INSTAGRAM</option><option>FACEBOOK</option><option>YOUTUBE</option></select><label>Link Content</label><input id="cpurl" placeholder="https://vt.tiktok.com/..."><label>Judul / Deskripsi</label><input id="cptitle"><label>Tanggal Upload</label><input id="cpposted" type="datetime-local" value="'+new Date().toISOString().slice(0,16)+'"><div class="row"><div style="flex:1"><label>Views</label><input id="cpviews" type="number" min="0" value="0"></div><div style="flex:1"><label>Comments</label><input id="cpcomments" type="number" min="0" value="0"></div></div><div class="row"><div style="flex:1"><label>DM</label><input id="cpdms" type="number" min="0" value="0"></div><div style="flex:1"><label>Likes</label><input id="cplikes" type="number" min="0" value="0"></div></div><label>Shares</label><input id="cpshares" type="number" min="0" value="0"><button class="success" type="button" onclick="saveContentPost()">Simpan Content</button>';

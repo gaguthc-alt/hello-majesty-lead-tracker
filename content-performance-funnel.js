@@ -11,9 +11,12 @@
   root.appendChild(box);
   try{
    const now=new Date();const p={start:new Date(now.getFullYear(),now.getMonth(),1),end:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)};
-   const leadQ=await sb.from('leads').select('id,lead_id,content_creator,created_at,cs_claimed_by,claimed_at,sales_handover_at,sales_handover_by,sales_claimed_at,sales_claimed_by,status_lead,sales_result,hasil').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString());
-   if(leadQ.error)throw leadQ.error;
-   const leads=leadQ.data||[];
+   const [leadQ,chatQ]=await Promise.all([
+    sb.from('leads').select('id,lead_id,content_creator,created_at,cs_claimed_by,claimed_at,sales_handover_at,sales_handover_by,sales_claimed_at,sales_claimed_by,status_lead,sales_result,hasil').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString()),
+    sb.from('chat_conversations').select('id,content_creator,first_inbound_at,created_at').gte('first_inbound_at',p.start.toISOString()).lt('first_inbound_at',p.end.toISOString())
+   ]);
+   if(leadQ.error)throw leadQ.error;if(chatQ.error)throw chatQ.error;
+   const leads=leadQ.data||[], chats=chatQ.data||[];
    const ids=leads.map(x=>x.lead_id).filter(Boolean);
    const monthStart=p.start.getFullYear()+'-'+String(p.start.getMonth()+1).padStart(2,'0')+'-01';
    const [evQ,msgQ,adjQ]=await Promise.all([
@@ -23,7 +26,8 @@
    ]);
    if(evQ.error)throw evQ.error;if(msgQ.error)throw msgQ.error;if(adjQ.error)throw adjQ.error;
    const groups={};
-   leads.forEach(l=>{const name=String(l.content_creator||'').trim()||'Belum teratribusi';const k=name.toLocaleLowerCase('id');if(!groups[k])groups[k]={name,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].leadIds.add(l.lead_id);if(l.cs_claimed_by||l.claimed_at)groups[k].claim.add(l.lead_id);if(l.sales_handover_at||l.sales_handover_by)groups[k].handover.add(l.lead_id);if(l.sales_claimed_at||l.sales_claimed_by)groups[k].salesClaim.add(l.lead_id);});
+   leads.forEach(l=>{const name=String(l.content_creator||'').trim()||'Belum teratribusi';const k=name.toLocaleLowerCase('id');if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].leadIds.add(l.lead_id);if(l.cs_claimed_by||l.claimed_at)groups[k].claim.add(l.lead_id);if(l.sales_handover_at||l.sales_handover_by)groups[k].handover.add(l.lead_id);if(l.sales_claimed_at||l.sales_claimed_by)groups[k].salesClaim.add(l.lead_id);});
+   chats.forEach(c=>{const name=String(c.content_creator||'').trim()||'Belum teratribusi';const k=name.toLocaleLowerCase('id');if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].waMasuk++;});
    const owner={};Object.entries(groups).forEach(([k,g])=>g.leadIds.forEach(id=>owner[id]=k));
    (msgQ.data||[]).forEach(m=>{const g=groups[owner[m.lead_id]];if(g)g.wa.add(m.lead_id);});
    (evQ.data||[]).forEach(e=>{const g=groups[owner[e.lead_id]];if(!g)return;const t=String(e.event_type||'').toUpperCase();if(t==='SALES_CLOSING')g.closing.add(e.lead_id);});
@@ -32,18 +36,19 @@
     const n=Math.max(0,Number(a.amount)||0);if(!n)return;
     const name=String(a.employee_name||'').trim();if(!name)return;
     const k=name.toLocaleLowerCase('id');
-    if(!groups[k])groups[k]={name,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};
+    if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};
     const g=groups[k];
+    if(a.metric==='wa_masuk')g.waMasuk+=n;
     for(let i=1;i<=n;i++){
      const syntheticId='HIST:'+k+':'+i;
       if(a.metric==='claim_cs')g.claim.add(syntheticId);
     }
    });
    const rows=Object.values(groups).sort((a,b)=>b.leadIds.size-a.leadIds.size);
-   const th=['Content Creator','Leads','CS Claim','Handover','Sales Claim','Closing'];
-   const table='<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:690px"><thead><tr>'+th.map(x=>'<th style="padding:9px 7px;text-align:left;border-bottom:1px solid #dbe3ee">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(g=>'<tr><td style="padding:9px 7px;border-bottom:1px solid #edf1f6;font-weight:700">'+escF(g.name)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.leadIds.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.claim.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.handover.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.salesClaim.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.closing.size)+'</td></tr>').join('')+'</tbody></table></div>';
+   const th=['Content Creator','WA Masuk','Leads','CS Claim','Handover','Sales Claim','Closing'];
+   const table='<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:690px"><thead><tr>'+th.map(x=>'<th style="padding:9px 7px;text-align:left;border-bottom:1px solid #dbe3ee">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(g=>'<tr><td style="padding:9px 7px;border-bottom:1px solid #edf1f6;font-weight:700">'+escF(g.name)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6;font-weight:700">'+fmt(g.waMasuk)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.leadIds.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.claim.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.handover.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.salesClaim.size)+'</td><td style="padding:9px 7px;border-bottom:1px solid #edf1f6">'+fmt(g.closing.size)+'</td></tr>').join('')+'</tbody></table></div>';
    document.getElementById('cpfRows').innerHTML=table;
-   document.getElementById('cpfStatus').textContent=fmt(leads.length)+' Leads terdaftar dalam periode · '+fmt((msgQ.data||[]).length)+' pesan inbound terhubung sebagai informasi, tidak menambah KPI Leads.';
+   document.getElementById('cpfStatus').textContent=fmt(chats.length)+' WA Masuk · '+fmt(leads.length)+' Leads terdaftar dalam periode. WA Masuk dihitung dari percakapan inbound berdasarkan Content Creator pemilik akun WhatsApp; Leads dihitung terpisah dari Lead Tracker.';
 
   }catch(e){const s=document.getElementById('cpfStatus');if(s)s.innerHTML='<span style="color:#b91c1c">Funnel gagal dimuat: '+escF(e?.message||e)+'</span>';}
  };

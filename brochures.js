@@ -3,7 +3,7 @@ let hmBrochures=[];
 const HM_BROCHURE_BRANDS=['Samsung','Infinix','Apple','Xiaomi','OPPO','vivo','realme','TECNO','itel','HONOR','Huawei','ASUS','Lenovo','Nokia','POCO','Redmi'];
 
 function hmBrochureCanManage(){
-  const roles=[profile?.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+  const roles=[...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));
   return !!profile?.is_management || !!window.hmCanFacilitator || roles.includes('FASILITATOR');
 }
 function hmBrochureSlug(v){

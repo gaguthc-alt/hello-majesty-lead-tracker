@@ -780,7 +780,7 @@
 
   window.hmOpenAccurateSyncMonitor=async function(){
     try{
-      if(!isFinanceAdmin()) throw new Error('Akun ini belum dikenali sebagai Developer/Management. Role terbaca: '+(role assignments aktif));
+      if(!isFinanceAdmin()) throw new Error('Akun ini belum dikenali sebagai Developer/Management. Periksa kembali role assignments aktif pada akun.');
       openModal('🔗 Accurate Sync Monitor','<div class="box"><b>⏳ Memuat status sinkronisasi...</b><div class="small">Mengambil antrean, riwayat sinkronisasi, dan konflik.</div></div>');
       await load();
     }catch(e){

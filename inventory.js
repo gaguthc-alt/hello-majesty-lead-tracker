@@ -183,7 +183,10 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
    const st=stocks.find(x=>x.id===a.stock_unit_id)||{}, p=products[st.product_id]||{}, rq=users[a.requested_by]||{};
    const isStock=a.approval_kind==='STOCK';
    const isAdmin=hmInventoryActiveRoles().some(r=>r.startsWith('ADMIN '));
-   const reviewerAllowed=isStock?(!!profile?.is_management||hmInventoryHasAnyRole('DEVELOPER','DEVELOPER APLIKASI')):(!!profile?.is_management||isAdmin);
+   const stockOutlet=String(st.outlet||'').trim().toUpperCase();
+   const adminHasStockOutlet=isAdmin&&(Array.isArray(inventoryReceiveAllowedOutlets)&&inventoryReceiveAllowedOutlets.some(o=>String(o||'').trim().toUpperCase()===stockOutlet));
+   // Facilitator tetap dapat memantau antrean, tetapi bukan pihak yang menyetujui closing stock.
+   const reviewerAllowed=isStock?(!!profile?.is_management||hmInventoryHasAnyRole('DEVELOPER','DEVELOPER APLIKASI')||adminHasStockOutlet):(!!profile?.is_management||isAdmin);
    const canReview=reviewerAllowed&&String(rq.user_id||'')!==String(profile?.user_id||'');
    const memberIds=Array.isArray(a.team_member_ids)?a.team_member_ids:Array.isArray(a.sales_user_ids)?a.sales_user_ids:[];
    const memberNames=[...new Set(memberIds.filter(id=>String(id)!==String(a.requested_by)).map(id=>users[id]?.name).filter(Boolean))];

@@ -40,6 +40,11 @@
       'majesty refill phone':'hello majesty jatim',
       'hello majesty jatim':'hello majesty jatim'
     };
+    // Buzz Creative is an independent partner group, not part of the
+    // Bali/Jatim operating-organization rollups. Keep its own commission row.
+    const buzzCreativeRows=(Array.isArray(x.data)?x.data:[])
+      .filter(r=>String(r.name||'').trim().toLowerCase()==='buzz creative')
+      .map(r=>({...r,outlet:'Buzz Creative',outlet_profit:0}));
     const included=new Set(Object.keys(orgForOutlet));
     const fields=['cs_commission','cs_closing_commission','sales_commission','freelance_internal_commission','freelance_commission','hunter_commission','checker_commission','content_creator_commission','facilitator_commission','total_commission'];
     const people=new Map();
@@ -53,7 +58,7 @@
       current.outlet_profit=profitMap.get(organization)||0;
       people.set(key,current);
     });
-    return [...people.values()];
+    return [...people.values(),...buzzCreativeRows];
   }
 
   function buildText(rows){

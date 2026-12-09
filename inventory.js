@@ -989,8 +989,9 @@ function renderInventoryDashboardBody(){
  const body=document.getElementById('inventoryBody');if(!body)return;
  if(!canViewInventoryDashboard()){inventoryView='stock';renderInventoryBody();return;}
  const isAdminFinance=hmInventoryHasRole('ADMIN FINANCE');
- const hasFreelanceInternal=role==='FREELANCE INTERNAL'||(Array.isArray(window.hmRoles)&&window.hmRoles.some(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='FREELANCE INTERNAL'));
- const canViewCost=!!profile?.is_management||role==='FASILITATOR'||role==='DIVISI'||inventoryCanFacilitator||hasFreelanceInternal;
+ const dashboardRoles=hmInventoryActiveRoles();
+ const hasFreelanceInternal=dashboardRoles.includes('FREELANCE INTERNAL');
+ const canViewCost=!!profile?.is_management||dashboardRoles.some(r=>['FASILITATOR','DIVISI'].includes(r))||inventoryCanFacilitator||hasFreelanceInternal;
  const outletSel=isAdminFinance?(profile?.outlet||''):($('invDashOutlet')?.value||'');
  const catSel=$('invDashCat')?.value||'';
  const sourceSel=$('invDashSource')?.value||'';
@@ -1141,7 +1142,8 @@ async function openStockLeadChat(stockId){
  if(!s||s.status!=='READY')return alert('Hanya stok READY yang dapat ditawarkan ke Lead Chat.');
  const isSales=hmInventoryActiveRoles().some(r=>r.includes('SALES'))||(Array.isArray(window.hmRoles)&&window.hmRoles.some(r=>String(r||'').trim().toUpperCase().replace(/_/g,' ').includes('SALES')));
  if(!isSales&&!profile?.is_management)return alert('Fitur Kirim ke Lead Chat hanya untuk Sales.');
- const isManagement=!!profile?.is_management||role.includes('MANAGEMENT')||role==='DIVISI'||role.includes('DEVELOPER');
+ const activeRoles=hmInventoryActiveRoles();
+ const isManagement=!!profile?.is_management||activeRoles.some(r=>r.includes('MANAGEMENT')||r==='DIVISI'||r.includes('DEVELOPER'));
  const query=sb.from('chat_conversations').select('id,customer_name,status,claimed_by,claimed_name,sales_claimed_by,sales_claimed_name,updated_at').order('updated_at',{ascending:false}).limit(100);
  const {data,error}=isManagement?await query:await query.or('sales_claimed_by.eq.'+profile.user_id+',claimed_by.eq.'+profile.user_id);
  if(error)return alert('Daftar Lead Chat gagal dimuat: '+error.message);

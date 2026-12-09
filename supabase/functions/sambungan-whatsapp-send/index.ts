@@ -138,12 +138,18 @@ Deno.serve(async (req: Request) => {
   if (!profileResponse.ok) return json({ error: "Tidak dapat memverifikasi hak akses akun." }, 503);
   const profileRows = await profileResponse.json();
   const callerProfile = Array.isArray(profileRows) ? profileRows[0] : null;
-  if (!callerProfile) return json({ error: "Profil tim tidak ditemukan." }, 403);
-  const normalizedRole = String(callerProfile.role || "").trim().toUpperCase().replace(/_/g, " ");
+  if (!callerProfile || callerProfile.active === false) return json({ error: "Profil tim tidak ditemukan atau tidak aktif." }, 403);
+  // Canonical authorization source: all active role assignments are additive;
+  // the profile's primary role/outlet is display compatibility only.
+  const assignmentResponse = await rest(
+    `/team_role_assignments?select=role,scope_type,scope_value,organization_id&user_id=eq.${encodeURIComponent(user.id)}&active=eq.true`,
+  );
+  if (!assignmentResponse.ok) return json({ error: "Tidak dapat memverifikasi penugasan role." }, 503);
+  const assignmentRows = await assignmentResponse.json();
+  const assignments = Array.isArray(assignmentRows) ? assignmentRows : [];
+  const activeRoles = assignments.map((a: any) => String(a.role || "").trim().toUpperCase().replace(/[_-]+/g, " "));
   const isManagement = callerProfile.is_management === true
-    || normalizedRole.includes("MANAGEMENT")
-    || normalizedRole === "DIVISI"
-    || normalizedRole.includes("DEVELOPER");
+    || activeRoles.some((r: string) => ["MANAGEMENT", "BUSINESS LEADER", "DIVISI", "DEVELOPER", "DEVELOPER APLIKASI"].includes(r));
   // Resolve technician assignment independently from Sales/CS claim ownership.
   // A service PIC may reply even while another teammate remains the Sales PIC.
   let isAssignedTechnician = false;
@@ -157,12 +163,19 @@ Deno.serve(async (req: Request) => {
     if (serviceLead
       && String(serviceLead.need_type || "").trim().toUpperCase() === "SERVICE"
       && String(serviceLead.service_pic || "").trim().toLowerCase() === String(callerProfile.name).trim().toLowerCase()) {
-      const permissionResponse = await rest(
-        `/team_permissions?select=can_technician&name=eq.${encodeURIComponent(String(callerProfile.name))}&outlet=eq.${encodeURIComponent(String(serviceLead.outlet || ""))}&active=eq.true&can_technician=eq.true&limit=1`,
+      const outletName = String(serviceLead.outlet || "").trim();
+      const outletResponse = await rest(
+        `/outlets?select=organization_id&active=eq.true&or=(name.eq.${encodeURIComponent(outletName)},internal_label.eq.${encodeURIComponent(outletName)})&limit=1`,
       );
-      if (!permissionResponse.ok) return json({ error: "Tidak dapat memverifikasi izin teknisi." }, 503);
-      const permissions = await permissionResponse.json();
-      isAssignedTechnician = Array.isArray(permissions) && permissions.length > 0;
+      if (!outletResponse.ok) return json({ error: "Tidak dapat memverifikasi area outlet SERVICE." }, 503);
+      const outletRows = await outletResponse.json();
+      const serviceOrganizationId = Array.isArray(outletRows) ? outletRows[0]?.organization_id : null;
+      isAssignedTechnician = !!serviceOrganizationId && assignments.some((a: any) => {
+        const role = String(a.role || "").trim().toUpperCase().replace(/[_-]+/g, " ");
+        return ["TEKNISI", "TECHNICIAN"].includes(role)
+          && String(a.scope_type || "").trim().toUpperCase() === "AREA"
+          && String(a.organization_id || "") === String(serviceOrganizationId);
+      });
     }
   }
   // Management remains read/write only where already permitted. For service leads,

@@ -431,7 +431,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
-let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null,unreadRefreshPromise=null,lastUnreadRefreshAt=0;
+let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null,messageRefreshTimer=null,unreadRefreshPromise=null,lastUnreadRefreshAt=0;
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function displayPhone(value){
@@ -488,12 +488,50 @@ function scheduleRealtimeRefresh(conversationId=null,senderType=null){
     }
   },700);
 }
+async function refreshOneConversation(conversationId,senderType=null){
+  const row=rows.find(c=>String(c.id)===String(conversationId));
+  if(!row){await load(true);return;}
+  try{
+    const {data,error}=await withInboxTimeout(
+      sb.rpc('hm_get_latest_chat_previews',{p_conversation_ids:[conversationId]}),
+      'Memuat pesan terakhir',8000
+    );
+    if(error)throw error;
+    const m=(data||[])[0];
+    if(m){
+      const type=String(m.message_type||'text').toLowerCase();
+      row.last_message_preview=String(m.message||'').trim()||(type==='image'?'📷 Foto':type==='video'?'🎥 Video':type==='audio'?'🎤 Pesan suara':type==='document'?'📎 Dokumen':type==='reaction'?'Reaksi':'Media');
+      row.last_message_sender=String(m.sender_type||'').toUpperCase();
+      row.last_message_at=m.created_at;
+      row.needs_reply=row.last_message_sender==='CUSTOMER';
+      row._previewLoaded=true;
+    }
+    const pane=$('msgs');
+    const chatVisible=active?.id===conversationId&&document.visibilityState==='visible'&&!!pane&&pane.getClientRects().length>0;
+    if(chatVisible){
+      await loadMessages(true);
+      if(senderType==='CUSTOMER')await markConversationRead(conversationId);
+    }
+    await refreshUnreadCounts(true,[conversationId]);
+    renderList();
+    if(active?.id===conversationId)renderHead();
+  }catch(error){
+    console.warn('Pembaruan percakapan gagal:',error);
+    // Fallback only for this conversation's failed lightweight refresh.
+    await load(true);
+  }
+}
+function scheduleMessageRefresh(conversationId,senderType=null){
+  if(!conversationId){scheduleRealtimeRefresh();return;}
+  if(messageRefreshTimer)clearTimeout(messageRefreshTimer);
+  messageRefreshTimer=setTimeout(()=>refreshOneConversation(conversationId,senderType),500);
+}
 function connectInboxRealtime(){
   if(realtimeChannel)sb.removeChannel(realtimeChannel);
   realtimeChannel=sb.channel('hm-whatsapp-inbox-live')
     .on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},payload=>{
       const conversationId=payload?.new?.conversation_id||payload?.old?.conversation_id||null;
-      scheduleRealtimeRefresh(conversationId,payload?.new?.sender_type||null);
+      scheduleMessageRefresh(conversationId,payload?.new?.sender_type||null);
     })
     .on('postgres_changes',{event:'*',schema:'public',table:'chat_conversations'},payload=>{
       const conversationId=payload?.new?.id||payload?.old?.id||null;
@@ -674,13 +712,13 @@ async function loadLatestMessagePreviews(){
     rows.forEach(c=>{const m=latest.get(c.id);if(m){const type=String(m.message_type||'text').toLowerCase();const preview=String(m.message||'').trim()||(type==='image'?'📷 Foto':type==='video'?'🎥 Video':type==='audio'?'🎤 Pesan suara':type==='document'?'📎 Dokumen':type==='reaction'?'Reaksi':'Media');c.last_message_preview=preview;c.last_message_sender=String(m.sender_type||'').toUpperCase();c.last_message_at=m.created_at;c.needs_reply=c.last_message_sender==='CUSTOMER';}c._previewLoaded=true;});
   }catch(error){rows.forEach(c=>{if(!c._previewLoaded)c._previewFailed=true;});console.warn('Preview pesan terakhir belum termuat:',error);}
 }
-async function refreshUnreadCounts(force=false){
+async function refreshUnreadCounts(force=false,conversationIds=null){
   const now=Date.now();
   if(unreadRefreshPromise)return unreadRefreshPromise;
   // Realtime can emit several events for one customer action. Reuse the last
   // unread snapshot for 10 seconds unless a chat was explicitly marked read.
   if(!force&&now-lastUnreadRefreshAt<10000)return;
-  const ids=[...new Set(rows.map(c=>String(c.id||'')).filter(Boolean))];
+  const ids=[...new Set((conversationIds||rows.map(c=>c.id)).map(id=>String(id||'')).filter(Boolean))];
   if(!ids.length)return;
   unreadRefreshPromise=(async()=>{
     try{

@@ -7434,12 +7434,34 @@ async function claimFromLink(id){
    ?await sb.rpc('claim_service_lead',{p_lead_id:id})
    :await sb.rpc('claim_lead',{p_lead_id:id,p_role:'SALES'});
  if(x.error){
-   const check=await sb.from('leads').select('sales_claimed_by').eq('lead_id',id).maybeSingle();
-   if(!isService&&check.data?.sales_claimed_by){
-     $('mb').innerHTML='<div class="box" style="border:1px solid #fbbf24;background:#fffbeb"><h3>Lead sudah di-claim</h3><p>Lead ini sudah di-claim oleh Sales <b>'+esc(check.data.sales_claimed_by)+'</b>.</p></div><button type="button" class="secondary" onclick="closeModal()">Tutup</button>';
-     return;
+   const originalError=x.error;
+   const networkFailure=originalError instanceof TypeError||/Failed to fetch|NetworkError|Load failed|timeout|timed out|502|503|504/i.test(String(originalError.message||originalError));
+   if(networkFailure){
+     let check;
+     try{
+       check=await sb.from('leads').select('lead_id,cs_claimed_by,sales_claimed_by,sales_claimed_at,status_lead').eq('lead_id',String(id)).maybeSingle();
+     }catch(readError){check={error:readError};}
+     if(!check.error&&check.data){
+       const committed=isService
+         ?String(check.data.service_claimed_by||'').trim()===String(profile?.name||'').trim()
+         :String(check.data.sales_claimed_by||'').trim()===String(profile?.name||'').trim();
+       if(committed){
+         console.warn('[HM] Claim RPC response lost; claim verified from committed lead row:',id);
+         x={data:check.data,error:null};
+       }else{
+         return alert('Status claim belum dapat dipastikan karena koneksi terputus. Lead belum tercatat atas nama Anda pada pemeriksaan terakhir. Refresh daftar sebelum mencoba lagi. Detail: '+originalError.message);
+       }
+     }else{
+       return alert('Respons claim terputus dan status database belum dapat diverifikasi. Jangan ulangi claim dulu. Periksa daftar Leads setelah koneksi pulih. Detail: '+originalError.message);
+     }
+   }else{
+     const check=await sb.from('leads').select('sales_claimed_by').eq('lead_id',id).maybeSingle();
+     if(!isService&&check.data?.sales_claimed_by){
+       $('mb').innerHTML='<div class="box" style="border:1px solid #fbbf24;background:#fffbeb"><h3>Lead sudah di-claim</h3><p>Lead ini sudah di-claim oleh Sales <b>'+esc(check.data.sales_claimed_by)+'</b>.</p></div><button type="button" class="secondary" onclick="closeModal()">Tutup</button>';
+       return;
+     }
+     return alert('Claim gagal: '+originalError.message);
    }
-   return alert('Claim gagal: '+x.error.message);
  }
  const claimed=leads.find(x=>String(x.lead_id)===String(id));
  history.replaceState({},'',location.pathname);
@@ -8005,7 +8027,39 @@ async function saveS(id){
      p_lead_id:String(leadRow?.lead_id||leadId),p_stock_id:stockId,p_sale_price:salePrice,p_outlet:selectedSalesOutlet,p_team_member_ids:teamMemberIds,
      p_payment_account_id:paymentAccount,p_payment_method_id:paymentMethod,p_pay_now:payNow
    });
-   if(x.error){if(waTab&&!waTab.closed)waTab.close();return alert('Closing gagal: '+x.error.message);}
+   if(x.error){
+     const originalError=x.error;
+     const networkFailure=originalError instanceof TypeError||/Failed to fetch|NetworkError|Load failed|timeout|timed out|502|503|504/i.test(String(originalError.message||originalError));
+     if(networkFailure){
+       // RPC response can be lost after the database commits. Verify the stock's
+       // sale_id and owning transaction before reporting failure; never blindly replay a closing.
+       let verifiedSale=null,verifyError=null;
+       try{
+         const stockCheck=await sb.from('stock_units').select('status,sale_id,sold_by_user_id').eq('id',stockId).maybeSingle();
+         if(stockCheck.error)throw stockCheck.error;
+         if(stockCheck.data?.status==='SOLD'&&stockCheck.data?.sale_id){
+           const saleCheck=await sb.from('sales_transactions').select('id,stock_unit_id,sales_user_id,sold_at').eq('id',stockCheck.data.sale_id).eq('stock_unit_id',stockId).maybeSingle();
+           if(saleCheck.error)throw saleCheck.error;
+           const actorId=String(profile?.user_id||profile?.id||'');
+           if(saleCheck.data&&String(saleCheck.data.sales_user_id||'')===actorId){
+             verifiedSale=saleCheck.data;
+           }
+         }
+       }catch(e){verifyError=e;}
+       if(verifiedSale){
+         console.warn('[HM] Closing RPC response lost; committed sale verified:',verifiedSale.id);
+         x={data:{sale_id:verifiedSale.id},error:null};
+       }else{
+         if(waTab&&!waTab.closed)waTab.close();
+         return alert(verifyError
+           ?'Respons closing terputus dan status transaksi belum dapat diverifikasi. Jangan ulangi closing dulu. Periksa Riwayat Closing setelah koneksi pulih. Detail: '+(verifyError.message||verifyError)
+           :'Respons closing terputus. Transaksi belum terkonfirmasi atas nama Anda. Jangan ulangi closing sebelum memeriksa Riwayat Closing dan status unit. Detail: '+originalError.message);
+       }
+     }else{
+       if(waTab&&!waTab.closed)waTab.close();
+       return alert('Closing gagal: '+originalError.message);
+     }
+   }
    // Accurate tetap disinkronkan otomatis. Hasil sync hanya dicatat untuk Management/monitor, tanpa notifikasi kepada tim.
    try{
      const saleId=x.data?.sale_id||x.data?.sale?.sale_id||null;

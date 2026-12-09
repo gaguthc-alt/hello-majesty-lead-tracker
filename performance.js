@@ -139,22 +139,11 @@
     const canViewAll=!!(profile?.is_management || window.isDeveloper || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r).includes('DEVELOPER'))));
     // RPC scoped sudah membatasi outlet berdasarkan profil utama + penugasan lintas unit.
     // Jangan filter ulang berdasarkan outlet utama, karena satu orang dapat memiliki role berbeda di unit tugas lain.
-    const allowedOutlets=new Set(rows.map(r=>String(r.outlet||'').trim().toLowerCase()).filter(Boolean));
-    const h=await sb.from('lead_events').select('employee_name,outlet').eq('event_type','BUYBACK_CLOSING').gte('event_at',start).lt('event_at',end);
-    if(h.error)throw h.error;
-    let hunterRows=(h.data||[]).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
-    if(!canViewAll){ hunterRows=hunterRows.filter(r=>allowedOutlets.has(String(r.outlet||'').trim().toLowerCase())); }
-    // Pengajuan langsung tanpa Lead: hitung sebagai Hunter Closing dari stok yang diajukan.
-    // Jika akses baca stock_units dibatasi oleh RLS, laporan utama tetap berjalan.
-    try{
-      const direct=await sb.from('stock_units').select('hunter_user_id,outlet').eq('source_type','HUNTER').eq('received_source_note','Customer Buyback / Walk-In tanpa Lead').gte('created_at',start).lt('created_at',end);
-      if(!direct.error&&(direct.data||[]).length){
-        const ids=[...new Set(direct.data.map(x=>x.hunter_user_id).filter(Boolean))];
-        const prof=ids.length?await sb.from('team_profiles').select('user_id,name').in('user_id',ids):{data:[]};
-        const names=new Map((prof.data||[]).map(p=>[String(p.user_id),p.name]));
-        direct.data.forEach(x=>hunterRows.push({employee_name:names.get(String(x.hunter_user_id))||'-',outlet:organizationForOutlet(x.outlet)}));
-      }
-    }catch(ex){console.warn('[HM] Direct buyback performance unavailable',ex);}
+    const auxResult=await sb.rpc('team_performance_auxiliary_by_area',{p_start:start,p_end:end});
+    if(auxResult.error)throw auxResult.error;
+    const auxiliaryRows=(auxResult.data||[]).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
+    const hunterRows=auxiliaryRows.filter(r=>Number(r.hunter_closing||0)>0)
+      .flatMap(r=>Array.from({length:Number(r.hunter_closing||0)},()=>({employee_name:r.employee_name,outlet:r.outlet})));
     const hm={}; hunterRows.forEach(e=>{const k=String(e.employee_name||'')+'|'+String(e.outlet||'');hm[k]=(hm[k]||0)+1;});
     const merged=rows.map(r=>({...r,hunter_closing:Number(hm[String(r.employee_name||'')+'|'+String(r.outlet||'')]||0)}));
     const known=new Set(merged.map(r=>String(r.employee_name||'')+'|'+String(r.outlet||'')));
@@ -181,16 +170,15 @@
     let result=[...byPerson.values()];
     // KPI Leads hanya menghitung Lead yang sudah didaftarkan CS ke Lead Tracker.
     // Percakapan WhatsApp yang belum didaftarkan tidak masuk KPI Leads.
-    const [leadRows,closingResult]=await Promise.all([
-      sb.from('leads').select('lead_id,cs,outlet,created_at').not('lead_id','is',null),
+    const [closingResult]=await Promise.all([
       sb.rpc('team_closing_breakdown_by_outlet_scoped',{p_start:start,p_end:end})
     ]);
-    if(leadRows.error)throw leadRows.error;
     if(closingResult.error)throw closingResult.error;
     const extra=new Map();
     const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
-    const outletForLead=l=>organizationForOutlet(l.outlet);
-    (leadRows.data||[]).filter(l=>new Date(l.created_at)>=new Date(start)&&new Date(l.created_at)<new Date(end)).forEach(l=>getExtra(l.cs,outletForLead(l)).leads++);
+    auxiliaryRows.forEach(r=>{
+      if(Number(r.leads||0)>0)getExtra(r.employee_name,r.outlet).leads=Number(r.leads||0);
+    });
     (closingResult.data||[]).forEach(r=>{const x=getExtra(r.employee_name,organizationForOutlet(r.outlet));x.lead_closing=Number(r.lead_closing||0);x.walkin_closing=Number(r.walkin_closing||0);x.unlinked_closing=Number(r.unlinked_closing||0);x.total_closing=Number(r.total_closing||0);});
     const byKey=new Map(result.map(r=>[String(r.employee_name||'-').trim().toLowerCase()+'|'+String(r.outlet||'-').trim().toLowerCase(),r]));
     extra.forEach((v,k)=>{const r=byKey.get(k);if(r)Object.assign(r,v);else{const [employee_name,outlet]=k.split('|');const row={employee_name,outlet,claim_cs:0,handover:0,claim_sales:0,cs_closing:0,sales_closing:0,hunter_closing:0,...v};result.push(row);}});

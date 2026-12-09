@@ -2535,7 +2535,7 @@ async function start(u,authClient){
   hmSetDashboardModulesVisible(false);
   if(typeof window.refreshHunterLauncher==='function')window.refreshHunterLauncher();
   window.sb=sb;
-  const normalizeRole=r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+  const normalizeRole=r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
   hmPermissionRoles=[...new Set(assignments.map(a=>normalizeRole(a.role)).filter(Boolean))];
   const activeRoleSet=new Set(hmPermissionRoles);
   window.hmCanSales=activeRoleSet.has('SALES')||activeRoleSet.has('SALES CORE');
@@ -2613,7 +2613,7 @@ async function changePassword(){
 function getActiveRoles(){
  // Every active assignment is equal; legacy profile.role is display-only.
  return [...new Set((Array.isArray(hmPermissionRoles)?hmPermissionRoles:[])
-  .map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' '))
+  .map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '))
   .filter(Boolean))];
 }
 function currentManagementForStockApproval(){
@@ -4281,7 +4281,7 @@ async function hmOpenTechnicianService(){
  const host=$('mb'),title=$('mt');
  if(!host||!title)return;
  const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(v=>String(v||'').trim().toUpperCase().replace(/_/g,' '));
- const technician=!!window.hmCanTechnician||roles.includes('TECHNICIAN')||roles.includes('TEKNISI')||String(profile?.role||'').trim().toUpperCase()==='TECHNICIAN'||String(profile?.role||'').trim().toUpperCase()==='TEKNISI';
+ const technician=!!window.hmCanTechnician||roles.includes('TECHNICIAN')||roles.includes('TEKNISI');
  if(!technician&&!profile?.is_management)return alert('Menu ini khusus Teknisi yang memiliki izin aktif.');
  const areaLabel=hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')?'Hello Majesty Jatim':hmHasOperatingOrg('02f0487e-8e5f-40f2-ac2e-86c31895fade')?'Hello Majesty Bali':'Tim Area';
  const name=String(profile?.name||'').trim();
@@ -7194,7 +7194,7 @@ function card(l,options={}){
  const sh=!mg&&l.need_type!=='SERVICE'&&!l.sales_claimed_by&&l.cs_claimed_by===profile?.name;
  const sr=!mg&&!readOnly&&l.sales_claimed_by===profile?.name&&(l.status_lead==='HANDLE'||(l.status_lead==='HASIL'&&String(l.sales_result||'').toUpperCase()==='POTENSIAL'));
  const canClaimSales=!readOnly&&!mg&&!!l.sales_handover_at&&!l.sales_claimed_by&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='SALES');
- const isFac=!!window.hmCanFacilitator||String(profile?.role||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'));
+ const isFac=!!window.hmCanFacilitator||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r||'').toUpperCase().replace(/_/g,' ')==='FASILITATOR'));
  const isService=String(l.need_type||'').trim().toUpperCase()==='SERVICE';
  const hasChat=String(l.initial_data?.created_from||'').toUpperCase()==='HELLO_MAJESTY_CHAT'||String(l.source||'').toUpperCase()==='HELLO_MAJESTY_CHAT';
  const isCentralInboxLead=String(l.outlet||'').trim().toLowerCase()==='hello majesty'&&(String(l.initial_data?.origin||'').toUpperCase()==='WHATSAPP_INBOX'||String(l.initial_data?.intake_source||'').toUpperCase()==='WHATSAPP_INBOX'||!!l.initial_data?.conversation_id);
@@ -7205,7 +7205,7 @@ function card(l,options={}){
  const canServiceClose=!mg&&isService&&l.service_pic===profile?.name&&l.service_status!=='CLOSING'&&l.status_lead!=='HASIL';
  const canAI=!readOnly&&(mg||(isFac&&l.outlet===profile?.outlet)||l.cs_claimed_by===profile?.name||l.sales_claimed_by===profile?.name||l.service_pic===profile?.name);
  const own=(!readOnly&&profile?.is_management)||l.cs_claimed_by===profile?.name||l.sales_claimed_by===profile?.name||l.service_pic===profile?.name;
- const canAskPIC=!readOnly&&(!!window.hmCanFacilitator||['DIVISI','FASILITATOR'].includes(String(profile?.role||'').toUpperCase().replace(/_/g,' '))||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>['DIVISI','FASILITATOR'].includes(String(r||'').toUpperCase().replace(/_/g,' ')))));
+ const canAskPIC=!readOnly&&(!!window.hmCanFacilitator||(typeof getActiveRoles==='function'&&getActiveRoles().some(r=>['DIVISI','FASILITATOR'].includes(String(r||'').toUpperCase().replace(/_/g,' ')))));
  const qualified=l.status_lead==='QUALIFIED';
  const limited=(l.status_lead==='CS LOCK'&&!q&&!mg)||(l.status_lead==='HANDLE'&&!own&&!mg);
  const displayStatus=l.sales_result==='CLOSING'?'HASIL • CLOSING':l.sales_result==='GAGAL'?'HASIL • GAGAL':l.qualification_result==='GAGAL'?'HASIL • GAGAL':l.status_lead==='HASIL'?'HASIL':l.sales_claimed_by?'HANDLE SALES':l.cs_claimed_by?'CS LOCK':l.qualification_result==='POTENSIAL'||l.sales_result==='POTENSIAL'?'POTENSIAL • FOLLOW-UP':l.status_lead==='QUALIFIED'?'QUALIFIED':l.status_lead;

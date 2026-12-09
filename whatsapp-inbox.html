@@ -431,7 +431,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
-let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null;
+let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null,unreadRefreshPromise=null,lastUnreadRefreshAt=0;
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function displayPhone(value){
@@ -482,11 +482,11 @@ function scheduleRealtimeRefresh(conversationId=null,senderType=null){
       const chatVisible=document.visibilityState==='visible'&&!!messagePane&&messagePane.getClientRects().length>0;
       if(inboundForActive&&chatVisible){
         await markConversationRead(activeId);
-        await refreshUnreadCounts();
+        await refreshUnreadCounts(true);
         renderList();
       }
     }
-  },350);
+  },700);
 }
 function connectInboxRealtime(){
   if(realtimeChannel)sb.removeChannel(realtimeChannel);
@@ -674,13 +674,28 @@ async function loadLatestMessagePreviews(){
     rows.forEach(c=>{const m=latest.get(c.id);if(m){const type=String(m.message_type||'text').toLowerCase();const preview=String(m.message||'').trim()||(type==='image'?'📷 Foto':type==='video'?'🎥 Video':type==='audio'?'🎤 Pesan suara':type==='document'?'📎 Dokumen':type==='reaction'?'Reaksi':'Media');c.last_message_preview=preview;c.last_message_sender=String(m.sender_type||'').toUpperCase();c.last_message_at=m.created_at;c.needs_reply=c.last_message_sender==='CUSTOMER';}c._previewLoaded=true;});
   }catch(error){rows.forEach(c=>{if(!c._previewLoaded)c._previewFailed=true;});console.warn('Preview pesan terakhir belum termuat:',error);}
 }
-async function refreshUnreadCounts(){
-  try{
-    const {data,error}=await withInboxTimeout(sb.rpc('hm_get_chat_unread_counts'),'Memuat status pesan belum dibaca',8000);
-    if(error)throw error;
-    const counts=new Map((data||[]).map(x=>[x.conversation_id,Number(x.unread_count)||0]));
-    rows.forEach(c=>{c.unread_count=counts.get(c.id)||0;});
-  }catch(error){console.warn('Status unread belum termuat:',error);}
+async function refreshUnreadCounts(force=false){
+  const now=Date.now();
+  if(unreadRefreshPromise)return unreadRefreshPromise;
+  // Realtime can emit several events for one customer action. Reuse the last
+  // unread snapshot for 10 seconds unless a chat was explicitly marked read.
+  if(!force&&now-lastUnreadRefreshAt<10000)return;
+  const ids=[...new Set(rows.map(c=>String(c.id||'')).filter(Boolean))];
+  if(!ids.length)return;
+  unreadRefreshPromise=(async()=>{
+    try{
+      const {data,error}=await withInboxTimeout(
+        sb.rpc('hm_get_chat_unread_counts',{p_conversation_ids:ids}),
+        'Memuat status pesan belum dibaca',8000
+      );
+      if(error)throw error;
+      const counts=new Map((data||[]).map(x=>[x.conversation_id,Number(x.unread_count)||0]));
+      rows.forEach(c=>{c.unread_count=counts.get(c.id)||0;});
+      lastUnreadRefreshAt=Date.now();
+    }catch(error){console.warn('Status unread belum termuat:',error);}
+    finally{unreadRefreshPromise=null;}
+  })();
+  return unreadRefreshPromise;
 }
 async function markConversationRead(conversationId){
   if(!me?.id||!conversationId)return;
@@ -758,7 +773,7 @@ async function openChat(id){
  }
 
  await markConversationRead(id);
- await refreshUnreadCounts();
+ await refreshUnreadCounts(true);
  renderList();
 }
 function returnToInboxList(){

@@ -1712,7 +1712,7 @@ window.openReceiveStock=async function openReceiveStock(){
   toggleHunterField();
   togglePartnerFields();
  $('modal').classList.remove('hidden');
- if(receiveRole==='ADMIN FINANCE MAJESTY CELL'){if($('stsource')){$('stsource').value='STOCKIST';$('stsource').disabled=true;}if($('stpartner')){$('stpartner').value='Majesty Cell';$('stpartner').disabled=true;}togglePartnerFields();const saveBtn=$('mb').querySelector('button.success[onclick="saveStock()"]');if(saveBtn)saveBtn.textContent='Kirim untuk Persetujuan';$('mb').insertAdjacentHTML('afterbegin','<div class="notice"><b>Barang Masuk Majesty Cell</b><br>Setelah disimpan, barang akan <b>MENUNGGU PERSETUJUAN</b> Management/Facilitator sebelum menjadi Stock READY.</div><button class="secondary" style="margin-bottom:8px" onclick="openMyInventoryReceiveStatus()">📋 Status Pengajuan Saya</button>');}
+ if(hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')){if($('stsource')){$('stsource').value='STOCKIST';$('stsource').disabled=true;}if($('stpartner')){$('stpartner').value='Majesty Cell';$('stpartner').disabled=true;}togglePartnerFields();const saveBtn=$('mb').querySelector('button.success[onclick="saveStock()"]');if(saveBtn)saveBtn.textContent='Kirim untuk Persetujuan';$('mb').insertAdjacentHTML('afterbegin','<div class="notice"><b>Barang Masuk Majesty Cell</b><br>Setelah disimpan, barang akan <b>MENUNGGU PERSETUJUAN</b> Management/Facilitator sebelum menjadi Stock READY.</div><button class="secondary" style="margin-bottom:8px" onclick="openMyInventoryReceiveStatus()">📋 Status Pengajuan Saya</button>');}
  filterHunterOptions();
  }catch(ex){console.error('[HM] Barang Masuk gagal dimuat:',ex);$('mt').textContent='📦 Barang Masuk';$('mb').innerHTML='<div class="box"><b>Formulir Barang Masuk gagal dimuat.</b><div class="small" style="margin-top:8px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:12px" onclick="window.openReceiveStock()">Coba Lagi</button></div>';$('modal').classList.remove('hidden');}
 }
@@ -1829,7 +1829,7 @@ async function saveStock(){
   data.received_source_note=selectedStockist;
   // Stockist harus masuk antrean persetujuan sejak insert, tidak pernah READY langsung.
   data.status='PENDING_APPROVAL';
- }else if((currentRole==='FASILITATOR'||inventoryCanOutletAdmin||window.hmIsPlazaOutletAdmin)&&source==='MANAGEMENT'){
+ }else if((hmInventoryHasRole('FASILITATOR')||inventoryCanOutletAdmin||window.hmIsPlazaOutletAdmin)&&source==='MANAGEMENT'){
   // Semua input Barang Masuk oleh admin outlet/fasilitator masuk antrean persetujuan.
   // Ini wajib selaras dengan RLS stock_units_admin_insert_pending_scoped.
   data.status='PENDING_APPROVAL';

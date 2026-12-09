@@ -38,7 +38,7 @@ begin
         lower(regexp_replace(v_value,'[^a-zA-Z0-9]','','g'))
  ) then raise exception 'Outlet role tidak ditemukan'; end if;
  if v_scope='STOCKIST' and not exists(
-   select 1 from public.business_units b where b.active=true and b.can_supply=true
+   select 1 from public.business_units b where b.operational_status='ACTIVE' and b.can_supply=true
     and lower(trim(b.name))=lower(v_value)
  ) then raise exception 'Stockist role tidak memiliki kapabilitas pemasok aktif'; end if;
 

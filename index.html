@@ -7303,16 +7303,32 @@ async function handoverSales(id){
  const before=leads.find(v=>String(v.lead_id)===leadId);
  if(!before)return alert('Lead tidak ditemukan. Silakan refresh Lead Tracker.');
  if(String(before.sales_claimed_by||'').trim())return alert('Lead sudah di-claim oleh Sales '+before.sales_claimed_by+'. Tidak perlu handover ulang.');
- // Jika handover sudah tercatat, jangan panggil RPC lagi. Cukup kirim ulang link claim ke WhatsApp.
+ // Jika handover belum tercatat, jalankan satu kali. Bila respons koneksi hilang,
+ // verifikasi status database; jangan mengulang RPC secara otomatis.
  if(!before.sales_handover_at){
-  const x=await sb.rpc('handover_lead_to_sales',{p_lead_id:leadId});
-  if(x.error)return alert('Handover gagal: '+x.error.message);
+  let x;
+  try{x=await sb.rpc('handover_lead_to_sales',{p_lead_id:leadId});}
+  catch(requestError){x={error:requestError};}
+  if(x?.error){
+   let verify;
+   try{verify=await sb.from('leads').select('lead_id,sales_handover_at,sales_claimed_by').eq('lead_id',leadId).maybeSingle();}
+   catch(readError){verify={error:readError};}
+   if(verify?.error||!verify?.data?.sales_handover_at){
+    return alert('Handover belum dapat diverifikasi. Link belum dibagikan. Refresh data terlebih dahulu; jangan lakukan handover berulang sebelum status database jelas. Detail: '+(x.error.message||String(x.error)));
+   }
+   if(String(verify.data.sales_claimed_by||'').trim())return alert('Lead sudah di-claim oleh Sales '+verify.data.sales_claimed_by+'.');
+   console.warn('[HM] Handover RPC response lost; handover verified from database:',leadId);
+  }
  }
- await loadLeads();
- const fresh=leads.find(v=>String(v.lead_id)===leadId);
- if(!fresh?.sales_handover_at)return alert('Handover belum terverifikasi di database. Data tidak dikirim ke WhatsApp. Refresh data dan coba lagi.');
+ try{await loadLeads();}catch(refreshError){console.warn('[HM] Refresh after handover failed:',refreshError);}
+ let fresh=leads.find(v=>String(v.lead_id)===leadId);
+ if(!fresh?.sales_handover_at){
+  const verify=await sb.from('leads').select('*').eq('lead_id',leadId).maybeSingle();
+  if(verify.error||!verify.data?.sales_handover_at)return alert('Handover belum terverifikasi di database. Link tidak dibagikan. Refresh data dan coba lagi.');
+  fresh=verify.data;
+ }
  if(String(fresh.sales_claimed_by||'').trim())return alert('Lead sudah di-claim oleh Sales '+fresh.sales_claimed_by+'.');
- // Database sudah mengonfirmasi handover; siapkan pesan WhatsApp untuk claim Sales.
+ // Database sudah mengonfirmasi handover; siapkan pesan WhatsApp berisi link claim.
  share(leadId);
 }
 function serviceHandoverMessage(l){

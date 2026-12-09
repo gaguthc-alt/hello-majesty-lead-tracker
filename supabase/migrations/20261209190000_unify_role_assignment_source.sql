@@ -91,6 +91,18 @@ where not exists (
 )
 on conflict do nothing;
 
+-- Repair area assignments that were created without organization_id.
+-- Area scope is required by scoped permission checks and dropdown eligibility.
+update public.team_role_assignments
+set organization_id=case
+  when lower(trim(scope_value))='hello majesty jatim' then '0860761c-5b54-45c5-8b91-03db151b1a5c'::uuid
+  when lower(trim(scope_value))='hello majesty bali' then '02f0487e-8e5f-40f2-ac2e-86c31895fade'::uuid
+  else organization_id
+end,
+updated_at=now()
+where active=true and scope_type='AREA' and organization_id is null
+  and lower(trim(scope_value)) in ('hello majesty jatim','hello majesty bali');
+
 create or replace view public.team_role_directory
 with (security_invoker=true) as
 select a.id as assignment_id,a.user_id,p.name,a.role,a.scope_type,

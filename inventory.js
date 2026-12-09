@@ -1654,6 +1654,12 @@ async function filterReceiveProducts(){
 }
 window.openReceiveStock=async function openReceiveStock(){
  window.hmReceiveSelectedCheckers=[];
+ // Periksa scope Admin outlet langsung dari penugasan kanonis sebelum menolak akses.
+ if(profile?.user_id){
+  const preflight=await sb.from('team_role_assignments').select('role,scope_type,scope_value').eq('user_id',profile.user_id).eq('active',true).eq('scope_type','OUTLET');
+  if(preflight.error){console.error('[HM] Verifikasi Admin outlet gagal:',preflight.error);alert('Hak akses belum dapat diverifikasi. Silakan coba lagi.');return;}
+  window.hmIsPlazaOutletAdmin=(preflight.data||[]).some(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='ADMIN MAJESTY PLAZA IPHONE'&&String(x.scope_value||'').trim().toUpperCase()==='MAJESTY PLAZA IPHONE');
+ }
  if(!canReceiveStock()){alert('Akun ini belum memiliki hak pengajuan Barang Masuk.');return;}
  $('mt').textContent='📦 Barang Masuk';$('mb').innerHTML='<div class="box" style="text-align:center;padding:24px"><b>⏳ Menyiapkan formulir Barang Masuk…</b><div class="small" style="margin-top:8px">Sedang memuat daftar tim dan hak akses.</div></div>';$('modal').classList.remove('hidden');
  try{

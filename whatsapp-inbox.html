@@ -457,10 +457,10 @@ async function loadInboxProfile(){
   }catch(_e){}
   const role=[...new Set(activeRoleNames)].join(' ');
   let canCS=activeRoleNames.includes('CS'),canSales=activeRoleNames.includes('SALES');
-  try{
-    const {data:permission,error:permissionError}=await withInboxTimeout(sb.from('team_permissions').select('can_cs,can_sales,can_technician').eq('name',profile.name||'').eq('outlet',profile.outlet||'').eq('active',true).limit(1).maybeSingle(),'Memuat izin akun',8000);
-    if(!permissionError&&permission){canCS=canCS||permission.can_cs===true;canSales=canSales||permission.can_sales===true;canInboxTechnician=permission.can_technician===true;}
-  }catch(_e){}
+  // Akses inbox mengikuti role assignment aktif, bukan pasangan nama + profile.outlet di tabel legacy.
+  canCS=activeRoleNames.includes('CS');
+  canSales=activeRoleNames.includes('SALES');
+  canInboxTechnician=activeRoleNames.includes('TECHNICIAN')||activeRoleNames.includes('TEKNISI');
   const management=profile.is_management===true||role.includes('MANAGEMENT')||role==='DIVISI'||role.includes('DEVELOPER');
   isInboxManagement=management;
   isInboxFacilitator=!management&&(role.includes('FACILITATOR')||role.includes('FASILITATOR'));

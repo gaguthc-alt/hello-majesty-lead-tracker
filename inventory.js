@@ -560,20 +560,28 @@ async function openMyClosings(){
     if(products.error)throw products.error;
     const sm=Object.fromEntries((stocks.data||[]).map(x=>[x.id,x]));
     const pm=Object.fromEntries((products.data||[]).map(x=>[x.id,x]));
+    // Fallback deduplication: if a stock unit is already SOLD, hide its approval
+    // card even when the sold-transaction lookup is not visible to this account.
+    const visibleStockApprovals=[...stockMap.values()].filter(x=>
+      String(sm[x.stock_unit_id]?.status||'').toUpperCase()!=='SOLD'
+    );
+    const visibleWalkinApprovals=[...walkMap.values()].filter(x=>
+      String(sm[x.stock_unit_id]?.status||'').toUpperCase()!=='SOLD'
+    );
 
     const items=[
       ...[...leadsMap.values()].map(x=>({
         source:'LEAD',date:x.updated_at||x.created_at,customer:x.customer,product:x.product,outlet:x.outlet,
         status:'APPROVED',statusLabel:'🟢 CLOSING',price:null,note:null,leadId:x.lead_id
       })),
-      ...[...stockMap.values()].map(x=>{
+      ...visibleStockApprovals.map(x=>{
         const s=sm[x.stock_unit_id]||{},p=pm[s.product_id]||{};
         const ok=String(x.status||'').toUpperCase()==='APPROVED';
         const rej=String(x.status||'').toUpperCase()==='REJECTED';
         const productName=s.product||p.product||'Produk',variant=s.variant||p.variant||'',color=s.color||'',imeiTail=String(s.imei_1||'').replace(/\D/g,'').slice(-4);return {source:'STOCK',date:x.reviewed_at||x.requested_at,customer:'-',product:productName+(variant?' — '+variant:''),details:[color?'Warna: '+color:'',imeiTail?'IMEI akhir: '+imeiTail:''].filter(Boolean).join(' • '),outlet:x.outlet||s.outlet,status:x.status,statusLabel:ok?'🟢 DISETUJUI • SOLD':rej?'🔴 DITOLAK':'🟠 MENUNGGU PERSETUJUAN',price:x.sale_price,note:x.review_note,leadId:null};
       }),
       ...soldSales.map(x=>{ const s=sm[x.stock_unit_id]||{},p=pm[s.product_id]||{},productName=s.product||p.product||'Produk',variant=s.variant||p.variant||'',color=s.color||'',imeiTail=String(s.imei_1||'').replace(/\D/g,'').slice(-4);return {source:'SOLD',date:x.sold_at,customer:x.customer_name||'-',product:productName+(variant?' — '+variant:''),details:[color?'Warna: '+color:'',imeiTail?'IMEI akhir: '+imeiTail:''].filter(Boolean).join(' • '),outlet:x.outlet||s.outlet||'-',status:'APPROVED',statusLabel:'🟢 SOLD',price:x.sale_price,note:null,leadId:null}; }),
-      ...[...walkMap.values()].map(x=>{
+      ...visibleWalkinApprovals.map(x=>{
         const s=sm[x.stock_unit_id]||{},p=pm[s.product_id]||{};
         const ok=String(x.status||'').toUpperCase()==='APPROVED';
         const rej=String(x.status||'').toUpperCase()==='REJECTED';

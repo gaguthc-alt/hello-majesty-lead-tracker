@@ -22,49 +22,38 @@
     if(!window.sb) throw new Error('Koneksi database belum siap.');
     const x=await window.sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart()});
     if(x.error) throw x.error;
-    // RPC komisi tidak mengembalikan outlet_profit. Ambil laba dari transaksi SOLD
-    // aktif melalui RPC Management terpisah agar rasio budget tidak keliru menjadi Rp0.
-    const profitResult=await window.sb.rpc('management_commission_outlet_profit_v1',{p_month_start:monthStart()});
-    if(profitResult.error) throw profitResult.error;
-    const profitMap=new Map((profitResult.data||[]).map(r=>[
-      String(r.outlet||'').trim().toLowerCase(),Number(r.outlet_profit||0)
-    ]));
-    // Rekap Komisi Tim mencakup Plaza, Refill, dan kelompok operasional Hello Majesty.
-    // Stockist (Majesty Cell, Majesty Gadget, Majesty Store) tidak masuk
-    // kartu budget, rincian anggota, maupun total komisi tim.
-    const internalOutlets=new Set(['majesty plaza iphone','majesty refill phone','hello majesty']);
-    const rows=(Array.isArray(x.data)?x.data:[]).filter(r=>
-      internalOutlets.has(String(r.outlet||'').trim().toLowerCase())
-    ).map(r=>({
-      ...r,
-      outlet_profit:profitMap.get(String(r.outlet||'').trim().toLowerCase())||0
-    }));
-    // Konsolidasi organisasi berlaku mulai Desember 2026. Riwayat November
-    // dan sebelumnya tetap menampilkan outlet asal tanpa perubahan.
-    if(monthStart()<'2026-12-01')return rows;
-    const mergedOutlets=new Set(['hello majesty','majesty refill phone']);
-    const profitByOutlet=new Map();
-    rows.filter(r=>mergedOutlets.has(String(r.outlet||'').trim().toLowerCase())).forEach(r=>{
-      const key=String(r.outlet||'').trim().toLowerCase();
-      profitByOutlet.set(key,Math.max(profitByOutlet.get(key)||0,Number(r.outlet_profit||0)));
-    });
-    const combinedProfit=(profitByOutlet.get('hello majesty')||0)+(profitByOutlet.get('majesty refill phone')||0);
+    // Mulai Desember 2026, ringkasan mengikuti organisasi operasional,
+    // bukan outlet fisik tempat transaksi/akun anggota tercatat.
+    if(monthStart()<'2026-12-01'){
+      const p=await window.sb.rpc('management_commission_outlet_profit_v1',{p_month_start:monthStart()});
+      if(p.error) throw p.error;
+      const pm=new Map((p.data||[]).map(r=>[String(r.outlet||'').trim().toLowerCase(),Number(r.outlet_profit||0)]));
+      const oldSet=new Set(['majesty plaza iphone','majesty refill phone','hello majesty']);
+      return (Array.isArray(x.data)?x.data:[]).filter(r=>oldSet.has(String(r.outlet||'').trim().toLowerCase())).map(r=>({...r,outlet_profit:pm.get(String(r.outlet||'').trim().toLowerCase())||0}));
+    }
+    const p=await window.sb.rpc('management_commission_organization_profit_v1',{p_month_start:monthStart()});
+    if(p.error) throw p.error;
+    const profitMap=new Map((p.data||[]).map(r=>[String(r.organization_name||'').trim().toLowerCase(),Number(r.outlet_profit||0)]));
+    const orgForOutlet={
+      'majesty plaza iphone':'hello majesty bali',
+      'hello majesty bali':'hello majesty bali',
+      'majesty refill phone':'hello majesty jatim',
+      'hello majesty jatim':'hello majesty jatim'
+    };
+    const included=new Set(Object.keys(orgForOutlet));
     const fields=['cs_commission','cs_closing_commission','sales_commission','freelance_internal_commission','freelance_commission','hunter_commission','checker_commission','content_creator_commission','facilitator_commission','total_commission'];
     const people=new Map();
-    rows.filter(r=>mergedOutlets.has(String(r.outlet||'').trim().toLowerCase())).forEach(r=>{
-      const key=String(r.name||'').trim().toLowerCase();
-      if(!key)return;
-      const current=people.get(key)||{...r,outlet:'Hello Majesty',outlet_profit:combinedProfit};
-      fields.forEach(field=>{
-        current[field]=Number(current[field]||0)+(people.has(key)?Number(r[field]||0):0);
-      });
-      current.outlet_profit=combinedProfit;
+    (Array.isArray(x.data)?x.data:[]).filter(r=>included.has(String(r.outlet||'').trim().toLowerCase())).forEach(r=>{
+      const original=String(r.outlet||'').trim().toLowerCase();
+      const organization=orgForOutlet[original];
+      const key=organization+'|'+String(r.name||'').trim().toLowerCase();
+      if(!r.name)return;
+      const current=people.get(key)||{...r,outlet:organization==='hello majesty bali'?'Hello Majesty Bali':'Hello Majesty Jatim',outlet_profit:profitMap.get(organization)||0};
+      fields.forEach(field=>{current[field]=Number(current[field]||0)+(people.has(key)?Number(r[field]||0):0);});
+      current.outlet_profit=profitMap.get(organization)||0;
       people.set(key,current);
     });
-    return [
-      ...rows.filter(r=>!mergedOutlets.has(String(r.outlet||'').trim().toLowerCase())),
-      ...people.values()
-    ];
+    return [...people.values()];
   }
 
   function buildText(rows){

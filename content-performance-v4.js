@@ -26,7 +26,7 @@ window.renderContentPerformance=async function(){
    const historicalTotal=historical.reduce((s,a)=>s+Math.max(0,Number(a.amount)||0),0);
    const teamQ=await sb.from('team_profiles').select('name').eq('active',true).ilike('role','%CONTENT CREATOR%');
    if(teamQ.error)throw teamQ.error;
-   const activeCreators=[...new Set((teamQ.data||[]).map(x=>String(x.name||'').trim()).filter(Boolean))];
+   const activeCreators=[...new Set((teamQ.data||[]).map(x=>{const n=String(x.name||'').trim();return ['creator buzz','buzz creative'].includes(n.toLocaleLowerCase('id'))?'Aca':n;}).filter(Boolean))];
    const groups={};
    rows.forEach(r=>{
     // Preserve historical/manual creator attribution even when the lead

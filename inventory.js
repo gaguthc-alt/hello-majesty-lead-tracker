@@ -38,9 +38,9 @@ async function loadInventoryData(){
   const hmDivisi=activeInventoryRoles.includes('DIVISI');
   inventoryCanFacilitator=activeInventoryRoles.includes('FASILITATOR')||hmDivisi;
   inventoryCanContentCreator=!!profile?.is_management || activeInventoryRoles.includes('CONTENT CREATOR');
-  const role=hmRole;
   const isDeveloper=hmDeveloper;
-  const isPartner=role==='MITRA STOCKIST'||role.startsWith('ADMIN STOCKIST ');
+  // Semua role aktif diperlakukan setara; jangan bergantung pada variabel hmRole tunggal.
+  const isPartner=activeInventoryRoles.includes('MITRA STOCKIST')||activeInventoryRoles.some(r=>r.startsWith('ADMIN STOCKIST '));
 
   // Permission checks are independent. Run them together instead of serial network round-trips.
   const permissionJobs=[];
@@ -84,7 +84,7 @@ async function loadInventoryData(){
 
   // Data tambahan untuk role tertentu dan foto diambil bersamaan agar tidak menambah waktu tunggu berurutan.
   const ids=inventoryStock.map(x=>x.id).filter(Boolean);
-  const needsCost=['ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','FREELANCE INTERNAL'].includes(role)||(Array.isArray(window.hmRoles)&&window.hmRoles.some(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='FREELANCE INTERNAL'));
+  const needsCost=activeInventoryRoles.some(r=>['ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','FREELANCE INTERNAL'].includes(r));
   const [costs,photos]=await Promise.all([
     needsCost&&ids.length?sb.from('stock_units').select('id,cost').in('id',ids):Promise.resolve(null),
     ids.length?sb.from('stock_units').select('id,source_type,partner_name,photo_1,photo_2,photo_3,photo_4,photo_5').in('id',ids):Promise.resolve(null)

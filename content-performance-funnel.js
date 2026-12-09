@@ -12,7 +12,7 @@
   try{
    const now=new Date();const p={start:new Date(now.getFullYear(),now.getMonth(),1),end:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)};
    const [leadQ,chatQ]=await Promise.all([
-    sb.from('leads').select('id,lead_id,content_creator,created_at,cs_claimed_by,claimed_at,sales_handover_at,sales_handover_by,sales_claimed_at,sales_claimed_by,status_lead,sales_result,hasil').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString()),
+    sb.from('leads').select('id,lead_id,content_creator,created_at,need_type,cs_claimed_by,claimed_at,sales_handover_at,sales_handover_by,sales_claimed_at,sales_claimed_by,service_claimed_at,service_claimed_by,status_lead,sales_result,hasil').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString()),
     sb.from('chat_conversations').select('id,content_creator,first_inbound_at,created_at').gte('first_inbound_at',p.start.toISOString()).lt('first_inbound_at',p.end.toISOString())
    ]);
    if(leadQ.error)throw leadQ.error;if(chatQ.error)throw chatQ.error;
@@ -26,7 +26,7 @@
    ]);
    if(evQ.error)throw evQ.error;if(msgQ.error)throw msgQ.error;if(adjQ.error)throw adjQ.error;
    const groups={};
-   leads.forEach(l=>{const name=String(l.content_creator||'').trim()||'Belum teratribusi';const k=name.toLocaleLowerCase('id');if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].leadIds.add(l.lead_id);if(l.cs_claimed_by||l.claimed_at)groups[k].claim.add(l.lead_id);if(l.sales_handover_at||l.sales_handover_by)groups[k].handover.add(l.lead_id);if(l.sales_claimed_at||l.sales_claimed_by)groups[k].salesClaim.add(l.lead_id);});
+   leads.forEach(l=>{const name=String(l.content_creator||'').trim()||'Belum teratribusi';const k=name.toLocaleLowerCase('id');if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].leadIds.add(l.lead_id);if(l.cs_claimed_by||l.claimed_at)groups[k].claim.add(l.lead_id);if((l.sales_claimed_at&&new Date(l.sales_claimed_at)>=p.start&&new Date(l.sales_claimed_at)<p.end&&l.sales_claimed_by&&l.cs_claimed_by)||(String(l.need_type||'').toUpperCase()==='SERVICE'&&l.service_claimed_at&&new Date(l.service_claimed_at)>=p.start&&new Date(l.service_claimed_at)<p.end&&l.service_claimed_by&&l.cs_claimed_by))groups[k].handover.add(l.lead_id);if(l.sales_claimed_at||l.sales_claimed_by)groups[k].salesClaim.add(l.lead_id);});
    chats.forEach(c=>{const name=String(c.content_creator||'').trim()||'Belum teratribusi';const k=name.toLocaleLowerCase('id');if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].waMasuk++;});
    const owner={};Object.entries(groups).forEach(([k,g])=>g.leadIds.forEach(id=>owner[id]=k));
    (msgQ.data||[]).forEach(m=>{const g=groups[owner[m.lead_id]];if(g)g.wa.add(m.lead_id);});

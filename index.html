@@ -7439,7 +7439,7 @@ async function claimFromLink(id){
    if(networkFailure){
      let check;
      try{
-       check=await sb.from('leads').select('lead_id,cs_claimed_by,sales_claimed_by,sales_claimed_at,status_lead').eq('lead_id',String(id)).maybeSingle();
+       check=await sb.from('leads').select('lead_id,cs_claimed_by,sales_claimed_by,service_claimed_by,sales_claimed_at,status_lead').eq('lead_id',String(id)).maybeSingle();
      }catch(readError){check={error:readError};}
      if(!check.error&&check.data){
        const committed=isService

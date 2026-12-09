@@ -26,10 +26,14 @@ async function hmEnsureBrochureAccess(){
   if(profile?.is_management || hmBrochureCanManage())return true;
   if(window.hmCanFacilitator || (typeof inventoryCanFacilitator!=='undefined' && inventoryCanFacilitator))return true;
   try{
-    const p=await sb.from('team_permissions').select('can_facilitator').eq('name',profile?.name).eq('outlet',profile?.outlet).eq('active',true).maybeSingle();
-    if(!p.error && p.data?.can_facilitator){
-      if(typeof inventoryCanFacilitator!=='undefined')inventoryCanFacilitator=true;
-      window.hmCanFacilitator=true; return true;
+    // Facilitator adalah role AREA; jangan mencari izin dari team_permissions berdasarkan profile.outlet.
+    const scope=String(profile?.outlet||'').trim();
+    if(scope){
+      const p=await sb.rpc('has_role_assignment',{p_role:'FASILITATOR',p_scope_type:'AREA',p_scope_value:scope});
+      if(!p.error && p.data===true){
+        if(typeof inventoryCanFacilitator!=='undefined')inventoryCanFacilitator=true;
+        window.hmCanFacilitator=true; return true;
+      }
     }
   }catch(e){}
   try{

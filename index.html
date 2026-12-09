@@ -4644,10 +4644,10 @@ function renderRoleHome(){
 };
 window.hmOpenStockistCooperationGuide=function(){return window.hmOpenStockistWorkspace('guide');};
 window.hmOpenStockistSummary=async function(){
-  const p=window.profile||{},role=String(p.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '),outlet=String(p.outlet||'').trim();
-  const mgmt=!!p.is_management||['MANAGEMENT','BUSINESS LEADER','DEVELOPER'].includes(role)||role.includes('DEVELOPER');
-  const stockistUser=role.includes('STOCKIST')||role.startsWith('ADMIN FINANCE MAJESTY CELL')||outlet.toUpperCase()==='MAJESTY CELL';
-  if(!mgmt&&!stockistUser&&role!=='FASILITATOR'){alert('Akses Ringkasan Stok Unit Bisnis tidak diizinkan.');return;}
+  const p=window.profile||{},roles=typeof getActiveRoles==='function'?getActiveRoles():[],outlet=String(p.outlet||'').trim();
+  const mgmt=!!p.is_management||['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].some(r=>roles.includes(r));
+  const stockistUser=roles.some(r=>String(r).includes('STOCKIST')||r==='ADMIN FINANCE MAJESTY CELL')||outlet.toUpperCase()==='MAJESTY CELL';
+  if(!mgmt&&!stockistUser&&!roles.includes('FASILITATOR')){alert('Akses Ringkasan Stok Unit Bisnis tidak diizinkan.');return;}
   const modal=document.getElementById('modal');if(modal){modal.classList.add('hidden');modal.style.display='none';}
   const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
   if(!panel||!body||!window.sb){alert('Panel atau koneksi database belum siap. Refresh aplikasi lalu coba lagi.');return;}
@@ -4698,9 +4698,9 @@ window.hmOpenStockistInfo=function(partner){return window.hmOpenStockistWorkspac
 window.hmOpenStockistReceiving=function(){return window.hmOpenStockistWorkspace('receiving');};
 // Centralized stockist directory: stockist names are records, not permanent menu cards.
 window.hmOpenStockistDirectory=function(){
- const p=window.profile||{},role=String(p.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '),outlet=String(p.outlet||'').trim();
- const mgmt=!!p.is_management||['MANAGEMENT','BUSINESS LEADER','DEVELOPER'].includes(role)||role.includes('DEVELOPER');
- const cellUser=!mgmt&&(outlet.toUpperCase()==='MAJESTY CELL'||role.includes('STOCKIST')||role==='ADMIN FINANCE MAJESTY CELL');
+ const p=window.profile||{},roles=typeof getActiveRoles==='function'?getActiveRoles():[],outlet=String(p.outlet||'').trim();
+ const mgmt=!!p.is_management||['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].some(r=>roles.includes(r));
+ const cellUser=!mgmt&&(outlet.toUpperCase()==='MAJESTY CELL'||roles.some(r=>String(r).includes('STOCKIST')||r==='ADMIN FINANCE MAJESTY CELL'));
  if(!mgmt&&!cellUser){alert('Daftar Stockist hanya tersedia untuk Management dan pengguna stockist yang berwenang.');return;}
  const partners=[{name:'Majesty Cell',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Cell'},{name:'Majesty Gadget',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Gadget'},{name:'Majesty Store',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Store'}].filter(x=>mgmt||x.name===outlet);
  const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -5179,8 +5179,8 @@ window.hmOpenStockistInfo=async function(name,mode='summary'){
  window.hmMainMenuItems=cards;
 window.hmRunStockistJournalReclass = async function(){
   const p=window.profile||{};
-  const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  if(!p.is_management && role!=='MANAGEMENT'){
+  const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
+  if(!p.is_management && !roles.includes('MANAGEMENT')){
     alert('Akses ditolak. Koreksi jurnal hanya untuk akun Management.');
     return;
   }
@@ -9777,8 +9777,8 @@ html body :is(.small,.muted,.text-muted,small) { color:#cbd5e1!important; opacit
     e.stopPropagation();
     if(typeof e.stopImmediatePropagation==='function')e.stopImmediatePropagation();
     const p=window.profile||{};
-    const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-    if(!p.is_management&&role!=='MANAGEMENT'){
+    const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
+    if(!p.is_management&&!roles.includes('MANAGEMENT')){
       alert('Akses ditolak. Koreksi jurnal hanya untuk akun Management.');
       return;
     }

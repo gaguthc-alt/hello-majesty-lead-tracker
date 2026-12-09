@@ -19,7 +19,7 @@ window.renderContentPerformance=async function(){
    const q=await sb.from('leads').select('lead_id,content_creator,source_platform,source_campaign,source_confidence,created_at').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString()).is('archived_at',null);
    if(q.error)throw q.error;
    const rows=q.data||{};
-   const teamQ=await sb.from('team_profiles').select('name').eq('active',true).ilike('role','%CONTENT CREATOR%');
+   const teamQ=await sb.from('team_role_directory').select('name').eq('active',true).eq('role','CONTENT CREATOR');
    if(teamQ.error)throw teamQ.error;
    const activeCreators=[...new Set((teamQ.data||[]).map(x=>String(x.name||'').trim()).filter(Boolean))];
    const groups={};

@@ -4308,7 +4308,7 @@ function renderRoleHome(){
  const roles=getActiveRoles(),mg=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('BUSINESS LEADER')||roles.includes('DIVISI'),developer=roles.includes('DEVELOPER APLIKASI')||roles.includes('DEVELOPER'),has=r=>roles.includes(r);
  // Hanya akun MITRA STOCKIST yang memakai menu khusus mitra. ADMIN STOCKIST adalah role admin tambahan yang harus tetap mewarisi menu role operasional lain.
  const stockistUser=!mg&&!developer&&has('MITRA STOCKIST');
- const facilitator=has('FASILITATOR')||rawRole==='FASILITATOR'||!!window.hmCanFacilitator,sales=has('SALES'),cs=(has('CS')||has('CUSTOMER SERVICE')||rawRole.includes('CS')||rawRole.includes('CUSTOMER SERVICE'))&&!stockistUser,creator=has('CONTENT CREATOR'),hunter=has('HUNTER')||rawRole==='HUNTER',checker=has('CHECKER')||rawRole==='CHECKER',technician=!!window.hmCanTechnician||has('TECHNICIAN')||has('TEKNISI')||rawRole==='TECHNICIAN'||rawRole==='TEKNISI';
+ const facilitator=has('FASILITATOR')||!!window.hmCanFacilitator,sales=has('SALES')||has('SALES CORE'),cs=(has('CS')||has('CUSTOMER SERVICE'))&&!stockistUser,creator=has('CONTENT CREATOR'),hunter=has('HUNTER'),checker=has('CHECKER'),technician=!!window.hmCanTechnician||has('TECHNICIAN')||has('TEKNISI');
  const areaIds=Array.isArray(window.hmOperatingOrgIds)?window.hmOperatingOrgIds:[];
  const isJatim=areaIds.includes('0860761c-5b54-45c5-8b91-03db151b1a5c'),isBali=areaIds.includes('02f0487e-8e5f-40f2-ac2e-86c31895fade');
  const areaLabel=isJatim&&isBali?'Hello Majesty • Multi Area':isJatim?'Hello Majesty Jatim':isBali?'Hello Majesty Bali':'Workspace Tim';
@@ -4547,8 +4547,8 @@ function renderRoleHome(){
  const inventoryHunterAccess=hunter||checker||facilitator||cs;
  const inventoryAccess=!!profile?.user_id;
  const inventoryAllAccess=inventoryAccess;
- const inventoryIsManagementLevel=mg||developer||roles.includes('DIVISI')||rawRole==='DIVISI';
- const inventoryFacDivAccess=facilitator||roles.includes('DIVISI')||rawRole==='DIVISI';
+ const inventoryIsManagementLevel=mg||developer||roles.includes('DIVISI');
+ const inventoryFacDivAccess=facilitator||roles.includes('DIVISI');
  const coreInventoryCards=[
    ['📊','Dashboard Inventory','Ringkasan stok dan inventory seluruh outlet','openInventoryDashboard()'],
       ['🧾','Master Produk','Database produk dan data master',"openInventorySection('products')"],
@@ -5345,9 +5345,9 @@ window.hmRunStockistJournalReclass = async function(){
    // Tetap render sebagai HTML section — jangan return array mentah,
    // karena .join('') akan mengubahnya menjadi teks dipisahkan koma.
    const isAtmaditaAccount = String(profile?.name||'').trim().toLowerCase()==='atmadita';
-   const isDivisiAccount = roles.includes('DIVISI') || rawRole==='DIVISI';
+   const isDivisiAccount = roles.includes('DIVISI');
    const isSakaAccount = String(profile?.name||'').trim().toLowerCase()==='saka';
-   const forceVisible = (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || rawRole.includes('ADMIN FINANCE MAJESTY CELL') || rawRole.includes('MITRA STOCKIST') || rawRole.includes('STOCKIST'))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || rawRole.includes('ADMIN FINANCE MAJESTY CELL'))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || facilitator || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa Tim') || cards.some(x=>x[1]==='Ranking Individu'))));
+   const forceVisible = (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')) || roles.some(r=>r.includes('MITRA STOCKIST')) || roles.some(r=>r.includes('STOCKIST')))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || facilitator || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa Tim') || cards.some(x=>x[1]==='Ranking Individu'))));
    if(g[1]==='ACCURATE' && !developer && !mg)return '';
    // Accounting ditampilkan kembali khusus Management.
    if(g[1]==='ACCOUNTING' && !mg)return '';
@@ -5355,10 +5355,10 @@ window.hmRunStockistJournalReclass = async function(){
    // Finance sementara hanya ditampilkan kepada Developer untuk tahap penataan/pengujian.
    if(g[1]==='FINANCE' && !developer && !mg)return '';
    const isCommissionGroup = g[1]==='KOMISI' || g[1]==='KOMISI & REWARD';
-   const isDivisi = roles.includes('DIVISI') || rawRole==='DIVISI';
+   const isDivisi = roles.includes('DIVISI');
    // Komisi Saya ditampilkan untuk tim operasional; Komisi Tim tetap khusus Divisi/Developer.
    if(isCommissionGroup){
-     if(rawRole.includes('ADMIN FINANCE'))return '';
+     if(roles.some(r=>r.includes('ADMIN FINANCE')))return '';
      const canSeeCommissionTeam = isDivisi || developer;
      let allowed = g[2].filter(item=>canSeeCommissionTeam ? true : item[1]==='Komisi Saya');
      if(!allowed.length)return '';
@@ -5448,7 +5448,7 @@ window.hmRunStockistJournalReclass = async function(){
 
 
  const roleText=isRefillTeamMember?'<span class="role-chip">Tim Operasional</span>':(roles.length?roles.map(r=>'<span class="role-chip">'+esc(r)+'</span>').join(' '):'<span class="role-chip">Belum ada peran operasional</span>');
- const canSeeDivisionControl=roles.includes('DIVISI')||rawRole==='DIVISI'||roles.includes('MANAGEMENT')||rawRole==='MANAGEMENT'||!!profile?.is_management;
+ const canSeeDivisionControl=roles.includes('DIVISI')||roles.includes('MANAGEMENT')||roles.includes('MANAGEMENT')||!!profile?.is_management;
  const divisionMenu=canSeeDivisionControl?'<section class="role-home-menu role-home-category"><div class="role-home-category-title"><span>🏛️ PUSAT KENDALI DIVISI & MANAGEMENT</span></div><div class="role-home-submenu">'+[
  ['📊','Kinerja Divisi','SELURUH MANAGEMENT · target, hasil, laba, kinerja outlet, prioritas lintas divisi, dan keputusan.','hmOpenKinerjaDivisi()'],
  ['📣','Divisi Hello','CAKUPAN SELURUH CABANG · Tyar memimpin fungsi Promotion & Content Creator lintas cabang. KPI: lead baru/WA masuk, kualitas lead, strategi konten, CTA, konsistensi publikasi, dan kontribusi tiap cabang. Bukan penanggung jawab satu outlet.','hmOpenKinerjaDivision:hello'],

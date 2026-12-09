@@ -3,7 +3,8 @@ let hmBrochures=[];
 const HM_BROCHURE_BRANDS=['Samsung','Infinix','Apple','Xiaomi','OPPO','vivo','realme','TECNO','itel','HONOR','Huawei','ASUS','Lenovo','Nokia','POCO','Redmi'];
 
 function hmBrochureCanManage(){
-  return !!profile?.is_management || !!window.hmCanFacilitator || String(profile?.role||'').toUpperCase()==='FASILITATOR';
+  const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  return !!profile?.is_management || !!window.hmCanFacilitator || roles.some(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='FASILITATOR');
 }
 function hmBrochureSlug(v){
   return String(v||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'lainnya';
@@ -22,15 +23,10 @@ function hmBrochureBrands(){
   return [...new Map(all.map(x=>[String(x).trim().toLowerCase(),String(x).trim()])).values()].sort((a,b)=>a.localeCompare(b,'id'));
 }
 async function hmEnsureBrochureAccess(){
-  if(profile?.is_management || String(profile?.role||'').toUpperCase()==='FASILITATOR')return true;
-  if(window.hmCanFacilitator || (typeof inventoryCanFacilitator!=='undefined' && inventoryCanFacilitator))return true;
-  try{
-    const p=await sb.from('team_permissions').select('can_facilitator').eq('name',profile?.name).eq('outlet',profile?.outlet).eq('active',true).maybeSingle();
-    if(!p.error && p.data?.can_facilitator){
-      if(typeof inventoryCanFacilitator!=='undefined')inventoryCanFacilitator=true;
-      window.hmCanFacilitator=true; return true;
-    }
-  }catch(e){}
+  if(profile?.is_management || window.hmCanFacilitator || (typeof inventoryCanFacilitator!=='undefined' && inventoryCanFacilitator))return true;
+  const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  if(roles.some(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='FASILITATOR'))return true;
+  // No legacy team_permissions or profile.role fallback: active role assignments are authoritative.
   try{
     const r=await sb.rpc('has_facilitator_inventory_access');
     if(!r.error && r.data){

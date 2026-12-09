@@ -431,7 +431,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
-let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null,messageRefreshTimer=null,unreadRefreshPromise=null,lastUnreadRefreshAt=0;
+let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null,messageRefreshTimers=new Map(),unreadRefreshPromise=null,lastUnreadRefreshAt=0;
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function displayPhone(value){
@@ -524,7 +524,12 @@ async function refreshOneConversation(conversationId,senderType=null){
 function scheduleMessageRefresh(conversationId,senderType=null){
   if(!conversationId){scheduleRealtimeRefresh();return;}
   if(messageRefreshTimer)clearTimeout(messageRefreshTimer);
-  messageRefreshTimer=setTimeout(()=>refreshOneConversation(conversationId,senderType),500);
+  const key=String(conversationId);
+  if(messageRefreshTimers.has(key))clearTimeout(messageRefreshTimers.get(key));
+  messageRefreshTimers.set(key,setTimeout(()=>{
+    messageRefreshTimers.delete(key);
+    refreshOneConversation(conversationId,senderType);
+  },500));
 }
 function connectInboxRealtime(){
   if(realtimeChannel)sb.removeChannel(realtimeChannel);
@@ -728,7 +733,8 @@ async function refreshUnreadCounts(force=false,conversationIds=null){
       );
       if(error)throw error;
       const counts=new Map((data||[]).map(x=>[x.conversation_id,Number(x.unread_count)||0]));
-      rows.forEach(c=>{c.unread_count=counts.get(c.id)||0;});
+      const targetIds=new Set(ids);
+      rows.forEach(c=>{if(targetIds.has(String(c.id)))c.unread_count=counts.get(c.id)||0;});
       lastUnreadRefreshAt=Date.now();
     }catch(error){console.warn('Status unread belum termuat:',error);}
     finally{unreadRefreshPromise=null;}

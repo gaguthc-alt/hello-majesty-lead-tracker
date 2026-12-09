@@ -2617,13 +2617,13 @@ function getActiveRoles(){
   .filter(Boolean))];
 }
 function currentManagementForStockApproval(){
- const rs=(typeof getActiveRoles==='function'?getActiveRoles():[String(profile?.role||'')]).map(r=>String(r).trim().toUpperCase().replace(/_/g,' '));
+ const rs=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(r=>String(r).trim().toUpperCase().replace(/_/g,' '));
  return !!profile?.is_management||rs.includes('DIVISI')||rs.includes('DEVELOPER')||rs.includes('DEVELOPER APLIKASI')||rs.includes('MITRA STOCKIST')||rs.includes('ADMIN FINANCE MAJESTY CELL');
 }
 async function hmOpenInventoryApprovalDirect(){
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
  if(!panel||!body) return;
- const currentRoles=(typeof getActiveRoles==='function'?getActiveRoles():[String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')]).map(r=>String(r).trim().toUpperCase().replace(/_/g,' '));
+ const currentRoles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(r=>String(r).trim().toUpperCase().replace(/_/g,' '));
  const currentManagement=!!profile?.is_management||currentRoles.includes('DIVISI')||currentRoles.includes('DEVELOPER')||currentRoles.includes('DEVELOPER APLIKASI');
  const isFacilitator=currentRoles.includes('FASILITATOR');
  const isCellStockist=currentRoles.includes('MITRA STOCKIST')||currentRoles.includes('ADMIN FINANCE MAJESTY CELL');
@@ -2654,7 +2654,7 @@ async function hmOpenInventoryApprovalDirect(){
   const um=Object.fromEntries((ur.data||[]).map(x=>[x.user_id,x]));
   body.innerHTML=rows.map((a,i)=>{
    const s=stocks.find(x=>x.id===a.stock_unit_id)||{},p=pm[s.product_id]||{},u=um[a.requested_by]||{};
-   const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' '),partner=String(s.partner_name||'').trim().toUpperCase(),cell=String(s.source_type||'').toUpperCase()==='STOCKIST'&&partner==='MAJESTY CELL';const can=typeof window.reviewInventoryReceive==='function'&&String(a.requested_by)!==String(profile?.user_id)&&(currentManagement||(isFacilitator&&String(s.outlet||'').trim().toUpperCase()===myOutlet)||((currentRoles.includes('MITRA STOCKIST')||currentRoles.includes('ADMIN FINANCE MAJESTY CELL'))&&cell));
+   const partner=String(s.partner_name||'').trim().toUpperCase(),cell=String(s.source_type||'').toUpperCase()==='STOCKIST'&&partner==='MAJESTY CELL';const can=typeof window.reviewInventoryReceive==='function'&&String(a.requested_by)!==String(profile?.user_id)&&(currentManagement||(isFacilitator&&String(s.outlet||'').trim().toUpperCase()===myOutlet)||((currentRoles.includes('MITRA STOCKIST')||currentRoles.includes('ADMIN FINANCE MAJESTY CELL'))&&cell));
    return '<div class="lead"><b>'+String(i+1).padStart(2,'0')+'. '+esc(p.product||'Produk')+(p.variant?' — '+esc(p.variant):'')+'</b><div class="small">📍 Outlet: <b>'+esc(s.outlet||'-')+'</b> • 👤 Diinput oleh: <b>'+esc(u.name||'User')+'</b><br>🕒 '+new Date(a.requested_at).toLocaleString('id-ID')+'</div><div>IMEI: '+esc(s.imei_1||'-')+'<br>Modal: <b>Rp'+Number(s.cost||0).toLocaleString('id-ID')+'</b> • Jual: <b>Rp'+Number(s.asking_price||0).toLocaleString('id-ID')+'</b></div><div class="small">Status: MENUNGGU PERSETUJUAN</div>'+(can?'<div class="row" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="success" onclick="reviewInventoryReceive(\''+a.stock_unit_id+'\',\'APPROVE\')">✓ Setujui & Masukkan ke Stock</button><button class="danger" onclick="reviewInventoryReceive(\''+a.stock_unit_id+'\',\'REJECT\')">✕ Tolak Barang Masuk</button></div>':'<div class="small" style="margin-top:8px">⏳ Menunggu verifikasi.</div>')+'</div>';
   }).join('');
  }catch(ex){
@@ -3898,9 +3898,7 @@ async function hmBuildManagementMessage(){
  const body=card.querySelector('.hm-message-body');
  if(!body)return;
  const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
- const raw=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- const primary=raw;
- const roleSet=[...new Set([primary,...roles.map(x=>String(x||'').trim().toUpperCase().replace(/_/g,' '))].filter(Boolean))];
+ const roleSet=[...new Set(roles.map(x=>String(x||'').trim().toUpperCase().replace(/_/g,' ')).filter(Boolean))];
  const hasRole=(...needles)=>roleSet.some(r=>needles.some(n=>r===n||r.includes(n)));
  const name=String(profile?.name||'').trim().split(/\s+/)[0]||'Tim';
  const nameKey=name.toUpperCase();
@@ -3922,7 +3920,7 @@ async function hmBuildManagementMessage(){
  const context={
    generated_at:new Date().toISOString(),
    period:monthLabel,
-   profile:{name:profile?.name||'',role:profile?.role||'',active_roles:roles,outlet,division:divisionKey,management_label:managementLabel,is_division_management:isDivisionManagement},
+   profile:{name:profile?.name||'',role:roles.join(' + '),active_roles:roles,outlet,division:divisionKey,management_label:managementLabel,is_division_management:isDivisionManagement},
    data_scope:allOutlet?'data lintas outlet yang benar-benar dikembalikan database sesuai hak akses':isFacilitator?'data outlet fasilitator yang benar-benar dikembalikan database':'aktivitas yang terkait dengan PIC sendiri sesuai hak akses database',
    performance:null,
    lead_attention:{active:0,follow_up_due:0,follow_up_overdue:0,unassigned_next_action:0,potential:0},
@@ -4064,7 +4062,7 @@ async function hmBuildManagementMessage(){
 async function hmRenderManagementMessage(){
  const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
  const identity=String(profile?.user_id||profile?.id||profile?.name||'user');
- const cacheKey='hm_management_message_v1_'+encodeURIComponent([identity,profile?.outlet||'',profile?.role||'',roles.join(',')].join('|'));
+ const cacheKey='hm_management_message_v1_'+encodeURIComponent([identity,profile?.outlet||'',roles.join(',')].join('|'));
  const now=Date.now();
  try{
    const saved=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
@@ -4107,10 +4105,9 @@ async function hmRenderHomePerformance(){
  const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;
  if(!db)return;
  const renderToken=(window.__hmPerfRenderToken=(window.__hmPerfRenderToken||0)+1);
- const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
  const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
- const isManagement=!!profile?.is_management||roles.includes('MANAGEMENT')||rawRole.includes('MANAGEMENT');
- const isStockistHome=!isManagement&&(roles.includes('MITRA STOCKIST')||rawRole==='MITRA STOCKIST'||rawRole.includes('STOCKIST'));
+ const isManagement=!!profile?.is_management||roles.includes('MANAGEMENT');
+ const isStockistHome=!isManagement&&(roles.includes('MITRA STOCKIST')||roles.some(r=>String(r).includes('STOCKIST')));
  if(isStockistHome){block.classList.add('hidden');block.replaceChildren();return;}
  block.classList.remove('hidden');
  const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -4213,8 +4210,8 @@ function hmOpenHelloMajestyChat(){
   window.open(url,'_blank');
 }
 function hmOpenDeveloperRolePreview(){
- const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- if(rawRole!=='DEVELOPER APLIKASI' && rawRole!=='DEVELOPER'){
+ const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
+ if(!roles.includes('DEVELOPER APLIKASI') && !roles.includes('DEVELOPER')){
    alert('Fitur pratinjau hanya tersedia untuk akun Developer.');
    return;
  }
@@ -4721,10 +4718,10 @@ window.hmPrintSettlementDocument=function(btn){
  w.document.open();w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settlement Hello Majesty</title><style>*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#172033;margin:0 auto;padding:0;max-width:100%;width:100%}h1{font-size:21px;margin-bottom:4px}h2{font-size:16px}table{width:100%;border-collapse:collapse;margin:14px 0}td{border:1px solid #cbd5e1;padding:8px;vertical-align:top}.amount{font-size:19px;font-weight:bold}.detail{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border:1px solid #cbd5e1;padding:12px;border-radius:6px;width:100%}.note{font-size:10px;color:#475569;margin-top:18px}@media screen{body{max-width:760px;padding:24px;margin:0 auto}}@media print{body{max-width:none;padding:0;margin:0}table{break-inside:avoid} .detail{break-inside:auto;page-break-inside:auto} .note{break-inside:avoid}}@page{size:A4;margin:12mm}</style></head><body onload="setTimeout(function(){window.print()},300)"><h1>HELLO MAJESTY</h1><div>Dokumen Penyelesaian Pembayaran Antarunit</div><hr><h2>Rincian Settlement</h2><table><tr><td><b>Stockist</b></td><td>'+esc(partner)+'</td></tr><tr><td><b>Outlet</b></td><td>'+esc(outlet)+'</td></tr><tr><td><b>Tanggal settlement</b></td><td>'+esc(date)+'</td></tr><tr><td><b>Status</b></td><td>'+esc(status)+'</td></tr><tr><td><b>Total kewajiban settlement</b></td><td class="amount">Rp '+esc(amount)+'</td></tr></table><h2>Ringkasan dan Rincian Produk</h2><div class="detail">'+esc(detail)+'</div><div class="note">Dokumen dicetak dari data aplikasi Hello Majesty. Bukti transfer bank merupakan lampiran terpisah jika tersedia.</div></body></html>');w.document.close();
 };
 window.hmOpenPartnerSettlementManagement=async function(){
- const roleKey=String(profile?.role||'').toUpperCase().replace(/_/g,' ').trim();
+ const roleKeys=typeof getActiveRoles==='function'?getActiveRoles():[];
  // Hak akses berdasarkan role dan outlet, bukan nama personel.
- const isFinanceUser=!mg&&!developer&&roleKey.includes('ADMIN FINANCE');
- const stockistRole=roleKey.includes('STOCKIST');
+ const isFinanceUser=!mg&&!developer&&roleKeys.some(r=>String(r).includes('ADMIN FINANCE'));
+ const stockistRole=roleKeys.some(r=>String(r).includes('STOCKIST'));
  const stockistOutlet=String(profile?.outlet||'').trim();
  const allowedStockistOutlets=['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'];
  const isStockistUser=!mg&&!developer&&stockistRole&&allowedStockistOutlets.includes(stockistOutlet.toUpperCase());
@@ -5335,7 +5332,7 @@ window.hmRunStockistJournalReclass = async function(){
    if(['DIVISI HELLO — PROMOTION','DIVISI REFILL — FINANCE & ADMINISTRATION'].includes(g[1]))return '';
    // Atmadita/Admin Finance tidak melihat Content maupun Komisi.
    const isAtmaditaMenuAccount = String(profile?.name||'').trim().toLowerCase()==='atmadita';
-   const hideAtmaditaGroups = isAtmaditaMenuAccount || String(profile?.role||'').toUpperCase().replace(/_/g,' ').includes('ADMIN FINANCE');
+   const hideAtmaditaGroups = isAtmaditaMenuAccount || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r).includes('ADMIN FINANCE')));
    if(hideAtmaditaGroups && (g[1]==='CONTENT & PROMOTION' || g[1]==='KOMISI'))return '';
    // Atmadita menangani Admin Finance, jadi tidak perlu menu aktivitas/performa lead.
    if(isAtmaditaMenuAccount && g[1]==='LEAD TRACKER')return '';
@@ -5739,7 +5736,7 @@ window.hmRunStockistJournalReclass = async function(){
      if(title==='Koreksi Jurnal Stockist' || action==='hmRunStockistJournalReclass()'){
        e.preventDefault();
        e.stopPropagation();
-       if(!window.profile?.is_management && String(window.profile?.role||'').trim().toUpperCase().replace(/_/g,' ')!=='MANAGEMENT'){
+       if(!window.profile?.is_management && !(typeof getActiveRoles==='function'&&getActiveRoles().includes('MANAGEMENT'))){
          alert('Akses ditolak. Koreksi jurnal hanya untuk akun Management.');
          return;
        }
@@ -7176,8 +7173,7 @@ function sharePICQuestion(id){
  const l=(leads||[]).find(x=>String(x.lead_id)===String(id));
  if(!l)return alert('Lead tidak ditemukan. Silakan refresh Lead Tracker.');
  const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(r=>String(r||'').trim().toUpperCase().replace(/_/g,' '));
- const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- const allowed=roles.includes('DIVISI')||roles.includes('FASILITATOR')||role==='DIVISI'||role==='FASILITATOR'||!!window.hmCanFacilitator;
+ const allowed=roles.includes('DIVISI')||roles.includes('FASILITATOR')||!!window.hmCanFacilitator;
  if(!allowed)return alert('Tombol ini khusus Divisi dan Fasilitator.');
  const status=l.sales_result?('Sales: '+l.sales_result):(l.qualification_result?('Qualification CS: '+l.qualification_result):(l.status_lead||'-'));
  const pic=l.sales_claimed_by?('Sales PIC: '+l.sales_claimed_by):(l.cs_claimed_by?('CS PIC: '+l.cs_claimed_by):(l.service_pic?('Teknisi PIC: '+l.service_pic):'PIC: belum ditetapkan'));
@@ -7510,7 +7506,7 @@ async function salesResult(id){
  }));
  const salesTeam=(salesRpc.error?[]:(salesRpc.data||[])).filter(x=>x.user_id!==profile?.user_id);
  const additionalRoles=(Array.isArray(window.hmRoles)?window.hmRoles:[]).map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '));
- const canFreelanceInternal=isStockWalkinClosing && (String(profile?.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')==='FREELANCE INTERNAL' || additionalRoles.includes('FREELANCE INTERNAL'));
+ const canFreelanceInternal=isStockWalkinClosing && ((typeof getActiveRoles==='function'&&getActiveRoles().includes('FREELANCE INTERNAL')) || additionalRoles.includes('FREELANCE INTERNAL'));
  const [detailResult,pm,fa]=await Promise.all([
    rows.length?sb.from('stock_units').select('id,imei_1,grade,battery_health,condition,partner_name,source_type').in('id',rows.map(s=>s.id)):Promise.resolve({data:[],error:null}),
    sb.from('payment_methods').select('id,code,name').eq('active',true).order('name'),
@@ -9368,7 +9364,6 @@ async function renderContentPerformance(){
     if(typeof window.hmAccessToken!=='function')throw new Error('Sesi login belum siap. Silakan coba lagi.');
     const accessToken=await window.hmAccessToken();
     if(!accessToken)throw new Error('Sesi login belum siap. Silakan coba lagi.');
-    const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
  const host=document.getElementById('contentPerformance')||document.createElement('div');
  host.id='contentPerformance'; host.className='box';
  await ensureSupabase();
@@ -9574,7 +9569,7 @@ async function askAI(leadId){
  const q=String($('aiQuestion')?.value||'').trim();if(!q)return alert('Pertanyaan wajib diisi.');
  const btn=$('aiAskBtn'),out=$('aiAnswer');if(btn)btn.disabled=true;if(out){out.classList.remove('hidden');out.textContent='AI sedang menganalisis...';}
  const l=leadId?leads.find(x=>x.lead_id===leadId):null;
- const payload={question:q,profile:{name:profile?.name||'',role:profile?.role||'',outlet:profile?.outlet||'',is_management:!!profile?.is_management},lead:l?{lead_id:l.lead_id,customer:l.customer,need_type:l.need_type,initial_data:l.initial_data,product:l.product,need:l.need,budget:l.budget,preference:l.preference,status_lead:l.status_lead,qualification_result:l.qualification_result,sales_claimed_by:l.sales_claimed_by,cs_claimed_by:l.cs_claimed_by}:null};
+ const payload={question:q,profile:{name:profile?.name||'',role:(typeof getActiveRoles==='function'?getActiveRoles():[]).join(' + '),outlet:profile?.outlet||'',is_management:!!profile?.is_management},lead:l?{lead_id:l.lead_id,customer:l.customer,need_type:l.need_type,initial_data:l.initial_data,product:l.product,need:l.need,budget:l.budget,preference:l.preference,status_lead:l.status_lead,qualification_result:l.qualification_result,sales_claimed_by:l.sales_claimed_by,cs_claimed_by:l.cs_claimed_by}:null};
  try{
   const x=await sb.functions.invoke('hello-majesty-ai-gemini',{body:payload});
  console.log('[HM AI]',{leadId,hasData:!!x.data,error:x.error||null});

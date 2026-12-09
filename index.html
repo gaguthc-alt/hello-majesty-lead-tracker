@@ -3230,8 +3230,7 @@ window.hmOpenPerformanceInline=hmOpenPerformanceInline;
 
 async function hmOpenTeamConversionInline(){
  const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
- const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||rawRole.includes('MANAGEMENT')||!!window.isDeveloper;
+ const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI')||!!window.isDeveloper;
  if(!allowed){alert('Konversi Tim hanya tersedia untuk Management.');return;}
  const panel=document.getElementById('hmMenuPanel');
  const body=document.getElementById('hmMenuPanelBody');
@@ -3359,9 +3358,8 @@ function hmShowLeadTodayStatus(type){
 }
 function hmLeadVisibleByMonth(l){
  // Management/Divisi memiliki akses arsip penuh lintas bulan.
- const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(r=>String(r||'').trim().toUpperCase().replace(/_/g,' '));
- if(!!profile?.is_management||rawRole==='DIVISI'||rawRole.includes('MANAGEMENT')||roles.includes('DIVISI')||roles.includes('MANAGEMENT'))return true;
+ const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+ if(!!profile?.is_management||roles.includes('DIVISI')||roles.includes('MANAGEMENT')||roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI'))return true;
  const created=l?.created_at?new Date(l.created_at):null;
  if(!created||isNaN(created.getTime()))return true;
  const now=new Date();
@@ -3776,14 +3774,13 @@ function hmRenderLeadTodayMain(){
  const rows=(leads||[]);
  const d0=new Date();d0.setHours(0,0,0,0);const d1=new Date(d0);d1.setDate(d1.getDate()+1);
  const allToday=rows.filter(l=>{const d=new Date(l.updated_at||l.created_at);return d>=d0&&d<d1;});
- const roles=getActiveRoles();
- const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- const isMgmt=!!profile?.is_management||roles.includes('MANAGEMENT')||rawRole.includes('MANAGEMENT');
- const isDeveloper=rawRole==='DEVELOPER APLIKASI';
- const isStockistRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ').includes('STOCKIST');
+ const roles=getActiveRoles().map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+ const isMgmt=!!profile?.is_management||roles.includes('MANAGEMENT');
+ const isDeveloper=roles.includes('DEVELOPER APLIKASI')||roles.includes('DEVELOPER');
+ const isStockistRole=roles.includes('MITRA STOCKIST')||roles.some(r=>r.startsWith('ADMIN STOCKIST '));
  if(isStockistRole){host.innerHTML='';return;}
- const isDivisi=roles.includes('DIVISI')||rawRole==='DIVISI';
- const isFacilitator=roles.includes('FASILITATOR')||rawRole==='FASILITATOR';
+ const isDivisi=roles.includes('DIVISI');
+ const isFacilitator=roles.includes('FASILITATOR');
  const isTeam=!isMgmt&&!isDeveloper&&!isDivisi&&!isFacilitator;
  const myName=String(profile?.name||'').trim();
  const myLead=l=>String(l.cs_claimed_by||'').trim()===myName||String(l.sales_claimed_by||'').trim()===myName;

@@ -373,13 +373,13 @@ async function reviewWalkinSale(id,action){
 }
 
 function canReceiveStock(){const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');return !!profile?.is_management||role==='MITRA STOCKIST'||inventoryReceiveAllowedOutlets.length>0;}
-function inventoryReviewerRole(){return String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')}
+function inventoryReviewerRole(){return (window.hmInventoryActiveRoles||[]).map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ')).join(' ')}
 // Permission tambahan admin stockist dimuat dari database agar role utama tidak menimpa hak admin unit.
 window.hmInventoryReviewerPermissions=window.hmInventoryReviewerPermissions||{roles:[],partners:[]};
 async function loadInventoryReviewerPermissions(){
  const uid=String(profile?.user_id||'');if(!uid)return;
  const [rr,ar]=await Promise.all([
-  sb.from('team_additional_roles').select('role').eq('user_id',uid).eq('active',true),
+  sb.from('team_role_assignments').select('role,scope_type,scope_value').eq('user_id',uid).eq('active',true),
   sb.from('stock_outlet_user_access').select('partner_name,can_approve_stock_in').eq('user_id',uid).eq('active',true).eq('can_approve_stock_in',true)
  ]);
  const roles=(rr.data||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' '));

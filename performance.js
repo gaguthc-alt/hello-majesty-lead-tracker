@@ -294,7 +294,7 @@
     const month=normalize(monthRows),today=normalize(todayRows),NL=String.fromCharCode(10);
     const blank=()=>({leads:0,leadClosing:0,walkin:0,claim:0,handover:0,claimSales:0,cs:0,sales:0,hunter:0});
     const sum=rs=>rs.reduce((a,r)=>{['leads','leadClosing','walkin','claim','handover','claimSales','cs','sales','hunter'].forEach(k=>a[k]+=Number(r[k]||0));return a;},blank());
-    const active=r=>r.leads||r.claim||r.handover||r.claimSales||r.cs||r.sales||r.hunter;
+    const active=r=>r.leads||r.claim||r.handover||r.claimSales||r.leadClosing||r.walkin||r.cs||r.sales||r.hunter;
     const outletNames=[...new Set([...today,...month].map(r=>r.outlet).filter(x=>x&&x!=='-'))];
     const metrics=t=>{
       const lines=[];

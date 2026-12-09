@@ -2318,7 +2318,7 @@ try{hmApplyProductMasterAccess();}catch(_e){}
     const contextText='KONTEKS STOCK HELLO MAJESTY (gunakan hanya untuk menjawab pertanyaan user): '+JSON.stringify(ctx)+'\n\nPERTANYAAN USER: '+q;
     const payload={
       question:contextText,
-      profile:{name:profile?.name||'',role:profile?.role||'',outlet:profile?.outlet||'',is_management:!!profile?.is_management},
+      profile:{name:profile?.name||'',role:hmInventoryActiveRoles().join(' + '),outlet:profile?.outlet||'',is_management:!!profile?.is_management},
       lead:null
     };
     try{

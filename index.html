@@ -7430,9 +7430,14 @@ async function claimFromLink(id){
  const isService=String(l?.need_type||claimType).trim().toUpperCase()==='SERVICE';
  // Multi-claim Sales: tidak ada batas jumlah lead aktif per Sales.
  // Database tetap memvalidasi kepemilikan lead, izin outlet, dan aturan prioritas claim.
- const x=isService
-   ?await sb.rpc('claim_service_lead',{p_lead_id:id})
-   :await sb.rpc('claim_lead',{p_lead_id:id,p_role:'SALES'});
+ let x;
+ try{
+   x=isService
+     ?await sb.rpc('claim_service_lead',{p_lead_id:id})
+     :await sb.rpc('claim_lead',{p_lead_id:id,p_role:'SALES'});
+ }catch(requestError){
+   x={data:null,error:requestError};
+ }
  if(x.error){
    const originalError=x.error;
    const networkFailure=originalError instanceof TypeError||/Failed to fetch|NetworkError|Load failed|timeout|timed out|502|503|504/i.test(String(originalError.message||originalError));
@@ -8023,10 +8028,14 @@ async function saveS(id){
    const selectedSalesOutlet=String($('stockOutlet')?.value||'').trim();
    const allowedSalesOutlets=Array.isArray(window.hmClosingSalesOutlets)?window.hmClosingSalesOutlets:[];
    if(!selectedSalesOutlet||!allowedSalesOutlets.some(o=>String(o).toLowerCase()===selectedSalesOutlet.toLowerCase()))return alert('Pilih outlet penjualan yang termasuk area kerja Anda.');
-   x=await sb.rpc('hm_set_sales_closing_with_payment_for_outlet',{
-     p_lead_id:String(leadRow?.lead_id||leadId),p_stock_id:stockId,p_sale_price:salePrice,p_outlet:selectedSalesOutlet,p_team_member_ids:teamMemberIds,
-     p_payment_account_id:paymentAccount,p_payment_method_id:paymentMethod,p_pay_now:payNow
-   });
+   try{
+     x=await sb.rpc('hm_set_sales_closing_with_payment_for_outlet',{
+       p_lead_id:String(leadRow?.lead_id||leadId),p_stock_id:stockId,p_sale_price:salePrice,p_outlet:selectedSalesOutlet,p_team_member_ids:teamMemberIds,
+       p_payment_account_id:paymentAccount,p_payment_method_id:paymentMethod,p_pay_now:payNow
+     });
+   }catch(requestError){
+     x={data:null,error:requestError};
+   }
    if(x.error){
      const originalError=x.error;
      const networkFailure=originalError instanceof TypeError||/Failed to fetch|NetworkError|Load failed|timeout|timed out|502|503|504/i.test(String(originalError.message||originalError));

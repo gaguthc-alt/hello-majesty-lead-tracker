@@ -16,8 +16,7 @@ window.hmEnsureCellReportStyles=window.hmEnsureCellReportStyles||function(){if(d
 window.openPartnerSettlement=async function(){
   if(typeof window.openPartnerSettlementWorkflow==='function') return window.openPartnerSettlementWorkflow();
   const p=window.profile||{};
-  const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const roles=[...new Set([role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
+  const roles=[...new Set([...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
   const isFacilitator=!p.is_management&&roles.includes('FASILITATOR');
   const isStockistPartner=!p.is_management&&roles.some(r=>r==='MITRA STOCKIST'||r==='ADMIN FINANCE MAJESTY CELL');
   const isDeveloper=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI');
@@ -159,12 +158,12 @@ window.payPartnerCapitalSettlement=async function(){
   window.openPartnerSettlement();
 };
 window.loadPartnerProfitSettlement=async function(){
-  const p=window.profile||{};const roles=[...new Set([p.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
+  const p=window.profile||{};const roles=[...new Set([...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
   if(!p.is_management&&roles.some(role=>role==='MITRA STOCKIST'||role==='ADMIN FINANCE MAJESTY CELL')){alert('Rincian profit sharing tidak tersedia pada akun mitra stockist.');return;}
   const box=document.getElementById('partnerSettlementDetail');if(!box)return;
   const now=new Date(),start=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
   const {data:r}=await sb.rpc('partner_profit_share_monthly_row',{p_outlet:'Majesty Refill Phone',p_partner:'Majesty Cell',p_period_start:start});
-  const isMasked=String((window.profile||{}).name||'').trim().toLowerCase()==='saka'||String((window.profile||{}).role||'').trim().toUpperCase().replace(/_/g,' ')==='FASILITATOR';
+  const isMasked=String((window.profile||{}).name||'').trim().toLowerCase()==='saka'||(typeof window.getActiveRoles==='function'&&window.getActiveRoles().includes('FASILITATOR'));
   const gross=Number(r?.partner_profit_share||0);
   const {data:settlements}=await sb.from('partner_settlements').select('amount').eq('partner_name','Majesty Cell').eq('outlet','Majesty Refill Phone').eq('settlement_type','PROFIT_SHARING').eq('status','PAID').eq('period_start',start);
   const paid=(p||[]).reduce((s,x)=>s+Number(x.amount||0),0),due=Math.max(gross-paid,0);
@@ -281,9 +280,8 @@ window.payPartnerCapitalBalance=async function(outlet,amount){
 };
 window.openFinanceInventoryApprovals=async function(){
   const p=window.profile||{};
-  const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const roles=Array.isArray(window.hmRoles)?window.hmRoles.map(x=>String(x||'').trim().toUpperCase().replace(/_/g,' ')):[role];
-  const canApprove=!!p.is_management||['DIVISI','DEVELOPER','DEVELOPER APLIKASI','FASILITATOR','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(role)||roles.some(x=>['FASILITATOR','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(x));
+  const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  const canApprove=!!p.is_management||['DIVISI','DEVELOPER','DEVELOPER APLIKASI','FASILITATOR','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].some(x=>roles.includes(x));
   if(!canApprove){alert('Persetujuan Barang Masuk hanya dapat dilakukan Management, Fasilitator, atau Admin Finance Majesty Cell.');return;}
   const fn=window.openInventoryApprovals;
   if(typeof fn!=='function'){alert('Modul Inventory untuk persetujuan belum siap. Silakan refresh aplikasi.');return;}
@@ -307,9 +305,9 @@ window.openFinanceInventoryApprovals=async function(){
   }
 };
 window.openFinance=async function(){
-  const p=window.profile||{},role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const isDeveloper=!!window.developer||role==='DEVELOPER'||role==='DEVELOPER APLIKASI';
-  const financeAllowed=isDeveloper||!!p.is_management||['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(role);
+  const p=window.profile||{},roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  const isDeveloper=!!window.developer||roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI');
+  const financeAllowed=isDeveloper||!!p.is_management||['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].some(r=>roles.includes(r));
   if(!financeAllowed){alert('Akses Finance tidak diizinkan.');return;}
   const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle'),modal=document.getElementById('modal');
   if(!panel||!body)return;
@@ -367,8 +365,8 @@ window.openFinance=async function(){
 };
 window.hmFinanceBack=async function(){await window.openFinance();};
 window.openHunterCommissionReport=async function(){
-  const p=window.profile||{},role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  if(!p.is_management && role!=='FASILITATOR'){alert('Akses komisi Hunter hanya untuk Management/Fasilitator.');return;}
+  const p=window.profile||{},roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  if(!p.is_management && !roles.includes('FASILITATOR')){alert('Akses komisi Hunter hanya untuk Management/Fasilitator.');return;}
   const m=document.getElementById('modal'),t=document.getElementById('mt'),b=document.getElementById('mb');if(!m||!t||!b)return;
   t.textContent='🧑‍💼 Komisi Hunter';
   const d=new Date(),start=new Date(d.getFullYear(),d.getMonth(),1),end=d;
@@ -406,8 +404,8 @@ window.loadHunterCommissionReport=async function(){
     '<div class="box" style="margin-top:12px"><h3 style="margin-top:0">🧾 Rincian Komisi Hunter</h3>'+list+'</div>';
 };
 window.openStockSaleApprovals=async function(){
- const p=window.profile||{},role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
- if(!p.is_management&&!['FASILITATOR','DEVELOPER','DEVELOPER APLIKASI'].includes(role)){alert('Akses persetujuan Closing Stock tidak diizinkan.');return;}
+ const p=window.profile||{},roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+ if(!p.is_management&&!['FASILITATOR','DEVELOPER','DEVELOPER APLIKASI'].some(r=>roles.includes(r))){alert('Akses persetujuan Closing Stock tidak diizinkan.');return;}
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle'),modal=document.getElementById('modal');
  if(!panel||!body)throw new Error('Panel Menu Utama belum siap.');
  if(modal){modal.classList.add('hidden');modal.style.display='none';}
@@ -429,9 +427,8 @@ window.reviewStockSaleApproval=async function(id,action){
 };
 
 window.hmFinanceLoad=async function(mode){
-  const box=document.getElementById('hmFinBox'),sb=window.sb,p=window.profile||{};
-  const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  if(!box||!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].includes(role)))return;
+  const box=document.getElementById('hmFinBox'),sb=window.sb,p=window.profile||{},roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  if(!box||!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].some(r=>roles.includes(r))))return;
   box.innerHTML='<div class="small">Memuat data Finance...</div>';
   const[start,end]=hmDateRange(mode),x=await sb.rpc('finance_management_dashboard',{p_start_date:start,p_end_date:end});
   if(x.error){box.innerHTML='<div class="danger box">Finance error: '+String(x.error.message||x.error)+'</div>';return;}
@@ -441,8 +438,8 @@ window.hmFinanceLoad=async function(mode){
   window.hmCashAccounts=accounts;
 };
 window.hmOpenFinanceReport=async function(){
-  const p=window.profile||{},role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  if(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].includes(role)){alert('Akses Laporan Finance tidak diizinkan.');return;}
+  const p=window.profile||{},roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  if(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].some(r=>roles.includes(r))){alert('Akses Laporan Finance tidak diizinkan.');return;}
   const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle'),modal=document.getElementById('modal');
   if(!panel||!body)throw new Error('Panel Laporan Finance belum siap.');
   if(modal){modal.classList.add('hidden');modal.style.display='none';}
@@ -462,8 +459,8 @@ window.hmFinanceReportLoad=async function(mode){
   box.innerHTML='<div class="small">Periode '+start+' s/d '+end+'</div><div class="fin-grid" style="margin-top:10px">'+summary.map(x=>'<div class="fin-card"><div class="small">'+x[0]+'</div><div class="fin-big">'+money(x[1])+'</div></div>').join('')+'</div><div class="box" style="margin-top:12px"><h3 style="margin-top:0">📈 Arus Kas Operasional</h3><div class="fin-summary-line"><span>Pemasukan</span><strong>'+money(d.cash_in)+'</strong></div><div class="fin-summary-line"><span>Pengeluaran</span><strong>'+money(d.cash_out)+'</strong></div><div class="fin-summary-line"><b>Net Cashflow</b><strong>'+money(d.net_cashflow)+'</strong></div></div><div class="box" style="margin-top:12px"><h3 style="margin-top:0">🏦 Posisi Kas & Bank</h3>'+(accounts.length?accounts.map(a=>'<div class="fin-summary-line"><span>'+String(a.code||'')+' — '+String(a.name||'')+'</span><strong>'+money(a.balance)+'</strong></div>').join(''):'<div class="small">Belum ada akun aktif.</div>')+'</div><div class="box" style="margin-top:12px"><h3 style="margin-top:0">🤝 Kewajiban & Tagihan</h3><div class="fin-summary-line"><span>Hutang Supplier</span><strong>'+money(d.payable_supplier)+'</strong></div><div class="fin-summary-line"><span>Piutang Customer</span><strong>'+money(d.receivable_customer)+'</strong></div></div><div class="small" style="margin-top:10px">Neraca, Laba Rugi Accounting, dan Buku Besar hanya tersedia di ACCOUNTING.</div>';
 };
 window.hmFinanceBack=async function(){await window.openFinance();};
-window.hmOpenCash=async function(code){const sb=window.sb,p=window.profile||{},a=(window.hmCashAccounts||[]).find(x=>x.code===code);const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].includes(role))||!a)return;const[tb,mb]=[document.getElementById('mt'),document.getElementById('mb')];tb.textContent='💵 '+a.name;mb.innerHTML='<div class="box"><button type="button" class="secondary" onclick="hmFinanceBack()">← Kembali Finance</button><h3 style="margin:8px 0 4px">'+a.code+' — '+a.name+'</h3><div class="small">Mutasi bulan ini</div><div id="hmCashDetail">Memuat...</div></div>';const[start,end]=hmDateRange('month');const x=await sb.from('accounting_accounts').select('id').eq('code',code).eq('active',true).maybeSingle();if(x.error||!x.data){document.getElementById('hmCashDetail').textContent='Akun tidak ditemukan.';return;}const r=await sb.rpc('finance_cash_account_mutation',{p_account_id:x.data.id,p_start_date:start,p_end_date:end});if(r.error){document.getElementById('hmCashDetail').textContent='Gagal memuat mutasi: '+r.error.message;return;}const d=r.data||{};document.getElementById('hmCashDetail').innerHTML='<div class="stats" style="grid-template-columns:1fr;gap:8px">'+[['Saldo Awal',d.opening],['Masuk',d.debit],['Keluar',d.credit],['Saldo Akhir',d.closing]].map(c=>'<div class="stat" style="min-width:0"><div class="small">'+c[0]+'</div><div class="num" style="'+hmFinNum(c[1])+'">'+hmRp(c[1])+'</div></div>').join('')+'</div><div style="margin-top:10px">'+((d.rows||[]).length?(d.rows||[]).map(r=>'<div class="lead"><div class="small">'+new Date(r.date).toLocaleString('id-ID')+' • '+r.journal_no+'</div><b>'+String(r.description||'-')+'</b><div style="margin-top:4px">Masuk: '+hmRp(r.debit)+' • Keluar: '+hmRp(r.credit)+'</div></div>').join(''):'<div class="small">Belum ada mutasi pada periode ini.</div>')+'</div>';};
+window.hmOpenCash=async function(code){const sb=window.sb,p=window.profile||{},a=(window.hmCashAccounts||[]).find(x=>x.code===code),roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].some(r=>roles.includes(r)))||!a)return;const[tb,mb]=[document.getElementById('mt'),document.getElementById('mb')];tb.textContent='💵 '+a.name;mb.innerHTML='<div class="box"><button type="button" class="secondary" onclick="hmFinanceBack()">← Kembali Finance</button><h3 style="margin:8px 0 4px">'+a.code+' — '+a.name+'</h3><div class="small">Mutasi bulan ini</div><div id="hmCashDetail">Memuat...</div></div>';const[start,end]=hmDateRange('month');const x=await sb.from('accounting_accounts').select('id').eq('code',code).eq('active',true).maybeSingle();if(x.error||!x.data){document.getElementById('hmCashDetail').textContent='Akun tidak ditemukan.';return;}const r=await sb.rpc('finance_cash_account_mutation',{p_account_id:x.data.id,p_start_date:start,p_end_date:end});if(r.error){document.getElementById('hmCashDetail').textContent='Gagal memuat mutasi: '+r.error.message;return;}const d=r.data||{};document.getElementById('hmCashDetail').innerHTML='<div class="stats" style="grid-template-columns:1fr;gap:8px">'+[['Saldo Awal',d.opening],['Masuk',d.debit],['Keluar',d.credit],['Saldo Akhir',d.closing]].map(c=>'<div class="stat" style="min-width:0"><div class="small">'+c[0]+'</div><div class="num" style="'+hmFinNum(c[1])+'">'+hmRp(c[1])+'</div></div>').join('')+'</div><div style="margin-top:10px">'+((d.rows||[]).length?(d.rows||[]).map(r=>'<div class="lead"><div class="small">'+new Date(r.date).toLocaleString('id-ID')+' • '+r.journal_no+'</div><b>'+String(r.description||'-')+'</b><div style="margin-top:4px">Masuk: '+hmRp(r.debit)+' • Keluar: '+hmRp(r.credit)+'</div></div>').join(''):'<div class="small">Belum ada mutasi pada periode ini.</div>')+'</div>';};
 })();
 
 /* FINANCE SALES — SPAYLATER / KREDIVO / AKULAKU */
@@ -599,7 +596,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     const p=window.profile||{};
     const norm=v=>String(v||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
     const activeRoles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
-    const roles=[norm(p.role),...(Array.isArray(window.hmRoles)?window.hmRoles.map(norm):[]),...(Array.isArray(activeRoles)?activeRoles.map(norm):[])];
+    const roles=[...(Array.isArray(window.hmRoles)?window.hmRoles.map(norm):[]),...(Array.isArray(activeRoles)?activeRoles.map(norm):[])];
     const canOpen=!!p.is_management||roles.includes('ADMIN FINANCE')||roles.includes('ADMIN FINANCE MAJESTY CELL')||roles.includes('ADMIN STOCKIST MAJESTY CELL')||roles.includes('MITRA STOCKIST');
     if(!canOpen){alert('Akses pencairan finance tidak diizinkan.');return;}
     const pendingResult=await window.sb.rpc('finance_sales_detail_rows',{p_ids:null,p_pending_only:true});
@@ -650,11 +647,10 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
 
   async function openFinance(){
 const p=window.profile||{};
-const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-const roles=Array.isArray(window.hmRoles)?window.hmRoles.map(x=>String(x||'').trim().toUpperCase().replace(/_/g,' ')):[];
-const isManagement=!!p.is_management||roles.includes('MANAGEMENT')||role.includes('MANAGEMENT');
-const isDeveloper=!!window.developer||role==='DEVELOPER'||role==='DEVELOPER APLIKASI';
-if(!isDeveloper&&!isManagement && role!=='FASILITATOR' && role!=='ADMIN FINANCE' && role!=='ADMIN FINANCE MAJESTY CELL'){alert('Akses Finance tidak diizinkan.');return;}
+const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+const isManagement=!!p.is_management||roles.includes('MANAGEMENT');
+const isDeveloper=!!window.developer||roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI');
+if(!isDeveloper&&!isManagement && !['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].some(r=>roles.includes(r))){alert('Akses Finance tidak diizinkan.');return;}
 const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle'),modal=document.getElementById('modal');
 if(!panel||!body)throw new Error('Panel Finance belum siap.');
 if(modal){modal.classList.add('hidden');modal.style.display='none';}
@@ -670,10 +666,9 @@ panel.scrollIntoView({behavior:'smooth',block:'start'});
 window.openFinance=openFinance;
 
 window.openFinanceSection=async function(section){
-  const p=window.profile||{};
-  const role=String(p.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const isDeveloper=!!window.developer||role==='DEVELOPER'||role==='DEVELOPER APLIKASI';
-  if(!isDeveloper&&!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].includes(role)){
+  const p=window.profile||{},roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  const isDeveloper=!!window.developer||roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI');
+  if(!isDeveloper&&!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL'].some(r=>roles.includes(r))){
     alert('Akses Finance tidak diizinkan.'); return;
   }
   // Finance sections render directly into hmMenuPanel. Hide the legacy modal first,

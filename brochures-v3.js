@@ -142,10 +142,9 @@ async function shareBrochure(id){
 }
 async function openBrochureLeadChat(id){
   const b=hmBrochures.find(x=>x.id===id);if(!b)return;
-  const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const roles=Array.isArray(window.hmRoles)?window.hmRoles.map(x=>String(x||'').trim().toUpperCase().replace(/_/g,' ')):[];
-  const isSales=role.includes('SALES')||roles.some(x=>x.includes('SALES'));
-  const isManagement=!!profile?.is_management||role.includes('MANAGEMENT')||role==='DIVISI'||role.includes('DEVELOPER');
+  const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
+  const isSales=roles.some(x=>String(x).includes('SALES'));
+  const isManagement=!!profile?.is_management||roles.some(x=>['MANAGEMENT','DIVISI','DEVELOPER','DEVELOPER APLIKASI'].includes(String(x).toUpperCase()));
   if(!isSales&&!isManagement)return alert('Fitur Kirim ke Lead Chat hanya untuk Sales atau Management.');
   const query=sb.from('chat_conversations')
     .select('id,customer_name,status,claimed_by,claimed_name,sales_claimed_by,sales_claimed_name,updated_at')

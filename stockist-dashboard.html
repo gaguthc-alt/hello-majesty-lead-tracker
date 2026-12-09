@@ -45,12 +45,12 @@ $('prospectForm').addEventListener('submit',async e=>{e.preventDefault();$('pros
 $('prospectList').addEventListener('click',async e=>{const b=e.target.closest('[data-prospect-action]');if(!b)return;b.disabled=true;try{await prospectAction(b.dataset.prospectAction,{access_id:b.dataset.id});await loadProspects();$('prospectMessage').textContent='Perubahan akses berhasil.';}catch(err){$('prospectMessage').textContent=err.message;}finally{b.disabled=false;}});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('error').textContent='';$('submitBtn').disabled=true;$('submitBtn').textContent='Memeriksa akses…';try{
  const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;
- const [{data:profile,error:pe},{data:isManagement,error:me},{data:preview,error:pre}]=await Promise.all([
- sb.from('team_profiles').select('role,active,outlet').eq('user_id',data.user.id).maybeSingle(),sb.rpc('is_management'),sb.rpc('get_stockist_preview_access')
+ const [{data:profile,error:pe},{data:isManagement,error:me},{data:preview,error:pre},{data:assignments,error:ae}]=await Promise.all([
+ sb.from('team_profiles').select('active,outlet').eq('user_id',data.user.id).maybeSingle(),sb.rpc('is_management'),sb.rpc('get_stockist_preview_access'),sb.from('team_role_assignments').select('role,scope_type,scope_value').eq('user_id',data.user.id).eq('active',true)
  ]);
- if(pe)throw pe;if(me)throw me;if(pre)throw pre;
- const role=String(profile?.role||'').toUpperCase().replace(/[_-]/g,' '),management=isManagement===true;
- const stockist=!!profile?.active&&['STOCKIST','MITRA STOCKIST','STOCKIST PARTNER'].includes(role),prospect=preview?.is_preview===true;
+ if(pe)throw pe;if(me)throw me;if(pre)throw pre;if(ae)throw ae;
+ const roles=(assignments||[]).map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')),management=isManagement===true;
+ const stockist=!!profile?.active&&roles.includes('MITRA STOCKIST'),prospect=preview?.is_preview===true;
  if(!management&&!stockist&&!prospect){await sb.auth.signOut();throw new Error('Akun ini belum memiliki akses Stockist Portal atau masa preview telah berakhir.');}
  $('publicPage').classList.add('hidden');$('loginPanel').classList.remove('show');$('dashboard').classList.add('show');
  $('dashTitle').textContent=management?'Management Stockist':prospect?'Preview Kemitraan Stockist':'Dashboard '+(profile?.outlet||'Mitra');

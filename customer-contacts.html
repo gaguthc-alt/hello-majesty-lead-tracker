@@ -14,9 +14,9 @@ async function init(){try{
  sb=window.supabase.createClient(SUPABASE_URL,KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data,error}=await sb.auth.setSession({access_token:s.access_token,refresh_token:s.refresh_token||''});if(error)throw error;
  if(!data.user)throw Error('Sesi login tidak valid.');
- const {data:p,error:pe}=await sb.from('team_profiles').select('role,is_management,active').eq('user_id',data.user.id).eq('active',true).maybeSingle();if(pe)throw pe;
- const role=String(p?.role||'').toUpperCase().replace(/_/g,' ');
- if(!(p?.is_management===true||role.includes('MANAGEMENT')||role.includes('DEVELOPER')||role==='DIVISI'))throw Error('Database kontak hanya dapat diakses Management.');
+ const {data:p,error:pe}=await sb.from('team_profiles').select('is_management,active').eq('user_id',data.user.id).eq('active',true).maybeSingle();if(pe)throw pe;
+ const [{data:mg},{data:dev},{data:div}]=await Promise.all([sb.rpc('has_active_role',{p_user_id:data.user.id,p_role:'MANAGEMENT'}),sb.rpc('has_active_role',{p_user_id:data.user.id,p_role:'DEVELOPER'}),sb.rpc('has_active_role',{p_user_id:data.user.id,p_role:'DIVISI'})]);
+ if(!(p?.is_management===true||mg===true||dev===true||div===true))throw Error('Database kontak hanya dapat diakses Management.');
  await load();
  }catch(e){$('meta').textContent=e.message;$('rows').innerHTML='<tr><td colspan="5" class="empty">'+esc(e.message)+'</td></tr>';}}
 async function load(){const {data,error}=await sb.from('customers').select('id,customer_code,name,whatsapp,source,created_at,chat_conversations!chat_conversations_customer_id_fkey(source_platform,content_creator,source_confidence,source_campaign,source_code,created_at)').eq('source','SAMBUNGAN_WHATSAPP').order('created_at',{ascending:false}).limit(2000);if(error)throw error;items=data||[];render();}

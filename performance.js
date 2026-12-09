@@ -115,7 +115,7 @@
     const start=bounds.start, end=bounds.end;
     // Cache singkat untuk mencegah RPC + query hunter berulang saat laporan dibuka/dirender berdekatan.
     // Cache dipisah per user, outlet, role, dan rentang tanggal; hanya hasil sukses yang disimpan.
-    const cacheKey=[profile?.user_id||profile?.id||profile?.name||'user',profile?.outlet||'',profile?.role||'',(typeof getActiveRoles==='function'?getActiveRoles():[]).join(','),start,end].join('|');
+    const cacheKey=[profile?.user_id||profile?.id||profile?.name||'user',profile?.outlet||'',(typeof getActiveRoles==='function'?getActiveRoles():[]).join(','),start,end].join('|');
     const cache=window.__hmTeamPerformanceCache;
     if(cache&&cache.key===cacheKey&&cache.expiresAt>Date.now()&&Array.isArray(cache.rows))return cache.rows;
     let x=null,lastError=null;
@@ -136,7 +136,7 @@
     // Semua outlet operasional dihitung pada organisasi area; Central Stock tidak memiliki outlet organisasi dan tidak masuk laporan.
     let rows=(x.data||[]).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
     // Non-management users hanya melihat performa outlet/divisinya sendiri; jangan tampilkan tim Refill lintas outlet.
-    const canViewAll=!!(profile?.is_management || window.isDeveloper || String(profile?.role||'').toUpperCase().includes('DEVELOPER'));
+    const canViewAll=!!(profile?.is_management || window.isDeveloper || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r).includes('DEVELOPER'))));
     // RPC scoped sudah membatasi outlet berdasarkan profil utama + penugasan lintas unit.
     // Jangan filter ulang berdasarkan outlet utama, karena satu orang dapat memiliki role berbeda di unit tugas lain.
     const allowedOutlets=new Set(rows.map(r=>String(r.outlet||'').trim().toLowerCase()).filter(Boolean));
@@ -222,7 +222,7 @@
       const x=await sb.rpc('technician_performance_summary',{p_start:bounds.start,p_end:bounds.end});
       if(x.error)throw x.error;
       let rows=x.data||[];
-      const canViewAll=!!(profile?.is_management || window.isDeveloper || String(profile?.role||'').toUpperCase().includes('DEVELOPER'));
+      const canViewAll=!!(profile?.is_management || window.isDeveloper || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r).includes('DEVELOPER'))));
       const ownOutlet=String(profile?.outlet||'').trim().toLowerCase();
       if(!canViewAll && ownOutlet)rows=rows.filter(r=>String(r.outlet_name||'').trim().toLowerCase()===ownOutlet);
       let html='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><b>🛠️ PERFORMA TEKNISI</b><span class="small">'+escP(mode==='today'?'Hari ini':monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Tiket servis dilaporkan terpisah dari KPI Sales.</div></div><div class="perf-list">';
@@ -367,7 +367,7 @@
 
   window.hmOpenIndividualRanking=async function(){
     const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
-    const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
+    const rawRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
     const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('FASILITATOR')||rawRole==='FASILITATOR'||rawRole.includes('MANAGEMENT');
     if(!allowed){alert('Ranking Individu hanya tersedia untuk Management dan Facilitator.');return;}
     // Buka melalui mekanisme panel inline yang sama dengan Laporan Performa Tim.

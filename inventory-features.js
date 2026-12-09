@@ -2,7 +2,7 @@
 (function(){
   const escx=v=>typeof window.esc==='function'?window.esc(v):String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   const money=v=>'Rp'+Number(v||0).toLocaleString('id-ID');
-  const activeRoles=()=>{const p=window.profile||{};const raw=[p.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])];return [...new Set(raw.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ')).filter(Boolean))];};
+  const activeRoles=()=>{const raw=[...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])];return [...new Set(raw.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ')).filter(Boolean))];};
   const role=()=>activeRoles()[0]||'';
   function can(){const rs=activeRoles();return !!window.profile?.is_management||rs.some(r=>['DEVELOPER','DEVELOPER APLIKASI','FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','MITRA STOCKIST'].includes(r)|| (r.startsWith('ADMIN ')&&!r.startsWith('ADMIN STOCKIST ')));}
   async function canMoveStock(){

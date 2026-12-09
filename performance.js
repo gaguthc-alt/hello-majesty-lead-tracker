@@ -222,7 +222,7 @@
       const x=await sb.rpc('technician_performance_summary',{p_start:bounds.start,p_end:bounds.end});
       if(x.error)throw x.error;
       let rows=x.data||[];
-      const canViewAll=!!(profile?.is_management || window.isDeveloper || String(profile?.role||'').toUpperCase().includes('DEVELOPER'));
+      const canViewAll=!!(profile?.is_management || window.isDeveloper || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r).includes('DEVELOPER'))));
       const ownOutlet=String(profile?.outlet||'').trim().toLowerCase();
       if(!canViewAll && ownOutlet)rows=rows.filter(r=>String(r.outlet_name||'').trim().toLowerCase()===ownOutlet);
       let html='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><b>🛠️ PERFORMA TEKNISI</b><span class="small">'+escP(mode==='today'?'Hari ini':monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Tiket servis dilaporkan terpisah dari KPI Sales.</div></div><div class="perf-list">';

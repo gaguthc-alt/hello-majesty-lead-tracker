@@ -4646,7 +4646,9 @@ window.hmOpenStockistCooperationGuide=function(){return window.hmOpenStockistWor
 window.hmOpenStockistSummary=async function(){
   const p=window.profile||{},roles=typeof getActiveRoles==='function'?getActiveRoles():[],outlet=String(p.outlet||'').trim();
   const mgmt=!!p.is_management||['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].some(r=>roles.includes(r));
-  const stockistUser=roles.some(r=>String(r).includes('STOCKIST')||r==='ADMIN FINANCE MAJESTY CELL')||outlet.toUpperCase()==='MAJESTY CELL';
+  const stockistAssignment=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').includes('STOCKIST')&&['STOCKIST','OUTLET'].includes(String(a.scope_type||'').toUpperCase()));
+  const stockistScope=String(stockistAssignment?.scope_value||outlet).trim();
+  const stockistUser=roles.some(r=>String(r).includes('STOCKIST')||r==='ADMIN FINANCE MAJESTY CELL')||stockistScope.toUpperCase()==='MAJESTY CELL';
   if(!mgmt&&!stockistUser&&!roles.includes('FASILITATOR')){alert('Akses Ringkasan Stok Unit Bisnis tidak diizinkan.');return;}
   const modal=document.getElementById('modal');if(modal){modal.classList.add('hidden');modal.style.display='none';}
   const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
@@ -4661,9 +4663,9 @@ window.hmOpenStockistSummary=async function(){
     const historicalDue=allSummaryRows.filter(x=>x.is_historical).map(x=>({...x,cost:Number(x.cost||0),partner_name:x.partner_name||'Majesty Cell',outlet:x.outlet||'Belum ditentukan',_historical:true}));
     const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const money=v=>'Rp '+Number(v||0).toLocaleString('id-ID');
-    const ownPartner=String(outlet||'').trim();
+    const ownPartner=String(stockistScope||'').trim();
     const allowedStockists=['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'];
-    if(!mgmt&&role!=='FASILITATOR'){
+    if(!mgmt&&!roles.includes('FASILITATOR')){
       if(!ownPartner||!allowedStockists.includes(ownPartner.toUpperCase())){
         body.innerHTML='<div class="danger box">Outlet akun stockist tidak dikenali. Ringkasan dihentikan agar data unit lain tidak terbuka.</div>';
         return;
@@ -4671,7 +4673,7 @@ window.hmOpenStockistSummary=async function(){
       rows=rows.filter(x=>String(x.partner_name||'').trim().toUpperCase()===ownPartner.toUpperCase());
     }
     const partners=[...new Set(rows.map(x=>String(x.partner_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
-    let selected=mgmt||role==='FASILITATOR'?(partners.find(n=>n.toUpperCase()==='MAJESTY CELL')||'ALL'):ownPartner;
+    let selected=mgmt||roles.includes('FASILITATOR')?(partners.find(n=>n.toUpperCase()==='MAJESTY CELL')||'ALL'):ownPartner;
     const render=async()=>{
       const filtered=selected==='ALL'?rows:rows.filter(x=>String(x.partner_name||'').trim().toUpperCase()===selected.toUpperCase());
       const filteredHistorical=selected==='ALL'||selected.toUpperCase()==='MAJESTY CELL'?historicalDue:[];
@@ -4685,7 +4687,7 @@ window.hmOpenStockistSummary=async function(){
       const cards=[['READY','READY — Siap dijual'],['SOLD','SOLD belum disetor'],['RETURN','RETURN — Informasi'],['PENDING_APPROVAL','Menunggu persetujuan']].map(([st,label])=>'<div class="fin-card"><div class="small">'+label+'</div><div class="fin-big">'+sum[st].units+' unit</div><div class="small">Nilai modal '+money(sum[st].cost)+'</div></div>').join('');
       const loc={};[...filtered,...filteredHistorical].forEach(x=>{const k=x.outlet||'Belum ditentukan';if(!loc[k])loc[k]={READY:0,SOLD:0,RETURN:0,PENDING_APPROVAL:0,readyCost:0,soldDueUnits:0,soldDueCost:0};const st=String(x.status||x.sold_status||'').toUpperCase();if(loc[k][st]!==undefined)loc[k][st]++;if(st==='READY')loc[k].readyCost+=Number(x.cost||0);if(st==='SOLD'&&(x._historical||!settledIds.has(x.id))){loc[k].soldDueUnits++;loc[k].soldDueCost+=Number(x.cost||0);}});
       const outletHtml=Object.entries(loc).sort((a,b)=>a[0].localeCompare(b[0],'id')).map(([k,v])=>'<div class="lead"><b>'+esc(k)+'</b><div class="small">READY '+v.READY+' • SOLD belum disetor '+v.soldDueUnits+' • RETURN '+v.RETURN+' • PENDING '+v.PENDING_APPROVAL+' unit</div><div>READY '+money(v.readyCost)+' + SOLD belum disetor '+money(v.soldDueCost)+'</div><div style="font-weight:800;margin-top:4px">Nilai modal tersisa: '+money(v.readyCost+v.soldDueCost)+'</div></div>').join('')||'<div class="small">Belum ada rincian stok untuk filter ini.</div>';
-      const selectOptions=(mgmt||role==='FASILITATOR'?'<option value="ALL">Semua Unit Bisnis</option>':'')+partners.map(n=>'<option value="'+esc(n)+'" '+(n.toUpperCase()===selected.toUpperCase()?'selected':'')+'>'+esc(n)+'</option>').join('');
+      const selectOptions=(mgmt||roles.includes('FASILITATOR')?'<option value="ALL">Semua Unit Bisnis</option>':'')+partners.map(n=>'<option value="'+esc(n)+'" '+(n.toUpperCase()===selected.toUpperCase()?'selected':'')+'>'+esc(n)+'</option>').join('');
       body.innerHTML='<div class="box"><label for="hmStockistSummaryPartner">Filter Unit Bisnis</label><select id="hmStockistSummaryPartner" class="input" style="width:100%;max-width:420px;padding:10px;border-radius:8px">'+selectOptions+'</select><div class="small" style="margin-top:12px">KONDISI SAAT INI • SNAPSHOT STOK • MITRA: <b>'+esc(selected==='ALL'?'SEMUA UNIT BISNIS':selected)+'</b></div><h3>Posisi Stok '+esc(selected==='ALL'?'Semua Unit Bisnis':selected)+'</h3><div class="hmStockistGrid">'+cards+'</div><p class="small">Nilai modal tersisa = READY + SOLD yang belum disetor. SOLD dengan settlement PAID/RECEIVED dikecualikan. RETURN ditampilkan sebagai informasi dan tidak dikurangi lagi karena sudah tidak termasuk READY.</p></div><div class="box"><h3>Distribusi per Outlet</h3>'+outletHtml+'</div>';
       document.getElementById('hmStockistSummaryPartner')?.addEventListener('change',e=>{selected=e.target.value;render();});
     };
@@ -4700,9 +4702,11 @@ window.hmOpenStockistReceiving=function(){return window.hmOpenStockistWorkspace(
 window.hmOpenStockistDirectory=function(){
  const p=window.profile||{},roles=typeof getActiveRoles==='function'?getActiveRoles():[],outlet=String(p.outlet||'').trim();
  const mgmt=!!p.is_management||['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].some(r=>roles.includes(r));
- const cellUser=!mgmt&&(outlet.toUpperCase()==='MAJESTY CELL'||roles.some(r=>String(r).includes('STOCKIST')||r==='ADMIN FINANCE MAJESTY CELL'));
+ const stockistAssignment=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').includes('STOCKIST')&&['STOCKIST','OUTLET'].includes(String(a.scope_type||'').toUpperCase()));
+ const stockistScope=String(stockistAssignment?.scope_value||outlet).trim();
+ const cellUser=!mgmt&&(stockistScope.toUpperCase()==='MAJESTY CELL'||roles.some(r=>String(r).includes('STOCKIST')||r==='ADMIN FINANCE MAJESTY CELL'));
  if(!mgmt&&!cellUser){alert('Daftar Stockist hanya tersedia untuk Management dan pengguna stockist yang berwenang.');return;}
- const partners=[{name:'Majesty Cell',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Cell'},{name:'Majesty Gadget',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Gadget'},{name:'Majesty Store',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Store'}].filter(x=>mgmt||x.name===outlet);
+ const partners=[{name:'Majesty Cell',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Cell'},{name:'Majesty Gadget',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Gadget'},{name:'Majesty Store',status:'Aktif',account:'Akun stockist terdaftar',note:'Akses dibatasi pada stok milik Majesty Store'}].filter(x=>mgmt||x.name===stockistScope);
  const safe=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const existing=document.getElementById('hmStockistCooperationGuide');if(existing)existing.remove();
  const wrap=document.createElement('div');wrap.id='hmStockistCooperationGuide';wrap.style.cssText='position:fixed;inset:0;z-index:40000;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:16px';

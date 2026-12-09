@@ -3949,9 +3949,9 @@ async function hmBuildManagementMessage(){
      let q=db.from('leads').select('status_lead,follow_up_date,cs_follow_up_date,sales_follow_up_date,qualification_result,sales_result,cs_claimed_by,sales_claimed_by,content_creator,outlet,updated_at,created_at,archived_at,next_action,service_status',{count:'exact'}).is('archived_at',null).limit(1000);
      if(!allOutlet){
        if(isFacilitator){if(outlet)q=q.eq('outlet',outlet);else context.data_limitations.push('outlet fasilitator tidak tercantum di profil');}
-       else if(roles.includes('CS')||primary==='CS')q=q.ilike('cs_claimed_by',String(profile?.name||''));
-       else if(roles.includes('SALES')||primary==='SALES')q=q.ilike('sales_claimed_by',String(profile?.name||''));
-       else if(roles.includes('CONTENT CREATOR')||primary==='CONTENT CREATOR')q=q.ilike('content_creator',String(profile?.name||''));
+       else if(roles.includes('CS'))q=q.ilike('cs_claimed_by',String(profile?.name||''));
+       else if(roles.includes('SALES'))q=q.ilike('sales_claimed_by',String(profile?.name||''));
+       else if(roles.includes('CONTENT CREATOR'))q=q.ilike('content_creator',String(profile?.name||''));
        else if(outlet)q=q.eq('outlet',outlet);
        else q=q.eq('lead_id','__no_match__');
      }
@@ -4719,13 +4719,16 @@ window.hmPrintSettlementDocument=function(btn){
 };
 window.hmOpenPartnerSettlementManagement=async function(){
  const roleKeys=typeof getActiveRoles==='function'?getActiveRoles():[];
- // Hak akses berdasarkan role dan outlet, bukan nama personel.
+ const mg=!!profile?.is_management||roleKeys.includes('MANAGEMENT');
+ const developer=roleKeys.includes('DEVELOPER')||roleKeys.includes('DEVELOPER APLIKASI');
+ // Hak akses berdasarkan role dan scope assignment, bukan role profil atau outlet utama.
  const isFinanceUser=!mg&&!developer&&roleKeys.some(r=>String(r).includes('ADMIN FINANCE'));
  const stockistRole=roleKeys.some(r=>String(r).includes('STOCKIST'));
- const stockistOutlet=String(profile?.outlet||'').trim();
+ const stockistAssignment=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').includes('STOCKIST')&&['STOCKIST','OUTLET'].includes(String(a.scope_type||'').toUpperCase()));
+ const stockistOutlet=String(stockistAssignment?.scope_value||profile?.outlet||'').trim();
  const allowedStockistOutlets=['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'];
  const isStockistUser=!mg&&!developer&&stockistRole&&allowedStockistOutlets.includes(stockistOutlet.toUpperCase());
- const isFacilitatorUser=!mg&&!developer&&roleKey==='FASILITATOR';
+ const isFacilitatorUser=!mg&&!developer&&roleKeys.includes('FASILITATOR');
  const facilitatorOutlet=String(profile?.outlet||'').trim();
  const isAllowedFacilitatorOutlet=['MAJESTY PLAZA IPHONE','MAJESTY REFILL PHONE'].includes(facilitatorOutlet.toUpperCase());
  if(!(mg||developer||isStockistUser||isFinanceUser||(isFacilitatorUser&&isAllowedFacilitatorOutlet))){alert('Menu Pembayaran Settlement tidak tersedia untuk role ini.');return;}

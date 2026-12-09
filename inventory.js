@@ -534,13 +534,18 @@ async function openMyClosings(){
     const approvedStockIds=[...new Set([...stockMap.values(),...walkMap.values()]
       .filter(x=>String(x.status||'').toUpperCase()==='APPROVED')
       .map(x=>x.stock_unit_id).filter(Boolean))];
+    // Gunakan RPC SECURITY DEFINER dengan validasi kepemilikan approval;
+    // jangan query sales_transactions langsung karena RLS memang membatasi tabel ini.
     const relatedSales=approvedStockIds.length
-      ? await sb.from('sales_transactions').select('id,stock_unit_id')
-          .in('stock_unit_id',approvedStockIds).eq('is_cancelled',false)
+      ? await sb.rpc('get_closing_approval_sold_stock_ids',{p_stock_unit_ids:approvedStockIds})
       : {data:[],error:null};
     if(relatedSales.error)throw relatedSales.error;
-    const soldIds=new Set([...soldSales,...(relatedSales.data||[])].map(x=>x.id).filter(Boolean));
-    const soldStockIds=new Set([...soldSales,...(relatedSales.data||[])].map(x=>x.stock_unit_id).filter(Boolean));
+    const relatedSoldStockIds=Array.isArray(relatedSales.data)?relatedSales.data:[];
+    const soldIds=new Set(soldSales.map(x=>x.id).filter(Boolean));
+    const soldStockIds=new Set([
+      ...soldSales.map(x=>x.stock_unit_id),
+      ...relatedSoldStockIds
+    ].filter(Boolean));
     // Approval APPROVED yang unitnya sudah memiliki transaksi aktif tidak ditampilkan lagi.
     const approvalRows=[...stockMap.values(),...walkMap.values()].filter(x=>{
       const st=String(x.status||'').toUpperCase();

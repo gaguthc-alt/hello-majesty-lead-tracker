@@ -1,4 +1,4 @@
-function hmInventoryActiveRoles(){const raw=[profile?.role,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])];return [...new Set(raw.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];}
+function hmInventoryActiveRoles(){const raw=[...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])];return [...new Set(raw.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];}
 function hasContentCreatorAccess(){return !!profile?.is_management||hmInventoryActiveRoles().includes('CONTENT CREATOR')||!!inventoryCanContentCreator;}
 function isOwnedStockistUnit(s){
  const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
@@ -34,10 +34,9 @@ async function loadInventoryData(){
   inventoryCanGadgetAccess=false;
   inventoryCanApproveTransferInbox=false;
   inventoryReceiveAllowedOutlets=[];
-  const hmRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
-  const hmDeveloper=hmRole==='DEVELOPER APLIKASI'||hmRole==='DEVELOPER';
-  const hmDivisi=hmRole==='DIVISI';
-  const activeInventoryRoles=[hmRole,...(Array.isArray(window.hmRoles)?window.hmRoles:[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+  const activeInventoryRoles=hmInventoryActiveRoles();
+  const hmDeveloper=activeInventoryRoles.includes('DEVELOPER APLIKASI')||activeInventoryRoles.includes('DEVELOPER');
+  const hmDivisi=activeInventoryRoles.includes('DIVISI');
   inventoryCanFacilitator=activeInventoryRoles.includes('FASILITATOR')||hmDivisi;
   inventoryCanContentCreator=!!profile?.is_management || activeInventoryRoles.includes('CONTENT CREATOR');
   const role=hmRole;
@@ -371,7 +370,7 @@ async function reviewWalkinSale(id,action){
  }catch(e){alert('Verifikasi Walk-In gagal: '+String(e?.message||e));}
 }
 
-function canReceiveStock(){const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');const outletAdmin=window.hmIsOutletAdmin===true||window.hmIsPlazaOutletAdmin===true;return !!profile?.is_management||role==='MITRA STOCKIST'||outletAdmin||inventoryReceiveAllowedOutlets.length>0;}
+function canReceiveStock(){const roles=hmInventoryActiveRoles();const outletAdmin=window.hmIsOutletAdmin===true||window.hmIsPlazaOutletAdmin===true;return !!profile?.is_management||roles.includes('MITRA STOCKIST')||outletAdmin||inventoryReceiveAllowedOutlets.length>0;}
 function inventoryReviewerRole(){return (window.hmInventoryActiveRoles||[]).map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ')).join(' ')}
 // Permission tambahan admin stockist dimuat dari database agar role utama tidak menimpa hak admin unit.
 window.hmInventoryReviewerPermissions=window.hmInventoryReviewerPermissions||{roles:[],partners:[]};
@@ -1691,7 +1690,7 @@ window.openReceiveStock=async function openReceiveStock(){
  window.hmIsPlazaOutletAdmin=outletAdminScopes.some(x=>x.toUpperCase()==='MAJESTY PLAZA IPHONE');
  // Admin outlet mengikuti scope_value jabatan, bukan profile.outlet/area.
  const receiveTeamOutlet=profile?.is_management?null:(outletAdminScopes[0]||receiveProfileOutlet||null);
- const isStockist=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ')==='MITRA STOCKIST';
+ const isStockist=hmInventoryActiveRoles().includes('MITRA STOCKIST');
  const teamOptionsResult=isStockist?{data:[],error:null}:await sb.rpc('get_inventory_receive_team_options',{p_outlet:receiveTeamOutlet});
  if(teamOptionsResult.error)throw teamOptionsResult.error;
  const teams={data:teamOptionsResult.data||[]};

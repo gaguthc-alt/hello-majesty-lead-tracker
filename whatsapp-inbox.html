@@ -523,7 +523,6 @@ async function refreshOneConversation(conversationId,senderType=null){
 }
 function scheduleMessageRefresh(conversationId,senderType=null){
   if(!conversationId){scheduleRealtimeRefresh();return;}
-  if(messageRefreshTimer)clearTimeout(messageRefreshTimer);
   const key=String(conversationId);
   if(messageRefreshTimers.has(key))clearTimeout(messageRefreshTimers.get(key));
   messageRefreshTimers.set(key,setTimeout(()=>{

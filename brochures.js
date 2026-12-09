@@ -26,10 +26,10 @@ async function hmEnsureBrochureAccess(){
   if(profile?.is_management || hmBrochureCanManage())return true;
   if(window.hmCanFacilitator || (typeof inventoryCanFacilitator!=='undefined' && inventoryCanFacilitator))return true;
   try{
-    // Facilitator adalah role AREA; jangan mencari izin dari team_permissions berdasarkan profile.outlet.
-    const scope=String(profile?.outlet||'').trim();
-    if(scope){
-      const p=await sb.rpc('has_role_assignment',{p_role:'FASILITATOR',p_scope_type:'AREA',p_scope_value:scope});
+    // Role Facilitator tersimpan pada scope AREA; helper menerima outlet lalu memetakan ke area operasional.
+    const outlet=String(profile?.outlet||'').trim();
+    if(outlet){
+      const p=await sb.rpc('has_facilitator_inventory_access_for_outlet',{p_outlet:outlet});
       if(!p.error && p.data===true){
         if(typeof inventoryCanFacilitator!=='undefined')inventoryCanFacilitator=true;
         window.hmCanFacilitator=true; return true;

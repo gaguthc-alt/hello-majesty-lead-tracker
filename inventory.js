@@ -1980,7 +1980,7 @@ function openEditStock(id){
  $('mt').textContent='Edit Stock';$('mb').innerHTML=f;$('modal').classList.remove('hidden');
 }
 async function saveEditStock(id){
- const s=inventoryStock.find(x=>x.id===id);if(!s)return;const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' '),ownStockist=role==='MITRA STOCKIST'&&s.source_type==='STOCKIST'&&String(s.partner_name||'').trim()===String(profile?.outlet||'').trim();if(!(profile?.is_management||inventoryCanFacilitator||ownStockist))return alert('Akses Management, Facilitator, atau pemilik stockist diperlukan.');
+ const s=inventoryStock.find(x=>x.id===id);if(!s)return;const ownStockist=isOwnedStockistUnit(s);if(!(profile?.is_management||inventoryCanFacilitator||ownStockist))return alert('Akses Management, Facilitator, atau pemilik stockist diperlukan.');
  const c=s.category;
  if(ownStockist){
   const get=id=>document.getElementById(id);
@@ -2433,7 +2433,6 @@ window.openStockAgeReport=async function(){
 async function hmOpenCentralStockFinancial(){
  const t=document.getElementById('mt'),b=document.getElementById('mb');
  if(!t||!b)throw new Error('Panel Central Stock belum siap.');
- const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
  if(!profile?.is_management&&!hmInventoryHasAnyRole('MANAGEMENT','DIVISI','DEVELOPER','DEVELOPER APLIKASI'))throw new Error('Menu ini khusus Management.');
  t.textContent='🏦 Central Stock Financial Control';
  b.innerHTML='<div class="box"><b>Memuat laporan Central Stock...</b><div class="small">Kewajiban, settlement, transaksi penjualan, dan riwayat perpindahan stok.</div></div>';

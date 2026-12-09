@@ -6422,8 +6422,8 @@ function hmLeadScopeAllows(lead){
 function viewerLead(l){
  const n=v=>String(v??'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
  const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(n);
- const role=n(profile?.role),name=n(profile?.name);
- const mg=!!profile?.is_management||roles.includes('MANAGEMENT')||role.includes('MANAGEMENT');
+ const name=n(profile?.name);
+ const mg=!!profile?.is_management||roles.includes('MANAGEMENT');
  const fac=roles.some(r=>r==='FASILITATOR'||r.startsWith('FASILITATOR '));
  if(mg)return true;
  const scope=hmLeadScopeAllows(l);
@@ -6435,8 +6435,8 @@ function viewerLead(l){
  if(own)return true;
  // Queues are shared only within the member's operating area, regardless of primary/additional role.
  if(n(l?.need_type)==='SERVICE')return false;
- const isCS=roles.includes('CS')||roles.includes('CUSTOMER SERVICE')||role==='CS'||role==='CUSTOMER SERVICE';
- const isSales=roles.includes('SALES')||role==='SALES';
+ const isCS=roles.includes('CS')||roles.includes('CUSTOMER SERVICE');
+ const isSales=roles.includes('SALES')||roles.includes('SALES CORE');
  const csQueue=isCS&&n(l?.status_lead)==='AVAILABLE'&&!String(l?.cs_claimed_by||'').trim();
  const salesQueue=isSales&&!!l?.sales_handover_at&&!String(l?.sales_claimed_by||'').trim();
  return csQueue||salesQueue;
@@ -6541,9 +6541,9 @@ async function render(){
   return age>=0&&age<=3&&!finalResult;
  };
  const resumeLeads=leads.filter(viewerLead).filter(hmLeadVisibleByMonth);
- const roleName=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
- const isFacilitatorAccount=roleName==='FASILITATOR'||hmPermissionRoles?.includes?.('FASILITATOR');
- const isManagementAccount=!!profile?.is_management||roleName==='MANAGEMENT';
+ const activeLeadRoles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+ const isFacilitatorAccount=activeLeadRoles.includes('FASILITATOR');
+ const isManagementAccount=!!profile?.is_management||activeLeadRoles.includes('MANAGEMENT');
  const ownLead=(l)=>{
   if(!isFacilitatorAccount&&!isManagementAccount)return viewerLead(l);
   return l.cs_claimed_by===profile?.name||l.sales_claimed_by===profile?.name||l.service_pic===profile?.name;
@@ -6589,9 +6589,9 @@ async function render(){
 function shortNominal(n){if(!n)return '0';if(Math.abs(n)>=1000000000)return (n/1000000000).toFixed(1).replace('.0','')+'M';if(Math.abs(n)>=1000000)return (n/1000000).toFixed(1).replace('.0','')+'jt';if(Math.abs(n)>=1000)return (n/1000).toFixed(0)+'rb';return String(Math.round(n));}
 
 async function renderTargetBoard(){
- const role=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
+ const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' '));
  const existing=document.getElementById('targetBoard');
- if(role==='ADMIN FINANCE'){
+ if(roles.includes('ADMIN FINANCE')||roles.includes('ADMIN FINANCE MAJESTY CELL')){
   if(existing)existing.classList.add('hidden');
   return;
  }

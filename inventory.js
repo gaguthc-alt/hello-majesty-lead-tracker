@@ -529,10 +529,19 @@ async function openMyClosings(){
     [...(walkA.data||[]),...(walkB.data||[])].forEach(x=>walkMap.set(x.id,x));
 
     const soldSales=salesA.data||[];
-    const soldIds=new Set(soldSales.map(x=>x.id));
-    const soldStockIds=new Set(soldSales.map(x=>x.stock_unit_id).filter(Boolean));
-    // Satu transaksi SOLD bisa memiliki jejak approval + sales_transactions.
-    // Tampilkan transaksi SOLD sekali saja; approval APPROVED yang sudah punya transaksi SOLD tidak ditampilkan lagi.
+    // Approval stok dapat diajukan user tetapi transaksi closing tercatat atas Sales/Admin lain.
+    // Deduplikasi harus memeriksa semua transaksi aktif berdasarkan stock_unit_id.
+    const approvedStockIds=[...new Set([...stockMap.values(),...walkMap.values()]
+      .filter(x=>String(x.status||'').toUpperCase()==='APPROVED')
+      .map(x=>x.stock_unit_id).filter(Boolean))];
+    const relatedSales=approvedStockIds.length
+      ? await sb.from('sales_transactions').select('id,stock_unit_id')
+          .in('stock_unit_id',approvedStockIds).eq('is_cancelled',false)
+      : {data:[],error:null};
+    if(relatedSales.error)throw relatedSales.error;
+    const soldIds=new Set([...soldSales,...(relatedSales.data||[])].map(x=>x.id).filter(Boolean));
+    const soldStockIds=new Set([...soldSales,...(relatedSales.data||[])].map(x=>x.stock_unit_id).filter(Boolean));
+    // Approval APPROVED yang unitnya sudah memiliki transaksi aktif tidak ditampilkan lagi.
     const approvalRows=[...stockMap.values(),...walkMap.values()].filter(x=>{
       const st=String(x.status||'').toUpperCase();
       if(st==='APPROVED' && (soldIds.has(x.sale_id)||soldStockIds.has(x.stock_unit_id))) return false;

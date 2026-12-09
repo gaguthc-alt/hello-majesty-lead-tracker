@@ -106,7 +106,7 @@ async function loadInventoryData(){
 function canViewInventoryDashboard(){const roles=hmInventoryActiveRoles();const developer=roles.some(r=>['DEVELOPER APLIKASI','DEVELOPER'].includes(r));const facilitator=roles.some(r=>['FASILITATOR','DIVISI'].includes(r))||inventoryCanFacilitator;const finance=roles.includes('ADMIN FINANCE');const restrictedOnly=roles.length>0&&roles.every(r=>r==='MITRA STOCKIST'||r==='ADMIN FINANCE MAJESTY CELL');return !restrictedOnly&&(!!profile?.is_management||finance||developer||facilitator||inventoryCanOutletAdmin);}
 
 async function loadWalkinApprovalCount(){
- const roles=hmInventoryActiveRoles(),isDeveloper=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI'),isAssignedFacilitator=roles.includes('FASILITATOR')&&!!String(profile?.outlet||'').trim(),can=!!profile?.is_management||isDeveloper||isAssignedFacilitator;
+ const roles=hmInventoryActiveRoles(),isDeveloper=roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI'),isAssignedFacilitator=roles.includes('FASILITATOR'),can=!!profile?.is_management||isDeveloper||isAssignedFacilitator;
  const btn=document.getElementById('walkinApprovalBtn');
  if(!can||!btn)return;
  const [w,s]=await Promise.all([

@@ -210,9 +210,9 @@
       const x=await sb.rpc('technician_performance_summary',{p_start:bounds.start,p_end:bounds.end});
       if(x.error)throw x.error;
       let rows=x.data||[];
-      const canViewAll=!!(profile?.is_management || window.isDeveloper || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r).includes('DEVELOPER'))));
-      const ownOutlet=String(profile?.outlet||'').trim().toLowerCase();
-      if(!canViewAll && ownOutlet)rows=rows.filter(r=>String(r.outlet_name||'').trim().toLowerCase()===ownOutlet);
+      // Server RPC enforces role and AREA scope; profile.outlet must not narrow a Fasilitator's area view.
+      // Business Leader receives the management-wide view.
+      const canViewAll=!!(profile?.is_management || window.isDeveloper || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>['DEVELOPER','DEVELOPER APLIKASI','BUSINESS LEADER','MANAGEMENT'].includes(String(r).trim().toUpperCase()))));
       let html='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><b>🛠️ PERFORMA TEKNISI</b><span class="small">'+escP(mode==='today'?'Hari ini':monthLabel(mode))+'</span></div><div class="small" style="margin-top:5px">Tiket servis dilaporkan terpisah dari KPI Sales.</div></div><div class="perf-list">';
       rows.forEach(r=>{html+='<div class="lead perf-person-card" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">🧰 '+escP(r.technician_name||'-')+'</b><span class="badge">'+escP(r.outlet_name||'-')+'</span></div><div class="perf-grid" style="margin-top:10px"><div><span>🧾 Tiket Ditugaskan</span><b>'+fmt(r.tickets_assigned)+'</b></div><div><span>✅ Selesai</span><b>'+fmt(r.tickets_completed)+'</b></div><div><span>🔒 Closing</span><b>'+fmt(r.tickets_closing)+'</b></div><div><span>⏳ Menunggu PIC</span><b>'+fmt(r.tickets_waiting)+'</b></div><div><span>🔧 Dalam Proses</span><b>'+fmt(r.tickets_in_progress)+'</b></div></div></div>';});
       if(!rows.length)html+='<div class="lead">Belum ada tiket servis pada periode ini.</div>';

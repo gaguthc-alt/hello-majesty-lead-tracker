@@ -24,7 +24,7 @@ window.renderContentPerformance=async function(){
    if(adjQ.error)throw adjQ.error;
    const historical=(adjQ.data||[]).filter(a=>a.outlet==='Hello Majesty'&&a.metric==='claim_cs');
    const historicalTotal=historical.reduce((s,a)=>s+Math.max(0,Number(a.amount)||0),0);
-   const teamQ=await sb.from('team_profiles').select('name').eq('active',true).ilike('role','%CONTENT CREATOR%');
+   const teamQ=await sb.from('team_role_directory').select('name').eq('active',true).eq('role','CONTENT CREATOR');
    if(teamQ.error)throw teamQ.error;
    const activeCreators=[...new Set((teamQ.data||[]).map(x=>{const n=String(x.name||'').trim();return ['creator buzz','buzz creative'].includes(n.toLocaleLowerCase('id'))?'Aca':n;}).filter(Boolean))];
    const groups={};
@@ -57,9 +57,8 @@ window.renderContentPerformance=async function(){
    creatorCards.sort((a,b)=>b.leads-a.leads||a.creator.localeCompare(b.creator,'id'));
    const creatorCount=new Set(list.map(x=>String(x.creator||'').trim().toLocaleLowerCase('id')).filter(x=>x&&x!=='—')).size;
    const total=rows.length+historicalTotal;
-   const rawRole=String(profile?.role||'').trim().toUpperCase().replace(/_/g,' ');
    const activeRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
-   const isManagement=!!profile?.is_management||activeRoles.includes('MANAGEMENT')||rawRole.includes('MANAGEMENT')||activeRoles.includes('DIVISI')||rawRole==='DIVISI';
+   const isManagement=!!profile?.is_management||activeRoles.includes('MANAGEMENT')||activeRoles.includes('DIVISI');
    const trackedCount=rows.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length;
    const unattributedCount=rows.filter(r=>!String(r.content_creator||'').trim()).length;
    const creatorTotals={};

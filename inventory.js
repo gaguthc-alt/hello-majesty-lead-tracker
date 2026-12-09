@@ -1821,8 +1821,9 @@ async function saveStock(){
   data.received_source_note=selectedStockist;
   // Stockist harus masuk antrean persetujuan sejak insert, tidak pernah READY langsung.
   data.status='PENDING_APPROVAL';
- }else if(!window.hmIsPlazaOutletAdmin&&(currentRole==='FASILITATOR'||inventoryCanOutletAdmin)&&source==='MANAGEMENT'){
-  // Barang Masuk oleh Facilitator harus menunggu review Management/Facilitator lain.
+ }else if((currentRole==='FASILITATOR'||inventoryCanOutletAdmin||window.hmIsPlazaOutletAdmin)&&source==='MANAGEMENT'){
+  // Semua input Barang Masuk oleh admin outlet/fasilitator masuk antrean persetujuan.
+  // Ini wajib selaras dengan RLS stock_units_admin_insert_pending_scoped.
   data.status='PENDING_APPROVAL';
  }
 

@@ -1,7 +1,8 @@
 function hmInventoryActiveRoles(){const raw=[...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])];return [...new Set(raw.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];}
 function hmInventoryHasRole(r){return hmInventoryActiveRoles().includes(String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '));}
 function hmInventoryHasAnyRole(...rs){return rs.some(hmInventoryHasRole);}
-function hmInventoryIsStockistPartner(partner){const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();return hmInventoryActiveRoles().some(r=>r.startsWith('ADMIN STOCKIST ')&&norm(r.slice(14))===norm(partner))||(hmInventoryHasRole('MITRA STOCKIST')&&norm(profile?.outlet)===norm(partner));}
+function hmInventoryStockistScope(){const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();const a=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='MITRA STOCKIST'&&['STOCKIST','OUTLET'].includes(String(x.scope_type||'').trim().toUpperCase())&&x.active!==false);return a?.scope_value||'';}
+function hmInventoryIsStockistPartner(partner){const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();return hmInventoryActiveRoles().some(r=>r.startsWith('ADMIN STOCKIST ')&&norm(r.slice(14))===norm(partner))||(hmInventoryHasRole('MITRA STOCKIST')&&norm(hmInventoryStockistScope())===norm(partner));}
 function hasContentCreatorAccess(){return !!profile?.is_management||hmInventoryActiveRoles().includes('CONTENT CREATOR')||!!inventoryCanContentCreator;}
 function isOwnedStockistUnit(s){
  const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();
@@ -1778,7 +1779,7 @@ async function saveStock(){
  const hunters=selectedReceivePeople('sthunter');
  const checkers=selectedReceivePeople('stchecker');
  const hunter=hunters[0]||null,checker=checkers[0]||null;
- const requiresApproval=source==='STOCKIST'||(!window.hmIsPlazaOutletAdmin&&(hmInventoryHasRole('FASILITATOR')||inventoryCanOutletAdmin)&&source==='MANAGEMENT');const partnerName=$('stpartner')?.value||(hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')?'Majesty Cell':hmInventoryHasRole('MITRA STOCKIST')?String(profile?.outlet||'').trim():null);
+ const requiresApproval=source==='STOCKIST'||(!window.hmIsPlazaOutletAdmin&&(hmInventoryHasRole('FASILITATOR')||inventoryCanOutletAdmin)&&source==='MANAGEMENT');const partnerName=$('stpartner')?.value||(hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')?'Majesty Cell':hmInventoryHasRole('MITRA STOCKIST')?String(hmInventoryStockistScope()||'').trim():null);
  if(source==='STOCKIST'&&!partnerName)return alert('Unit Bisnis asal barang wajib dipilih.');
  if(source==='STOCKIST'){const supplierCapability=await sb.from('business_units').select('id,name,can_supply').ilike('name',partnerName).eq('can_supply',true).maybeSingle();if(supplierCapability.error)return alert('Kapabilitas pemasok belum dapat diverifikasi: '+supplierCapability.error.message);if(!supplierCapability.data)return alert('Unit '+partnerName+' belum memiliki kapabilitas memasok barang (can_supply). Barang masuk dibatalkan.');}
  if(hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')&&source==='STOCKIST'&&partnerName!=='Majesty Cell')return alert('Admin Finance Majesty Cell hanya dapat menginput barang dari Majesty Cell.');

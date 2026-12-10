@@ -5938,7 +5938,7 @@ window.hmRunStockistJournalReclass = async function(){
          if(typeof window.openCellFinanceReport!=='function'){
           await new Promise((resolve,reject)=>{
             const s=document.createElement('script');
-            s.src='finance-cell.js?v=20261210-stockist-dropdown-fix-1';
+            s.src='finance-cell.js?v=20261210-akulaku-dashboard-fix-3';
             s.onload=resolve;
             s.onerror=()=>reject(new Error('Modul Dashboard Inventory Mitra gagal dimuat.'));
             document.head.appendChild(s);

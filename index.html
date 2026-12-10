@@ -2407,7 +2407,7 @@ async function openCommission(){
           rows+=line('Unit SOLD yang menghasilkan komisi',hunterRows.length.toLocaleString('id-ID'))+
             line('Komisi dari rincian unit',money(hunterTotal))+
             '<div class="box" style="margin-top:10px"><b>Daftar unit Hunter</b>'+detailTable+'</div>'+
-            '<div class="box" style="margin-top:10px"><b>Rumus komisi Hunter</b><div class="small" style="margin-top:6px">10% × laba unit SOLD ÷ jumlah Hunter yang ditugaskan pada unit tersebut. Jika satu unit hanya memiliki satu Hunter, komisi Hunter adalah 10% dari laba unit.</div><div class="small" style="margin-top:6px">Komisi per unit mengikuti hasil pembagian resmi sistem. Total Komisi Saya tetap memakai nominal resmi, tidak ditambahkan dari rincian ini.</div></div>';
+            '<div class="box" style="margin-top:10px"><b>Rumus komisi Hunter</b><div class="small" style="margin-top:6px">'+(monthStart>='2026-11-01'?'10% × laba unit SOLD ÷ jumlah Hunter yang ditugaskan pada unit tersebut. Jika satu unit hanya memiliki satu Hunter, komisi Hunter adalah 10% dari laba unit.':'Mengikuti nominal komisi historis yang tercatat pada transaksi SOLD.')+'</div><div class="small" style="margin-top:6px">Komisi per unit mengikuti hasil resmi sistem. Total Komisi Saya tetap memakai nominal resmi dan tidak ditambahkan ulang dari rincian ini.</div></div>';
         }else if(x.role==='Checker'){
           rows+=line('Komisi Checker tercatat',rp(x.commission))+'<div class="small" style="margin-top:8px">Mengikuti penugasan pemeriksaan unit yang terjual. Nominal diambil dari Komisi Tim.</div>';
         }else if(x.role==='Freelance Internal'){

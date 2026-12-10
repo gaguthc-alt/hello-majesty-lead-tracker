@@ -1,0 +1,4 @@
+drop policy if exists partner_historical_stock_details_outlet_admin_select on public.partner_historical_stock_details;
+create policy partner_historical_stock_details_outlet_admin_select
+on public.partner_historical_stock_details for select to authenticated
+using (public.has_admin_outlet_access(outlet));

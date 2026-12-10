@@ -3648,8 +3648,8 @@ function hmRunMainMenuAction(action){
   case 'openBrochures()': return hmOpenBrochuresInline();
   case 'openCatalogBuilder()': {
    const url=new URL('/katalog-hello-majesty/',location.origin).toString();
-   // Buka di tab yang sama agar tombol kembali mengembalikan pengguna ke dashboard.
-   location.href=url;
+   // Buka katalog di tab baru; dashboard tetap terbuka di tab asal.
+   window.open(url,'_blank','noopener,noreferrer');
    return;
   }
   case 'openAccounting()': return openAccounting();

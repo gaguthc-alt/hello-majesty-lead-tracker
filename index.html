@@ -7595,13 +7595,12 @@ async function salesResult(id){
  // Pilihan pembayaran diseragamkan di seluruh form: Tunai, Transfer Bank, Pay Later.
  const paymentMethods=[
   {id:'fe4f8c57-36f8-42d5-970f-d264e592fc5f',code:'CASH',name:'Tunai'},
-  {id:'39b34cd3-28bd-4e4a-a32b-d62726ec6750',code:'TRANSFER',name:'Transfer Bank'},
   {id:'34d4364e-13ca-49bb-ba11-773315981a95',code:'AKULAKU',name:'Akulaku'},
   {id:'6dec1be8-f4f1-457a-b780-d9c9f7422488',code:'KREDIVO',name:'Kredivo'},
   {id:'90fe46a9-0516-4e98-9190-0b9b227b9bcc',code:'SPAYLATER',name:'SPayLater'}
  ];
  const payLaterMethods=paymentMethods.filter(x=>['AKULAKU','KREDIVO','SPAYLATER'].includes(x.code));
- const normalPaymentMethods=paymentMethods.filter(x=>['CASH','TRANSFER'].includes(x.code));
+ const normalPaymentMethods=paymentMethods.filter(x=>x.code==='CASH');
  const paymentOpts=normalPaymentMethods.map(x=>'<option value="'+esc(x.id)+'" data-code="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('')+'<option value="PAY_LATER" data-code="PAY_LATER">Pay Later</option>';
  const payLaterOpts='<option value="">— Pilih Provider Pay Later —</option>'+payLaterMethods.map(x=>'<option value="'+esc(x.id)+'" data-code="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');
  const closingCapacityHtml=canFreelanceInternal ? '<div id="closingCapacityBox" style="margin-top:12px;padding:12px;border:1px solid #ddd;border-radius:10px"><b>👤 JENIS TRANSAKSI</b><div class="small" style="margin:5px 0 8px">Pilih sesuai kapasitas transaksi yang sebenarnya. Pilihan ini menentukan atribusi dan perhitungan komisi.</div><label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="radio" name="closingCapacity" value="SALES_CORE" checked style="width:auto"> TRX Sales / Walk-In</label><label style="display:flex;align-items:center;gap:8px;font-weight:600;margin-top:7px"><input type="radio" name="closingCapacity" value="FREELANCE_INTERNAL" style="width:auto"> TRX Freelance</label></div>' : '';

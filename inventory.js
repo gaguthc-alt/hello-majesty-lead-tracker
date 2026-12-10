@@ -979,7 +979,18 @@ function inventoryReceiveOutlet(){
   const allowed=[String(profile?.outlet||'').trim(),'Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space'].filter(Boolean);
   return allowed.find(x=>x.toLowerCase()===chosen.toLowerCase())||'';
  }
- return inventoryReceiveAllowedOutlets.find(x=>x.toLowerCase()===chosen.toLowerCase())||'';
+ // Admin outlet memakai scope_value dari penugasan aktif sebagai sumber otoritatif.
+ const assignedScopes=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[])
+  .filter(x=>x&&x.active!==false&&String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN '))
+  .map(x=>String(x.scope_value||'').trim()).filter(Boolean);
+ const allowed=[...new Set([...inventoryReceiveAllowedOutlets,...assignedScopes])];
+ if(chosen){
+  const match=allowed.find(x=>x.toLowerCase()===chosen.toLowerCase());
+  if(match)return match;
+ }
+ // Jika Admin hanya memiliki satu outlet tujuan, gunakan otomatis.
+ if(allowed.length===1)return allowed[0];
+ return '';
 }
 function hmRestoreStockCardActions(){
  const body=document.getElementById('inventoryBody');

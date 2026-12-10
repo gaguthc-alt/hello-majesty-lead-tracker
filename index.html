@@ -7644,10 +7644,10 @@ async function salesResult(id){
  // Sales memilih outlet secara eksplisit. Lead/profil tidak boleh menentukan outlet transaksi.
  const salesOutlets=accessibleSalesOutlets;
  window.hmClosingSalesOutlets=[...salesOutlets];
- const initialStockOutlet='';
+ const initialStockOutlet=initialStock&&salesOutlets.includes(String(initialStock.outlet||'').trim())?String(initialStock.outlet).trim():'';
  const outletOpts=salesOutlets.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('');
- // Produk tidak dipilih otomatis, termasuk ketika form dibuka dari stok Walk-In.
- const stockOptsFor=outlet=>stockOptionRows.filter(x=>x.outlet===outlet).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join('');
+ // Jika form dibuka dari kartu Stock Siap Jual, gunakan outlet dan unit yang diklik.
+ const stockOptsFor=outlet=>stockOptionRows.filter(x=>x.outlet===outlet).map(x=>'<option value="'+esc(x.id)+'"'+(String(x.id)===initialStockId?' selected':'')+'>'+esc(x.label)+'</option>').join('');
  let opts=stockOptsFor(initialStockOutlet)||'<option value="">Belum ada stock READY di outlet ini</option>';
  const salesOpts=salesTeam.map(x=>'<label style="display:flex!important;align-items:center;justify-content:flex-start;width:100%;gap:10px;margin:7px 0;box-sizing:border-box"><input type="checkbox" class="closingSalesMember" value="'+esc(x.user_id)+'" style="width:22px!important;min-width:22px!important;max-width:22px!important;height:22px;flex:0 0 22px;padding:0;margin:0"> <span style="display:block!important;flex:1;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word">'+esc(x.name||'-')+'</span></label>').join('');
  // Tampilkan seluruh akun aktif di awal. Penyaringan Kas dilakukan setelah stock dipilih,
@@ -7728,6 +7728,8 @@ async function salesResult(id){
  const stockOutletSelect=$('stockOutlet');
  if(stockOutletSelect){
    stockOutletSelect.value=initialStockOutlet;
+   const initialStockSelect=$('ss');
+   if(initialStockSelect&&initialStockOutlet&&initialStockId)initialStockSelect.value=initialStockId;
    stockOutletSelect.onchange=()=>{
      const outlet=String(stockOutletSelect.value||'').trim();
      const stockSelect=$('ss');

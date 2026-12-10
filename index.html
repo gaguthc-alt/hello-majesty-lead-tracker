@@ -10000,13 +10000,22 @@ html body :is(.small,.muted,.text-muted,small) { color:#cbd5e1!important; opacit
   #modal #mb #accurateNeracaPreview .lead{padding:14px!important}
 }
 </style>
-<script id="hm-pwa-register">
+<script id="hm-pwa-cache-cleanup">
 (function(){
  if(!('serviceWorker' in navigator))return;
- window.addEventListener('load',function(){
-  navigator.serviceWorker.register('/hm-pwa-sw.js',{scope:'/'})
-   .then(function(reg){console.info('[HM PWA] service worker ready',reg.scope);})
-   .catch(function(err){console.warn('[HM PWA] registration failed',err);});
+ window.addEventListener('load',async function(){
+  try{
+   const regs=await navigator.serviceWorker.getRegistrations();
+   const stale=regs.filter(function(reg){
+    const workers=[reg.active,reg.waiting,reg.installing].filter(Boolean);
+    return workers.some(function(worker){return new URL(worker.scriptURL).pathname==='/hm-pwa-sw.js';});
+   });
+   if(!stale.length)return;
+   await Promise.all(stale.map(function(reg){return reg.unregister();}));
+   // Reload once so this tab is no longer controlled by the obsolete app worker.
+   const key='hm_removed_obsolete_pwa_worker_v1';
+   if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}
+  }catch(err){console.warn('[HM PWA] obsolete worker cleanup skipped',err);}
  });
 })();
 </script>

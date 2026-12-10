@@ -1,3 +1,4 @@
+window.hmLoadActiveRoleAssignments=async function(){const uid=String(window.profile?.user_id||'');if(!uid||!window.sb)return [];const r=await window.sb.from('team_role_assignments').select('role,scope_type,scope_value,active').eq('user_id',uid).eq('active',true);if(r.error)throw r.error;const assignments=Array.isArray(r.data)?r.data:[];window.hmRoleAssignments=assignments;const assignedRoles=assignments.map(x=>String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ')).filter(Boolean);window.hmRoles=[...new Set([...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...assignedRoles])];const allowed=await window.sb.rpc('get_inventory_receive_allowed_outlets');if(!allowed.error){window.hmInventoryReceiveAllowedOutlets=(allowed.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean);window.hmInventoryCanOutletAdmin=window.hmInventoryReceiveAllowedOutlets.length>0;}return assignments;};
 function hmInventoryActiveRoles(){const assignments=Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments.filter(x=>x&&x.active!==false).map(x=>x.role):[];const raw=[...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[]),...assignments];return [...new Set(raw.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];}
 function hmInventoryHasRole(r){return hmInventoryActiveRoles().includes(String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '));}
 function hmInventoryHasAnyRole(...rs){return rs.some(hmInventoryHasRole);}
@@ -27,6 +28,7 @@ function maskImei(v){
 
 
 async function loadInventoryData(){
+  try{await window.hmLoadActiveRoleAssignments?.();}catch(e){console.warn('[HM] Role assignments could not be refreshed:',e);}
   inventoryCanFacilitator=false;
   inventoryCanOutletAdmin=false;
   inventoryCanHunter=false;
@@ -797,6 +799,7 @@ async function renderStandaloneInventoryDashboard(){
  }
 }
 async function openInventoryDashboard(){
+ try{await window.hmLoadActiveRoleAssignments?.();const allowed=await sb.rpc('get_inventory_receive_allowed_outlets');if(!allowed.error){inventoryReceiveAllowedOutlets=(allowed.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean);inventoryCanOutletAdmin=inventoryReceiveAllowedOutlets.length>0;}}catch(e){console.warn('[HM] Dashboard permission refresh failed:',e);}
  if(!canViewInventoryDashboard()){alert('Dashboard Inventory hanya dapat diakses Management dan Admin Finance.');return;}
 
  // Dashboard Inventory adalah halaman/panel mandiri.

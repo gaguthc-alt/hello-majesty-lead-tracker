@@ -4305,6 +4305,8 @@ function renderRoleHome(){
  const roles=getActiveRoles(),mg=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('BUSINESS LEADER')||roles.includes('DIVISI'),developer=roles.includes('DEVELOPER APLIKASI')||roles.includes('DEVELOPER'),has=r=>roles.includes(r);
  // Hanya akun MITRA STOCKIST yang memakai menu khusus mitra. ADMIN STOCKIST adalah role admin tambahan yang harus tetap mewarisi menu role operasional lain.
  const stockistUser=!mg&&!developer&&has('MITRA STOCKIST');
+ const refillAdminAssignment=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='ADMIN MAJESTY REFILL PHONE'&&String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.scope_value||'').trim().toUpperCase()==='MAJESTY REFILL PHONE');
+ const isRefillOutletAdmin=!!refillAdminAssignment;
  const facilitator=has('FASILITATOR')||!!window.hmCanFacilitator,sales=has('SALES')||has('SALES CORE'),cs=(has('CS')||has('CUSTOMER SERVICE'))&&!stockistUser,creator=has('CONTENT CREATOR'),hunter=has('HUNTER'),checker=has('CHECKER'),technician=!!window.hmCanTechnician||has('TECHNICIAN')||has('TEKNISI');
  const areaIds=Array.isArray(window.hmOperatingOrgIds)?window.hmOperatingOrgIds:[];
  const isJatim=areaIds.includes('0860761c-5b54-45c5-8b91-03db151b1a5c'),isBali=areaIds.includes('02f0487e-8e5f-40f2-ac2e-86c31895fade');
@@ -4727,21 +4729,25 @@ window.hmOpenPartnerSettlementManagement=async function(){
  const developer=roleKeys.includes('DEVELOPER')||roleKeys.includes('DEVELOPER APLIKASI');
  // Hak akses berdasarkan role dan scope assignment, bukan role profil atau outlet utama.
  const isFinanceUser=!mg&&!developer&&roleKeys.some(r=>String(r).includes('ADMIN FINANCE'));
+ const outletAdminAssignment=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='ADMIN MAJESTY REFILL PHONE'&&String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.scope_value||'').trim().toUpperCase()==='MAJESTY REFILL PHONE');
+ const isOutletAdmin=!!outletAdminAssignment;
+ const adminOutlet=String(outletAdminAssignment?.scope_value||'Majesty Refill Phone').trim();
+ const canManageSettlementPayment=mg||developer||isFinanceUser;
  const stockistRole=roleKeys.some(r=>String(r).includes('STOCKIST'));
  const stockistAssignment=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').includes('STOCKIST')&&['STOCKIST','OUTLET'].includes(String(a.scope_type||'').toUpperCase()));
  const stockistOutlet=String(stockistAssignment?.scope_value||profile?.outlet||'').trim();
  const allowedStockistOutlets=['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'];
  const isStockistUser=!mg&&!developer&&stockistRole&&allowedStockistOutlets.includes(stockistOutlet.toUpperCase());
- const isFacilitatorUser=!mg&&!developer&&roleKeys.includes('FASILITATOR');
+ const isFacilitatorUser=!mg&&!developer&&!isOutletAdmin&&roleKeys.includes('FASILITATOR');
  const facilitatorOutlet=String(profile?.outlet||'').trim();
  const isAllowedFacilitatorOutlet=['MAJESTY PLAZA IPHONE','MAJESTY REFILL PHONE'].includes(facilitatorOutlet.toUpperCase());
- if(!(mg||developer||isStockistUser||isFinanceUser||(isFacilitatorUser&&isAllowedFacilitatorOutlet))){alert('Menu Pembayaran Settlement tidak tersedia untuk role ini.');return;}
+ if(!(mg||developer||isStockistUser||isFinanceUser||isOutletAdmin||(isFacilitatorUser&&isAllowedFacilitatorOutlet))){alert('Menu Pembayaran Settlement tidak tersedia untuk role ini.');return;}
  const stockistName=isStockistUser?String(profile.outlet).trim():null;
- const outletScope=isFacilitatorUser?facilitatorOutlet:null;
+ const outletScope=isOutletAdmin?adminOutlet:(isFacilitatorUser?facilitatorOutlet:null);
  const p=document.getElementById('hmMenuPanel'),b=document.getElementById('hmMenuPanelBody'),t=document.getElementById('hmMenuPanelTitle');
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>'Rp '+Number(v||0).toLocaleString('id-ID');
- const partners=isStockistUser?[stockistName]:['Majesty Cell','Majesty Gadget','Majesty Store'];
+ const partners=isStockistUser?[stockistName]:(isOutletAdmin?['Majesty Cell']:['Majesty Cell','Majesty Gadget','Majesty Store']);
  const outlets=outletScope?[outletScope]:['Majesty Plaza iPhone','Majesty Refill Phone','Majesty Cell'];
  if(!window.sb||!p||!b||!t){alert('Panel atau koneksi database belum siap. Refresh lalu coba lagi.');return;}
  t.textContent='🤝 Penyelesaian Pembayaran Antarunit';p.classList.remove('hidden');
@@ -4832,9 +4838,9 @@ window.hmOpenPartnerSettlementManagement=async function(){
    if(st==='AWAITING_PARTNER_CONFIRMATION'){if(isStockistUser)actions='<button type="button" data-obligation-confirm="'+safe(x.id)+'">Setujui nominal</button> <button type="button" class="secondary" data-obligation-reject="'+safe(x.id)+'">Tolak Draft</button>';else if(mg||developer)actions='<button type="button" class="secondary" data-obligation-reject="'+safe(x.id)+'">Tolak Draft (Management)</button>';}
    else if(isStockistUser&&st==='TRANSFER_SENT') actions='<button type="button" data-received-confirm-wa="'+safe(x.id)+'">Konfirmasi uang diterima + WA</button> <button type="button" class="secondary" data-received-reject="'+safe(x.id)+'">Belum masuk</button>';
    else if((!isStockistUser||isFacilitatorUser)&&st==='DRAFT') actions='<button type="button" data-request-confirm="'+safe(x.id)+'">Minta konfirmasi</button>';
-   else if(!isStockistUser&&st==='AWAITING_PARTNER_CONFIRMATION') actions='<button type="button" data-send-confirm-wa="'+safe(x.id)+'">Kirim WhatsApp</button>';
-   else if(!isStockistUser&&st==='PARTNER_CONFIRMED') actions='<button type="button" data-transfer-proof-wa="'+safe(x.id)+'" data-settlement-type="'+safe(x.settlement_type||'PROFIT_SHARING')+'">Konfirmasi transfer + foto WA</button>';
-   else if(!isStockistUser&&st==='TRANSFER_SENT') actions='<button type="button" data-proof-wa="'+safe(x.id)+'">Kirim ulang bukti foto WA</button>';
+   else if(canManageSettlementPayment&&st==='AWAITING_PARTNER_CONFIRMATION') actions='<button type="button" data-send-confirm-wa="'+safe(x.id)+'">Kirim WhatsApp</button>';
+   else if(canManageSettlementPayment&&st==='PARTNER_CONFIRMED') actions='<button type="button" data-transfer-proof-wa="'+safe(x.id)+'" data-settlement-type="'+safe(x.settlement_type||'PROFIT_SHARING')+'">Konfirmasi transfer + foto WA</button>';
+   else if(canManageSettlementPayment&&st==='TRANSFER_SENT') actions='<button type="button" data-proof-wa="'+safe(x.id)+'">Kirim ulang bukti foto WA</button>';
    const details=[x.rejection_note?'Alasan penolakan: '+x.rejection_note:'',x.transfer_reference?'Ref transfer: '+x.transfer_reference:'',x.transfer_proof_note||'',x.received_note||''].filter(Boolean).join(' • ');
    actions+='<button type="button" class="secondary" style="margin-top:5px" data-hm-settlement-pdf="1" data-settlement-type="'+safe(x.settlement_type||'')+'" data-partner="'+safe(x.partner_name||'')+'" data-outlet="'+safe(x.outlet||'')+'" data-date="'+safe(x.settlement_date||'')+'" data-amount="'+Number(x.amount||0)+'" data-status="'+safe(displayStatus)+'" data-detail="'+safe(productSummary+(details?'\n\n'+details:''))+'" onclick="window.hmPrintSettlementDocument(this)">📄 PDF / Cetak</button>';
    const detailId='hm-settle-detail-'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'');
@@ -4857,9 +4863,10 @@ window.hmOpenPartnerSettlementManagement=async function(){
   if(!isStockistUser){
   const partnerSel=document.getElementById('hmSettlePartner');
   const outletSel=document.getElementById('hmSettleOutlet');
-  outletSel.value=isFacilitatorUser?facilitatorOutlet:'ALL';
-  if(isFacilitatorUser){outletSel.disabled=true;outletSel.title='Pengajuan hanya untuk outlet Anda';}
-  partnerSel.value='ALL';
+  outletSel.value=(isFacilitatorUser||isOutletAdmin)?outletScope:'ALL';
+  if(isFacilitatorUser||isOutletAdmin){outletSel.disabled=true;outletSel.title='Pengajuan hanya untuk outlet sesuai scope Admin/Fasilitator';}
+  partnerSel.value=isOutletAdmin?'Majesty Cell':'ALL';
+  if(isOutletAdmin){partnerSel.disabled=true;partnerSel.title='Stockist mengikuti aturan outlet Majesty Refill Phone';}
   let hmPendingAdjustments=[];
   let hmAdjustmentKey='';
   let hmAdjustmentRequest=0;
@@ -5230,6 +5237,7 @@ window.hmRunStockistJournalReclass = async function(){
      if(!cards.some(card=>card[1]===item[1]))cards.push(item);
    });
  }
+ if(isRefillOutletAdmin&&!cards.some(card=>card[1]==='Pembayaran Settlement'))cards.push(['💸','Pembayaran Settlement','Pengajuan dan pemantauan settlement khusus outlet Majesty Refill Phone','hmOpenPartnerSettlementManagement()']);
  const menuGroups=[
    ['🎯','LEAD TRACKER',[
      

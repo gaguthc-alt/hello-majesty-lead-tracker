@@ -1816,7 +1816,8 @@ async function saveStock(){
  const hunters=selectedReceivePeople('sthunter');
  const checkers=selectedReceivePeople('stchecker');
  const hunter=hunters[0]||null,checker=checkers[0]||null;
- const requiresApproval=source==='STOCKIST'||(source==='MANAGEMENT'&&(window.hmIsPlazaOutletAdmin||hmInventoryHasRole('FASILITATOR')||inventoryCanOutletAdmin));const partnerName=$('stpartner')?.value||(hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')?'Majesty Cell':hmInventoryHasRole('MITRA STOCKIST')?String(hmInventoryStockistScope()||'').trim():null);
+ const hasActiveOutletAdminRole=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).some(a=>a?.active!==false&&String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.role||'').trim().toUpperCase().startsWith('ADMIN '));
+  const requiresApproval=source==='STOCKIST'||(source==='MANAGEMENT'&&(!!window.hmIsPlazaOutletAdmin||hasActiveOutletAdminRole||hmInventoryHasRole('FASILITATOR')||inventoryCanOutletAdmin));const partnerName=$('stpartner')?.value||(hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')?'Majesty Cell':hmInventoryHasRole('MITRA STOCKIST')?String(hmInventoryStockistScope()||'').trim():null);
  if(source==='STOCKIST'&&!partnerName)return alert('Unit Bisnis asal barang wajib dipilih.');
  if(source==='STOCKIST'){const supplierCapability=await sb.from('business_units').select('id,name,can_supply').ilike('name',partnerName).eq('can_supply',true).maybeSingle();if(supplierCapability.error)return alert('Kapabilitas pemasok belum dapat diverifikasi: '+supplierCapability.error.message);if(!supplierCapability.data)return alert('Unit '+partnerName+' belum memiliki kapabilitas memasok barang (can_supply). Barang masuk dibatalkan.');}
  if(hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')&&source==='STOCKIST'&&partnerName!=='Majesty Cell')return alert('Admin Finance Majesty Cell hanya dapat menginput barang dari Majesty Cell.');

@@ -2378,11 +2378,12 @@ async function openCommission(){
             line('Pencapaian Closing tim',pct(fp.closing_pct))+
             line('Pencapaian laba outlet',pct(fp.profit_pct))+
             line('Laba outlet',rp(fp.profit_actual))+
-            line('Porsi atribusi Leads Fasilitator',pct(fp.attribution_pct))+
+            line('Tarif komisi Fasilitator','10% dari laba sesuai ketentuan')+
             '<div class="box" style="margin-top:12px"><b>Rumus Komisi Fasilitator</b>'+
-            '<div class="small" style="margin-top:8px">(% Leads × % Handover × % Closing) × 10% × laba outlet × porsi atribusi Leads Fasilitator.</div>'+
-            '<div class="small" style="margin-top:6px">Setiap persentase pencapaian dibatasi maksimal 100%. Porsi atribusi dihitung dari Leads yang ditautkan ke Fasilitator dibanding seluruh Leads yang memiliki penugasan Fasilitator di area dan periode tersebut.</div></div>'+
-            '<div class="small" style="margin-top:8px">Nominal komisi yang tercatat tetap mengikuti perhitungan resmi sistem. Rincian ini menjelaskan dasar pencapaiannya, bukan menghitung ulang atau menambah komisi.</div>';
+            '<div class="small" style="margin-top:8px">Pencapaian Leads × Pencapaian Handover × Pencapaian Closing × Tarif komisi 10% × Laba outlet.</div>'+
+            '<div class="small" style="margin-top:6px">Contoh: '+pct(fp.leads_pct)+' × '+pct(fp.handover_pct)+' × '+pct(fp.closing_pct)+' × 10% × '+rp(fp.profit_actual)+'. Persentase pencapaian dibatasi maksimal 100%.</div>'+
+            '<div class="row" style="justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border,#e5e7eb)"><b>Hasil komisi tercatat</b><b>'+esc(rp(x.commission))+'</b></div></div>'+
+            '<div class="small" style="margin-top:8px">Nominal hasil mengikuti catatan resmi Komisi Tim. Persentase di atas ditampilkan sebagai ringkasan pencapaian; nominal komisi tidak dihitung ulang agar tidak mengubah atau menggandakan komisi.</div>';
         }else if(x.role==='Content Creator'){
           rows+=line('WA masuk pribadi',Number(x.actual||0).toLocaleString('id-ID'))+line('Target WA outlet',Number(x.target||targets.wa||0).toLocaleString('id-ID'))+
             line('Total laba outlet',rp(team.profit))+line('Komisi tercatat',rp(x.commission));

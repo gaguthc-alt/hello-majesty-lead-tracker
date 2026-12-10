@@ -489,8 +489,19 @@ async function reviewInventoryReceive(stockId,action){
    if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.openWhatsAppMessage==='function'){
     window.HelloMajestyNative.openWhatsAppMessage(waMessage);
    }else{
-    const waWindow=window.open(waUrl,'_blank');
-    if(!waWindow)window.location.href=waUrl;
+    const encodedText=encodeURIComponent(waMessage);
+    const isAndroid=/Android/i.test(navigator.userAgent||'');
+    if(isAndroid){
+     // Buka aplikasi WhatsApp langsung dari Chrome Android, bukan halaman perantara api.whatsapp.com.
+     // Chrome akan memakai browser_fallback_url hanya jika aplikasi WhatsApp tidak tersedia.
+     const fallback='https://wa.me/?text='+encodedText;
+     const intentUrl='intent://send?text='+encodedText+
+      '#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url='+
+      encodeURIComponent(fallback)+';end';
+     window.location.href=intentUrl;
+    }else{
+     window.location.href=waUrl;
+    }
    }
   }
  }catch(e){

@@ -1963,8 +1963,14 @@ async function saveStock(){
    const productLabel=[productRow.product||data.product||'Produk',productRow.variant||data.variant,productRow.color||data.color].filter(Boolean).join(' — ');
    const nl=String.fromCharCode(10);
    const waMessage=['🔔 *PENGAJUAN PERSETUJUAN BARANG MASUK*','','Penginput: '+(profile?.name||'-'),'Produk: '+productLabel,'IMEI: '+(data.imei_1||'-'),'IMEI 2/EID: '+(data.imei_2||'-'),'Modal: Rp '+Number(data.cost||0).toLocaleString('id-ID'),'Outlet tujuan: '+(data.outlet||'-'),'Sumber: '+(data.partner_name||data.received_source_note||data.source_type||'-'),'Status: *MENUNGGU PERSETUJUAN*','','Mohon periksa dan proses melalui menu Persetujuan Barang Masuk di Hello Majesty.'].join(nl);
-   alert('Barang Masuk berhasil diajukan. Status: MENUNGGU PERSETUJUAN.');
-   if(confirm('Buka WhatsApp untuk mengirim pengajuan Barang Masuk sekarang?'))window.location.href='https://wa.me/?text='+encodeURIComponent(waMessage);
+   // Setelah pengajuan tercatat di database, langsung arahkan ke WhatsApp
+   // agar Admin Majesty Cell/Management dapat menerima permintaan persetujuan.
+   alert('Barang Masuk berhasil diajukan. WhatsApp akan dibuka untuk meminta persetujuan.');
+   if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.openWhatsAppMessage==='function'){
+    window.HelloMajestyNative.openWhatsAppMessage(waMessage);
+   }else{
+    window.location.href='https://wa.me/?text='+encodeURIComponent(waMessage);
+   }
   }else{
    alert('Barang Masuk berhasil disimpan di Hello Majesty. Status stock: READY.');
   }

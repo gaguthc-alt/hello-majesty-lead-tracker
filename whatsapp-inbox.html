@@ -570,7 +570,6 @@ async function init(){try{
     }catch(e){alert('Draft tukar tambah gagal dibuka. Silakan ulangi dari Form Tukar Tambah.');}
   }
   const requestedConversation=new URLSearchParams(location.search).get('conversation');
-  if(requestedConversation&&rows.some(x=>x.id===requestedConversation))await openChat(requestedConversation);
    const stockShareKey=new URLSearchParams(location.search).get('stock_share');
    const stockId=new URLSearchParams(location.search).get('stock_id');
    if(requestedConversation&&active?.id===requestedConversation&&(stockShareKey||stockId)){
@@ -593,6 +592,12 @@ async function init(){try{
        }
      }catch(e){console.warn('Stock share draft could not be restored',e);alert('Gagal menyiapkan foto stok: '+(e?.message||e));}
    }
+  // Siapkan draft dan media sebelum membuka chat agar tidak tertinggal oleh proses load pesan.
+  if(requestedConversation&&rows.some(x=>x.id===requestedConversation))await openChat(requestedConversation);
+  if(active?.id===requestedConversation&&window.hmPendingStockShare?.message){
+    const draftBox=$('replyText');
+    if(draftBox){draftBox.value=window.hmPendingStockShare.message;draftBox.focus();}
+  }
   connectInboxRealtime();
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){

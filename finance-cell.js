@@ -219,10 +219,10 @@ window.openPartnerSettlementWorkflow=async function(){
    const o=document.getElementById('hmSetOutlet').value,selectedPartner=document.getElementById('hmSetPartner').value,allSelected=selectedPartner==='__ALL__',host=document.getElementById('hmSetEligible');if(outletAdmin&&norm(o)!==norm(scopedOutlet))return alert('Admin hanya dapat mengajukan settlement untuk '+scopedOutlet+'.');
    host.innerHTML='<div class="small">Memuat barang SOLD...</div>';
    try{
-    const q=await window.sb.rpc('partner_capital_due_detail',{p_outlet:o});if(q.error)throw q.error;
-    let items=(q.data||[]).filter(v=>v.stock_unit_id);
+    const q=await window.sb.rpc('partner_capital_due_detail',{p_outlet:o,p_partner:allSelected?null:selectedPartner});if(q.error)throw q.error;
+    let items=(q.data||[]).filter(v=>v.stock_unit_id&&String(v.partner_name||'').trim()&&Number(v.capital_due||0)>0);
     if(o==='Majesty Plaza iPhone'){
-     const h=await window.sb.from('partner_historical_stock_details').select('id,partner_name,outlet,product_name,condition,grade,color,storage_gb,cost,imei_1,sale_price,sold_at,settlement_id').eq('outlet',o).eq('sold_status','SOLD').order('sold_at',{ascending:true});
+     const h=await window.sb.from('partner_historical_stock_details').select('id,partner_name,outlet,product_name,condition,grade,color,storage_gb,cost,imei_1,sale_price,sold_at,settlement_id').eq('outlet',o).eq('sold_status','SOLD').is('settlement_id',null).order('sold_at',{ascending:true});
      if(h.error)throw h.error;
      items=items.concat((h.data||[]).filter(v=>allSelected||String(v.partner_name||'').toLowerCase()===selectedPartner.toLowerCase()).map(v=>({...v,historical_stock_detail_id:v.id,capital_due:v.cost,product_name:v.product_name,variant:v.storage_gb?String(v.storage_gb)+'GB':'',stock_unit_id:null})));
     }
@@ -233,7 +233,7 @@ window.openPartnerSettlementWorkflow=async function(){
     if(linked.error)throw linked.error;
     const activeSettlementIds=new Set((linked.data||[]).filter(v=>!['CANCELLED','REJECTED','VOID'].includes(String(v.status||'').toUpperCase())).map(v=>String(v.id)));
     const used=new Set((existing.data||[]).filter(v=>activeSettlementIds.has(String(v.settlement_id))).flatMap(v=>[v.stock_unit_id,v.historical_stock_detail_id]).filter(Boolean).map(String));
-    const eligible=items.filter(v=>!used.has(String(v.stock_unit_id||v.historical_stock_detail_id))&&(allSelected||!v.partner_name||String(v.partner_name).toLowerCase()===selectedPartner.toLowerCase()));
+    const eligible=items.filter(v=>!used.has(String(v.stock_unit_id||v.historical_stock_detail_id))&&Number(v.capital_due||v.cost||0)>0&&(allSelected?partnerOptions.some(p=>p.toLowerCase()===String(v.partner_name||'').toLowerCase()):String(v.partner_name||'').toLowerCase()===selectedPartner.toLowerCase()));
     const adjustmentResults=await Promise.all((allSelected?partnerOptions:[selectedPartner]).map(async partnerName=>{const z=await window.sb.rpc('get_pending_partner_settlement_adjustments',{p_partner:partnerName,p_outlet:o});if(z.error)throw z.error;return (z.data||[]).map(v=>({...v,partner_name:partnerName}));}));
     window.__hmSettlementEligible=eligible;window.__hmSettlementAdjustments=adjustmentResults.flat();
     const adjustmentTotal=window.__hmSettlementAdjustments.reduce((n,v)=>n+Number(v.amount||0),0);

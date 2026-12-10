@@ -22,8 +22,6 @@ window.renderContentPerformance=async function(){
    const monthStart=p.start.getFullYear()+'-'+String(p.start.getMonth()+1).padStart(2,'0')+'-01';
    const adjQ=await sb.rpc('get_content_funnel_manual_adjustments',{p_month_start:monthStart});
    if(adjQ.error)throw adjQ.error;
-   const historical=(adjQ.data||[]).filter(a=>a.outlet==='Hello Majesty'&&a.metric==='claim_cs'&&creatorNames.has(String(a.employee_name||'').trim().toLocaleLowerCase('id')));
-   const historicalTotal=historical.reduce((s,a)=>s+Math.max(0,Number(a.amount)||0),0);
    // Batasi laporan ke Content Creator dalam organisasi/area akun yang sedang login.
    const viewerId=profile?.user_id||profile?.id;
    if(!viewerId)throw new Error('Identitas akun belum siap untuk menentukan area laporan.');
@@ -41,6 +39,8 @@ window.renderContentPerformance=async function(){
    const creatorRows=teamQ.data||[];
    const activeCreators=[...new Set(creatorRows.map(x=>{const n=String(x.name||'').trim();return ['creator buzz','buzz creative'].includes(n.toLocaleLowerCase('id'))?'Aca':n;}).filter(Boolean))];
    const creatorNames=new Set(activeCreators.map(n=>n.toLocaleLowerCase('id')));
+   const historical=(adjQ.data||[]).filter(a=>a.outlet==='Hello Majesty'&&a.metric==='claim_cs'&&creatorNames.has(String(a.employee_name||'').trim().toLocaleLowerCase('id')));
+   const historicalTotal=historical.reduce((s,a)=>s+Math.max(0,Number(a.amount)||0),0);
    const scopedRows=rows.filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id')));
    const groups={};
    scopedRows.forEach(r=>{

@@ -373,7 +373,7 @@ async function reviewWalkinSale(id,action){
 }
 
 function canReceiveStock(){const roles=hmInventoryActiveRoles();const outletAdmin=window.hmIsOutletAdmin===true||window.hmIsPlazaOutletAdmin===true;return !!profile?.is_management||roles.includes('MITRA STOCKIST')||outletAdmin||inventoryReceiveAllowedOutlets.length>0;}
-function inventoryReviewerRole(){return (window.hmInventoryActiveRoles||[]).map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ')).join(' ')}
+function inventoryReviewerRole(){const roles=typeof window.hmInventoryActiveRoles==='function'?window.hmInventoryActiveRoles():(Array.isArray(window.hmRoles)?window.hmRoles:[]);return (Array.isArray(roles)?roles:[]).map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ')).join(' ')}
 // Permission tambahan admin stockist dimuat dari database agar role utama tidak menimpa hak admin unit.
 window.hmInventoryReviewerPermissions=window.hmInventoryReviewerPermissions||{roles:[],partners:[]};
 async function loadInventoryReviewerPermissions(){

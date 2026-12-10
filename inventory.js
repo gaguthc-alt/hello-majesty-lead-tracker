@@ -389,45 +389,9 @@ function hmApprovalPhotoStrip(s){
  if(!photos.length)return '';
  return '<div style="margin-top:8px"><b style="font-size:13px">📷 Foto Unit ('+photos.length+')</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+photos.map((url,i)=>'<img src="'+esc(url)+'" alt="Foto '+(i+1)+'" loading="lazy" style="display:block;width:64px;height:64px;max-width:64px;object-fit:cover;border-radius:7px;border:1px solid #ddd;flex:0 0 64px">').join('')+'</div></div>';
 }
-const hmOpenStandardInventoryApprovals=window.openInventoryApprovals;
-window.openInventoryApprovals=async function(){
- await hmOpenStandardInventoryApprovals();
- const p=window.profile||{},roles=hmInventoryActiveRoles(),outlet=String(p.outlet||'').trim().toUpperCase();
- const isManagement=!!p.is_management||hmInventoryHasAnyRole('DIVISI','DEVELOPER','DEVELOPER APLIKASI');
- const isCellApprover=(hmInventoryHasRole('FASILITATOR')&&outlet==='MAJESTY CELL')||hmInventoryHasAnyRole('MITRA STOCKIST','ADMIN FINANCE MAJESTY CELL');
- const canDecide=isManagement||isCellApprover;
- const body=document.getElementById('hmMenuPanelBody')||document.getElementById('mb');
- const title=document.getElementById('hmMenuPanelTitle');
- if(!body)return;
- const wrap=document.createElement('section');
- wrap.style.cssText='margin-top:16px;border-top:2px solid #e5e7eb;padding-top:14px';
- wrap.innerHTML='<h3 style="margin:0 0 8px">↩️ Persetujuan Retur Konsinyasi Majesty Cell</h3><div class="small" style="margin-bottom:10px">Pengajuan retur dari Majesty Refill Phone. Persetujuan memindahkan lokasi stok ke Majesty Cell tanpa membuat transaksi keuangan.</div><div class="small">⏳ Memuat daftar pengajuan retur...</div>';
- body.appendChild(wrap);
- if(title)title.textContent='🔔 Persetujuan Barang Masuk';
- try{
-  const res=await sb.rpc('hm_list_consignment_returns');
-  if(res.error)throw res.error;
-  const rows=Array.isArray(res.data)?res.data:(typeof res.data==='string'?JSON.parse(res.data||'[]'):[]);
-  if(!rows.length){wrap.innerHTML='<h3 style="margin:0 0 8px">↩️ Persetujuan Retur Konsinyasi Majesty Cell</h3><div class="box small">Tidak ada pengajuan retur konsinyasi yang menunggu atau perlu ditampilkan.</div>';return;}
-  wrap.innerHTML='<h3 style="margin:0 0 8px">↩️ Persetujuan Retur Konsinyasi Majesty Cell ('+rows.filter(x=>x.status==='PENDING_APPROVAL').length+')</h3>'+rows.map((x,i)=>{
-   const canAct=canDecide&&x.status==='PENDING_APPROVAL';
-   const imei=canViewFullImei()?(x.imei_1||'-'):maskImei(x.imei_1);
-   return '<article class="lead"><b>'+String(i+1).padStart(2,'0')+'. '+esc(x.product||'Produk')+(x.variant?' — '+esc(x.variant):'')+(x.color?' — '+esc(x.color):'')+'</b><div class="small">No. Pengajuan: <b>'+esc(x.return_no||'-')+'</b><br>IMEI: '+esc(imei)+'<br>Dari: <b>'+esc(x.from_outlet||'Majesty Refill Phone')+'</b> → Tujuan: <b>'+esc(x.to_outlet||'Majesty Cell')+'</b><br>Waktu: '+new Date(x.requested_at).toLocaleString('id-ID')+'</div><div style="margin-top:6px">Alasan: '+esc(x.reason||'-')+'</div><div class="small" style="margin-top:6px">Status: <b>'+esc(x.status||'-')+'</b>'+(x.review_note?'<br>Catatan: '+esc(x.review_note):'')+'</div>'+(canAct?'<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="success" onclick="hmDecideConsignmentReturn(\''+String(x.id)+'\',true)">✓ Setujui & Pindahkan ke Majesty Cell</button><button class="danger" onclick="hmDecideConsignmentReturn(\''+String(x.id)+'\',false)">✕ Tolak Pengajuan</button></div>':x.status==='PENDING_APPROVAL'?'<div class="small" style="margin-top:8px">Menunggu keputusan Mitra Majesty Cell atau Management.</div>':'')+'</article>';
-  }).join('');
- }catch(e){
-  console.error('[HM] load consignment returns:',e);
-  wrap.innerHTML='<h3>↩️ Persetujuan Retur Konsinyasi Majesty Cell</h3><div class="notice">Daftar retur belum dapat dimuat: '+esc(e?.message||e)+'</div>';
- }
-};
-window.hmDecideConsignmentReturn=async function(id,approve){
- const note=approve?null:(prompt('Alasan penolakan wajib diisi:')||'').trim();
- if(!approve&&!note)return alert('Alasan penolakan wajib diisi.');
- if(!confirm(approve?'Setujui retur dan pindahkan stok ke Majesty Cell?':'Tolak pengajuan retur konsinyasi ini?'))return;
- const r=await sb.rpc('hm_decide_consignment_return',{p_return_id:id,p_approve:approve,p_note:note});
- if(r.error)return alert('Proses retur gagal: '+r.error.message);
- alert(approve?'Retur disetujui. Stok sekarang berada di Majesty Cell dengan status READY.':'Pengajuan retur ditolak. Stok tetap di Majesty Refill Phone dengan status READY.');
- await window.openInventoryApprovals();
-};
+// UI persetujuan retur konsinyasi dihapus dari panel Persetujuan Barang Masuk.
+// Alur persetujuan Barang Masuk standar tetap menggunakan window.openInventoryApprovals.
+
 
 async function reviewInventoryReceive(stockId,action){
  const label=action==='APPROVE'?'Setujui':action==='REJECT'?'Tolak':'Minta koreksi';

@@ -2405,7 +2405,7 @@ async function openCommission(){
         }else{
           rows+=line('Komisi tercatat',rp(x.commission));
         }
-        host.innerHTML='<div class="box" style="margin-top:10px;border:1px solid var(--border,#cbd5e1)"><div class="row" style="justify-content:space-between;align-items:center"><b>🔎 '+esc(x.role)+'</b><button class="secondary" type="button" onclick="window.hmToggleMyCommissionDetail(-1)">Tutup rincian</button></div>'+rows+'<div class="row" style="justify-content:space-between;margin-top:10px"><b>Komisi '+esc(x.role)+'</b><b>'+rp(x.commission)+'</b></div></div>';
+        host.innerHTML='<div class="box" style="margin-top:10px;border:1px solid var(--border,#cbd5e1)"><div class="row" style="justify-content:space-between;align-items:center"><b>🔎 '+esc(x.role)+'</b><button class="secondary" type="button" onclick="window.hmToggleMyCommissionDetail(-1)">Tutup rincian</button></div>'+rows+(x.role==='Fasilitator'?'':'<div class="row" style="justify-content:space-between;margin-top:10px"><b>Komisi '+esc(x.role)+'</b><b>'+rp(x.commission)+'</b></div>')+'</div>';
       };
       const ownDetails=roles.map((x,index)=>{
         let detail='';

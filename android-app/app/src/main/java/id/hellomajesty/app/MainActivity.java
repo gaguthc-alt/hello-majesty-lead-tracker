@@ -226,8 +226,7 @@ public class MainActivity extends Activity {
               if (window.__hmNativePushWatcherStarted) return;
               window.__hmNativePushWatcherStarted = true;
               let lastRegisteredKey = '';
-              let lastAttemptAt = 0;
-              setInterval(() => {
+              const checkSessionOnce = () => {
                 try {
                   let session = null;
                   try {
@@ -239,17 +238,18 @@ public class MainActivity extends Activity {
                     return;
                   }
                   const key = session.user.id + ':' + session.access_token;
-                  const now = Date.now();
-                  if (key !== lastRegisteredKey || now - lastAttemptAt >= 15000) {
-                    if (window.HelloMajestyNative &&
-                        typeof window.HelloMajestyNative.registerPushSession === 'function') {
-                      lastRegisteredKey = key;
-                      lastAttemptAt = now;
-                      window.HelloMajestyNative.registerPushSession(session.access_token, session.user.id);
-                    }
+                  if (key !== lastRegisteredKey &&
+                      window.HelloMajestyNative &&
+                      typeof window.HelloMajestyNative.registerPushSession === 'function') {
+                    lastRegisteredKey = key;
+                    window.HelloMajestyNative.registerPushSession(session.access_token, session.user.id);
                   }
                 } catch (error) { console.log('Native push registration watcher error', error); }
-              }, 3000);
+              };
+              checkSessionOnce();
+              // Poll only for a newly authenticated/changed account. Never re-upsert
+              // the same FCM subscription on a timer; it overloads the database.
+              setInterval(checkSessionOnce, 3000);
             })();
             """;
         view.evaluateJavascript(script, null);
@@ -369,6 +369,12 @@ public class MainActivity extends Activity {
                 byte[] digest = MessageDigest.getInstance("SHA-256").digest(fcmToken.getBytes(StandardCharsets.UTF_8));
                 StringBuilder hash = new StringBuilder();
                 for (byte value : digest) hash.append(String.format("%02x", value & 0xff));
+                android.content.SharedPreferences pushPrefs = getSharedPreferences("hello_majesty_native", MODE_PRIVATE);
+                if (userId.equals(pushPrefs.getString("push_registered_user_id", "")) &&
+                    hash.toString().equals(pushPrefs.getString("push_registered_endpoint_hash", ""))) {
+                    Log.i("HelloMajestyPush", "Subscription unchanged; skipping duplicate database upsert.");
+                    return;
+                }
                 JSONObject payload = new JSONObject();
                 payload.put("user_id", userId);
                 payload.put("endpoint_hash", hash.toString());
@@ -398,6 +404,10 @@ public class MainActivity extends Activity {
                 int status = connection.getResponseCode();
                 String responseMessage = connection.getResponseMessage();
                 if (status >= 200 && status < 300) {
+                    pushPrefs.edit()
+                        .putString("push_registered_user_id", userId)
+                        .putString("push_registered_endpoint_hash", hash.toString())
+                        .apply();
                     Log.i("HelloMajestyPush", "Android push subscription registered for signed-in user. HTTP " + status);
                     showPushRegistrationResult("Notifikasi Android berhasil didaftarkan (HTTP " + status + ").");
                 } else {

@@ -7986,6 +7986,11 @@ async function submitStockClosingApproval(id){
  const financeRequestedAmount=Math.max(Number(document.getElementById('financeRequestedAmount')?.value||0),0);
  const cashPayment=Math.max(Number(document.getElementById('financeCashPayment')?.value||0),0);
  const cashoutAmount=Math.max(Number(document.getElementById('financeCashoutAmount')?.value||0),0);
+ const providerOption=$('payLaterProvider')?.selectedOptions?.[0];
+ const providerText=String(providerOption?.textContent||'').toUpperCase();
+ const rawProviderCode=String(providerOption?.dataset?.code||'').toUpperCase();
+ const providerCode=['SPAYLATER','KREDIVO','AKULAKU'].includes(rawProviderCode)?rawProviderCode:
+   (providerText.includes('AKULAKU')?'AKULAKU':providerText.includes('KREDIVO')?'KREDIVO':providerText.includes('SPAY')?'SPAYLATER':rawProviderCode);
  const isFinance=paymentMode==='PAY_LATER' && ['SPAYLATER','KREDIVO','AKULAKU'].includes(providerCode);
  const notes=document.getElementById('financeNotes')?.value?.trim()||null;
  const draftKey='hm_walkin_closing_draft_v1';

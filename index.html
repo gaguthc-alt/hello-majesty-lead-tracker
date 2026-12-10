@@ -4791,18 +4791,20 @@ window.hmOpenPartnerSettlementManagement=async function(){
   // Harga jual bukan nilai Finance; transaksi tanpa status Finance dan metode pembayaran tidak boleh dihitung.
   const liveIds=liveUnits.map(x=>x.id).filter(Boolean);
   let financeRows=[];
+  let salesDetailRows=[];
   const salesPriceByUnit=new Map();
   if(liveIds.length){
    const fr=await window.sb.rpc('finance_sales_detail_rows',{p_ids:null,p_pending_only:false});
    if(fr.error)throw fr.error;
+   salesDetailRows=fr.data||[];
    const liveIdSet=new Set(liveIds.map(String));
-   (fr.data||[]).forEach(tx=>{
+   (salesDetailRows).forEach(tx=>{
     const key=String(tx.stock_unit_id||'');
     if(!liveIdSet.has(key))return;
     const price=Number(tx.sale_price||0);
     if(price>0)salesPriceByUnit.set(key,Math.max(Number(salesPriceByUnit.get(key)||0),price));
    });
-   financeRows=(fr.data||[]).filter(tx=>
+   financeRows=(salesDetailRows).filter(tx=>
     liveIdSet.has(String(tx.stock_unit_id)) &&
     ['PENDING','PAID'].includes(String(tx.finance_status||'').toUpperCase()) &&
     !!tx.finance_payment_method_id &&
@@ -4810,7 +4812,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
    );
   }
   const akulakuByUnit=new Map();
-  const saleToUnit=new Map((fr?.data||[]).filter(tx=>tx.id&&tx.stock_unit_id).map(tx=>[String(tx.id),String(tx.stock_unit_id)]));
+  const saleToUnit=new Map(salesDetailRows.filter(tx=>tx.id&&tx.stock_unit_id).map(tx=>[String(tx.id),String(tx.stock_unit_id)]));
   const saleIds=[...saleToUnit.keys()];
   if(saleIds.length){
    const payRes=await window.sb.from('sales_payments').select('sale_id,amount,payment_methods(name)').in('sale_id',saleIds).is('reversed_at',null);

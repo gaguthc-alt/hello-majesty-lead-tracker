@@ -503,22 +503,24 @@ async function openMyClosings(){
     const nextMonth=new Date(now.getFullYear(),now.getMonth()+1,1);
     const monthStartISO=monthStart.toISOString();
     const nextMonthISO=nextMonth.toISOString();
-    const [leadA,leadB,stockA,walkA,walkB,salesA]=await Promise.all([
+    const [leadA,leadB,stockA,stockB,walkA,walkB,salesA]=await Promise.all([
       sb.from('leads').select('lead_id,customer,outlet,product,sales_claimed_by,sales_result,updated_at,created_at').eq('sales_result','CLOSING').eq('sales_claimed_by',me).gte('updated_at',monthStartISO).lt('updated_at',nextMonthISO).order('updated_at',{ascending:false}).limit(100),
       sb.from('leads').select('lead_id,customer,outlet,product,sales_claimed_by,sales_result,updated_at,created_at').eq('sales_result','CLOSING').eq('sales_pic',me).gte('updated_at',monthStartISO).lt('updated_at',nextMonthISO).order('updated_at',{ascending:false}).limit(100),
       // Closing Saya hanya memuat pengajuan yang dibuat oleh akun ini, bukan daftar anggota tim fasilitator.
       sb.from('stock_sale_approvals').select('id,stock_unit_id,outlet,requested_by,sale_price,status,requested_at,reviewed_at,review_note,sale_id').eq('requested_by',uid).gte('requested_at',monthStartISO).lt('requested_at',nextMonthISO).order('requested_at',{ascending:false}).limit(100),
+      // Pengajuan closing yang melibatkan akun ini sebagai Sales pendamping.
+      sb.from('stock_sale_approvals').select('id,stock_unit_id,outlet,requested_by,sale_price,status,requested_at,reviewed_at,review_note,sale_id,team_member_ids').contains('team_member_ids',[uid]).gte('requested_at',monthStartISO).lt('requested_at',nextMonthISO).order('requested_at',{ascending:false}).limit(100),
       sb.from('walkin_sale_approvals').select('id,stock_unit_id,requested_by,sale_price,status,requested_at,reviewed_at,review_note').eq('requested_by',uid).gte('requested_at',monthStartISO).lt('requested_at',nextMonthISO).order('requested_at',{ascending:false}).limit(100),
       sb.from('walkin_sale_approvals').select('id,stock_unit_id,requested_by,sale_price,status,requested_at,reviewed_at,review_note,sale_id').contains('sales_user_ids',[uid]).gte('requested_at',monthStartISO).lt('requested_at',nextMonthISO).order('requested_at',{ascending:false}).limit(100),
       sb.rpc('sales_closing_rows',{p_start:monthStartISO,p_end:nextMonthISO})
     ]);
-    const errors=[leadA,leadB,stockA,walkA,walkB,salesA].map(x=>x.error).filter(Boolean);
+    const errors=[leadA,leadB,stockA,stockB,walkA,walkB,salesA].map(x=>x.error).filter(Boolean);
     if(errors.length)throw errors[0];
 
     const leadsMap=new Map();
     [...(leadA.data||[]),...(leadB.data||[])].forEach(x=>leadsMap.set(x.lead_id,x));
     const stockMap=new Map();
-    [...(stockA.data||[])].forEach(x=>stockMap.set(x.id,x));
+    [...(stockA.data||[]),...(stockB.data||[])].forEach(x=>stockMap.set(x.id,x));
     const walkMap=new Map();
     [...(walkA.data||[]),...(walkB.data||[])].forEach(x=>walkMap.set(x.id,x));
 

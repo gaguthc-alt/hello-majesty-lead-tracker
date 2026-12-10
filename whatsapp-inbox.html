@@ -856,14 +856,21 @@ function renderHead(){
  if(leadHandoverHost)loadChatLeadHandover();
 }
 function managementReminderText(c){
- const customer=String(c?.customer_name||'Customer').trim();
+ const leadCustomer=String(c?.lead_customer_name||'').trim();
+ const conversationCustomer=String(c?.customer_name||'').trim();
+ const isPlaceholderName=value=>!value||/^(all|customer|unknown|nomor tidak tersedia|tidak diketahui|-)$/i.test(value);
+ // Nama dari profil WhatsApp bukan otomatis nama asli pelanggan. Jika lead
+ // masih memakai nilai placeholder, jangan kirim nama profil sebagai identitas.
+ const customer=!isPlaceholderName(leadCustomer)?leadCustomer:
+   (c?.lead_id?'Nama belum diisi':(!isPlaceholderName(conversationCustomer)?conversationCustomer:'Nama belum diisi'));
+ const phone=String(c?.customer_phone||'').trim();
  const source=sourceLabel(c);
  const status=String(c?.status||'NEW').trim();
  const cs=String(c?.claimed_name||'').trim();
  const sales=String(c?.sales_claimed_name||'').trim();
  const when=c?.last_inbound_at||c?.updated_at||c?.created_at;
  const whenText=when?new Date(when).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'-';
- const lines=['🔔 *PENGINGAT FOLLOW-UP HELLO MAJESTY*','', '👤 Customer: '+customer,'🏬 Sumber: '+source,'📌 Status: '+status,'🕒 Aktivitas terakhir: '+whenText,'👥 CS PIC: '+(cs||'Belum ada'),'🧑‍💼 Sales PIC: '+(sales||'Belum ada'),''];
+ const lines=['🔔 *PENGINGAT FOLLOW-UP HELLO MAJESTY*','', '👤 Customer: '+customer+(phone?'\\n📱 WhatsApp: '+phone:''),'🏬 Sumber: '+source,'📌 Status: '+status,'🕒 Aktivitas terakhir: '+whenText,'👥 CS PIC: '+(cs||'Belum ada'),'🧑‍💼 Sales PIC: '+(sales||'Belum ada'),''];
  if(!c?.claimed_by){
   lines.push('*Untuk Tim CS:*','Lead ini masih AVAILABLE dan belum ada CS PIC. Siapa yang akan mengambil dan menangani customer ini? Mohon segera claim jika siap menangani.');
  }else if(c?.sales_claimed_by){

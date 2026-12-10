@@ -4822,7 +4822,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
   const financeByUnit=new Map();
   financeRows.forEach(tx=>{
    const key=String(tx.stock_unit_id),prev=financeByUnit.get(key)||{financeAmount:0,transactions:[],salePrice:0,cashout:0,cashPayment:0};
-   prev.financeAmount+=Number(tx.finance_requested_amount||0);
+   const receivedBy=String(tx.payment_received_by_outlet||'').trim().toLowerCase();const payoutToCell=receivedBy==='majesty cell';const financeValue=payoutToCell?Number(tx.sale_price||0):Number(tx.finance_requested_amount||0);prev.financeAmount=Math.max(Number(prev.financeAmount||0),financeValue);
    prev.salePrice=Math.max(prev.salePrice,Number(tx.sale_price||0));
    prev.cashPayment+=Number(tx.finance_cash_payment||0);
    prev.cashout+=Number(tx.finance_cashout_amount||0);
@@ -4837,7 +4837,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
    x._financeCashout=Number(fin?.cashout||0);
    x._financeCashPayment=Number(fin?.cashPayment||0);
    x._akulakuPayout=Number(akulakuByUnit.get(String(x.id))||0);
-   x._financeApplied=Number(fin?.financeAmount||0)+x._akulakuPayout;
+   x._financeApplied=Math.max(Number(fin?.financeAmount||0),Number(x._akulakuPayout||0));
    x._financeReceived=x._financeApplied;
    x._financeGross=x._financeApplied;
    x._financeProvider='Finance / pengurang settlement';

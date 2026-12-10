@@ -2357,15 +2357,22 @@ async function openCommission(){
       const d=data||{},roles=(d.roles||[]).filter(x=>Number(x.commission||0)!==0||Number(x.actual||0)!==0);roles.forEach(x=>{if(String(x.role||'').trim().toLocaleLowerCase('id')==='facilitator')x.role='Fasilitator';});
       const monthLabel=new Date(monthStart+'T00:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
       window.__hmMyCommissionData={data:d,monthStart,roles};
-      window.hmToggleMyCommissionDetail=function(index){
+      window.hmToggleMyCommissionDetail=async function(index){
         const host=document.getElementById('hmMyCommissionDetail');if(!host)return;
         const x=(window.__hmMyCommissionData?.roles||[])[index],data=window.__hmMyCommissionData?.data||{};
         if(!x){host.innerHTML='';return;}
         const team=data.team||{},targets=data.targets||{};
+        let teamLeadCount=0;
+        if(x.role==='Fasilitator'){
+          host.innerHTML='<div class="box">⏳ Memuat jumlah Leads area…</div>';
+          const leadCountResult=await client.rpc('my_commission_team_lead_count',{p_month_start:monthStart});
+          if(leadCountResult.error)throw leadCountResult.error;
+          teamLeadCount=Number(leadCountResult.data||0);
+        }
         const line=(label,value)=>'<div class="row" style="justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span class="small">'+esc(label)+'</span><b style="text-align:right">'+esc(String(value))+'</b></div>';
         let rows='';
         if(x.role==='Fasilitator'){
-          rows+=line('WA masuk tim',Number(team.wa||0).toLocaleString('id-ID'))+line('Target WA',Number(targets.wa||0).toLocaleString('id-ID'))+
+          rows+=line('Leads tim',teamLeadCount.toLocaleString('id-ID'))+line('Target Leads',Number(targets.leads||targets.wa||0).toLocaleString('id-ID'))+
             line('Handover tim',Number(team.handover||0).toLocaleString('id-ID'))+line('Target handover',Number(targets.handover||0).toLocaleString('id-ID'))+
             line('Closing tim',Number(team.closing||0).toLocaleString('id-ID'))+line('Target closing',Number(targets.closing||0).toLocaleString('id-ID'))+
             line('Total laba outlet',rp(team.profit))+line('Persentase', '10% sesuai ketentuan')+

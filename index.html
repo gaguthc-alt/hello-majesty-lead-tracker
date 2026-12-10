@@ -7962,15 +7962,24 @@ window.hmPrepareClosingWhatsApp=function(){
 window.hmSendClosingWhatsApp=async function(tab,leadId,stockId,salePrice,paymentLabel){
  try{
   const lead=(leads||[]).find(x=>String(x.lead_id)===String(leadId))||{};
-  const stockResult=await sb.from('stock_units').select('product,variant,color,outlet').eq('id',stockId).maybeSingle();
+  // stock_units stores product_id; product/variant labels live in product_master.
+  const stockResult=await sb.from('stock_units').select('product_id,color,outlet').eq('id',stockId).maybeSingle();
+  if(stockResult.error)throw stockResult.error;
   const stock=stockResult.data||{};
-  const product=[stock.product,stock.variant,stock.color].filter(Boolean).join(' — ')||'Produk';
+  let master={};
+  if(stock.product_id){
+   const masterResult=await sb.from('product_master').select('product,variant').eq('id',stock.product_id).maybeSingle();
+   if(masterResult.error)throw masterResult.error;
+   master=masterResult.data||{};
+  }
+  const product=[master.product,master.variant,stock.color].map(x=>String(x||'').trim()).filter(Boolean).join(' — ')||'Nama produk belum tersedia';
+  const outlet=String(stock.outlet||'').trim()||'-';
   const team=[...document.querySelectorAll('.closingSalesMember:checked')].map(x=>x.closest('label')?.innerText?.trim()).filter(Boolean);
   const lines=[
    '✅ *CLOSING LEAD BERHASIL*','',
    'Customer: '+(lead.customer||'-'),
    'Produk: '+product,
-   'Outlet: '+(stock.outlet||lead.outlet||profile?.outlet||'-'),
+   'Outlet: '+outlet,
    'Sales: '+(profile?.name||'-'),
    ...(team.length?['Tim Sales: '+team.join(', ')]:[]),
    'Harga Closing: Rp'+Number(salePrice||0).toLocaleString('id-ID'),

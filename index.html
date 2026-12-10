@@ -2825,7 +2825,7 @@ if(!window.__hmStockAgeSingleClickCapture){
   });
  },true);
 }
-// PUSAT PERSEDIAAN CLICK FIX: route cards explicitly, including lazy-loading Inventory.
+// SINGLE-CLICK ROUTER: one capture handler owns every Persetujuan Barang Masuk menu entry.
 if(!window.__hmStockistClickCapture){
  window.__hmStockistClickCapture=true;
  document.addEventListener('click',function(e){
@@ -2833,23 +2833,29 @@ if(!window.__hmStockistClickCapture){
   if(!btn)return;
   const title=String(btn.getAttribute('data-hm-menu-title')||'').trim();
   const isReceive=title==='Ajukan Barang Masuk Unit Bisnis';
-  const isStockistApproval=title==='Persetujuan Barang Masuk'&&!!btn.closest('.hm-stockist-group');
-  const isCenterApproval=title==='Persetujuan Barang Masuk'&&!!btn.closest('.role-home-category')&&String(btn.closest('.role-home-category').innerText||'').toUpperCase().includes('PUSAT PERSEDIAAN');
+  const isApproval=title==='Persetujuan Barang Masuk';
   const isPartnerInfo=title==='Majesty Gadget'||title==='Majesty Store';
-  if(!isReceive&&!isPartnerInfo&&!isStockistApproval&&!isCenterApproval)return;
+  if(!isReceive&&!isPartnerInfo&&!isApproval)return;
   e.preventDefault();
   e.stopPropagation();
   if(e.stopImmediatePropagation)e.stopImmediatePropagation();
-  if(isStockistApproval||isCenterApproval){
+  if(isApproval){
    try{if(typeof hmCloseMainMenu==='function')hmCloseMainMenu();}catch(_){}
    hmActiveMainMenu='Persetujuan Barang Masuk';
    if(typeof hmSetMainMenuButtonOpen==='function')hmSetMainMenuButtonOpen('Persetujuan Barang Masuk');
-   Promise.resolve().then(()=>hmOpenInventoryApprovalDirect()).catch(ex=>{
-    console.error('[HM] Persetujuan Barang Masuk Pusat Persediaan gagal:',ex);
-    const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),pt=document.getElementById('hmMenuPanelTitle');
-    if(panel&&body){if(pt)pt.textContent='⚠️ Persetujuan Barang Masuk';body.innerHTML='<div class="box"><b>Persetujuan Barang Masuk gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
-    else alert('Persetujuan Barang Masuk gagal dibuka: '+(ex?.message||ex));
-   });
+   if(!window.__hmApprovalOpenPromise){
+    window.__hmApprovalOpenPromise=(async()=>{
+     if(typeof window.openInventoryApprovals!=='function')await hmLoadModule('inventory');
+     const fn=typeof window.openInventoryApprovals==='function'?window.openInventoryApprovals:window.openFinanceInventoryApprovals;
+     if(typeof fn!=='function')throw new Error('Fungsi Persetujuan Barang Masuk belum tersedia setelah modul dimuat.');
+     await fn();
+    })().catch(ex=>{
+     console.error('[HM] Persetujuan Barang Masuk single-click gagal:',ex);
+     const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),pt=document.getElementById('hmMenuPanelTitle');
+     if(panel&&body){if(pt)pt.textContent='⚠️ Persetujuan Barang Masuk';body.innerHTML='<div class="box"><b>Persetujuan Barang Masuk gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+     else alert('Persetujuan Barang Masuk gagal dibuka: '+(ex?.message||ex));
+    }).finally(()=>{window.__hmApprovalOpenPromise=null;});
+   }
    return;
   }
   if(isReceive){

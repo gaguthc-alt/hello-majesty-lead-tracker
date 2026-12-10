@@ -7708,7 +7708,28 @@ async function salesResult(id){
  $('closingSalesNo').onclick=()=>{document.querySelectorAll('.closingSalesMember').forEach(x=>x.checked=false);$('closingSalesPicker').classList.add('hidden');$('closingSalesNo').classList.remove('secondary');$('closingSalesYes').classList.add('secondary')};
  $('closingSalesYes').onclick=()=>{$('closingSalesPicker').classList.remove('hidden');$('closingSalesYes').classList.remove('secondary');$('closingSalesNo').classList.add('secondary')};
  $('stockBox')?.classList.remove('hidden');
- $('saveSBtn').onclick=()=>{if(isStockWalkinClosing){submitStockClosingApproval(leadId);return;}saveS(leadId);};
+ $('saveSBtn').onclick=async()=>{
+   const btn=$('saveSBtn');
+   if(!btn||btn.disabled)return;
+   const originalLabel=isStockWalkinClosing?'Simpan':'Simpan';
+   btn.disabled=true;
+   btn.textContent='Menyimpan Closing…';
+   btn.dataset.hmSaving='1';
+   try{
+     if(isStockWalkinClosing)await submitStockClosingApproval(leadId);
+     else await saveS(leadId);
+   }catch(error){
+     console.error('[HM] Closing submit handler failed:',error);
+     alert('Proses penyimpanan closing terhenti. Data formulir tetap terbuka. Silakan coba lagi setelah memastikan status transaksi.\\n\\nDetail: '+String(error?.message||error||'Kesalahan tidak diketahui'));
+   }finally{
+     // Successful saves close the modal; restore the control only if the form remains open.
+     if(btn.isConnected&&!modal.classList.contains('hidden')){
+       btn.disabled=false;
+       btn.textContent=originalLabel;
+       delete btn.dataset.hmSaving;
+     }
+   }
+ };
  modal.classList.remove('hidden');
  // Pulihkan draft Walk-In yang sebelumnya gagal dikirim. Draft hanya berlaku 24 jam
  // dan hanya diterapkan pada formulir Walk-In, tidak pada closing lead.
@@ -8037,7 +8058,7 @@ async function saveS(id){
    if(paymentMode==='PAY_LATER'&&!$('payLaterProvider')?.value)return alert('Untuk Pay Later, wajib pilih provider.');
    if(payNow&&!isCashPayment&&!paymentAccount)return alert(paymentMode==='PAY_LATER'?'Kas penerimaan Finance untuk outlet ini belum tersedia. Hubungi Management.':'Untuk pembayaran ini, wajib pilih Kas/Bank penerima.');
    const paymentMethod=payNow?(paymentMode==='PAY_LATER'?$('payLaterProvider').value:paymentMode):null;
-   const waTab=window.hmPrepareClosingWhatsApp?.()||null;
+   const waTab=null; // WhatsApp dibuka setelah database mengonfirmasi closing tersimpan.
    const paymentLabel=paymentMode==='PIUTANG'?'Piutang Customer':(paymentMode==='PAY_LATER'?($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'Finance'):($('salePayment')?.selectedOptions?.[0]?.textContent||paymentMode));
    let x;
    const selectedSalesOutlet=String($('stockOutlet')?.value||'').trim();

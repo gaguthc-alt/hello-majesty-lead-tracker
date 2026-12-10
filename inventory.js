@@ -315,42 +315,21 @@ async function reviewUnifiedWalkin(id,kind,action){
      '— *HELLO MAJESTY*',
      '_Built on Trust._'
    ].join(String.fromCharCode(10));
-   closeModal(); await renderInventory();
-   await Promise.allSettled([window.openWalkinApprovals(),loadWalkinApprovalCount()]);
-   const panelBody=document.getElementById('hmMenuPanelBody');
-   if(panelBody){
-     const notice=document.createElement('div');
-     notice.className='box';
-     notice.style.cssText='margin-bottom:12px;border:1px solid '+(action==='APPROVE'?'#86efac':'#fda29b')+';background:'+(action==='APPROVE'?'#f0fdf4':'#fef3f2')+';color:'+(action==='APPROVE'?'#166534':'#b42318');
-     notice.innerHTML=action==='APPROVE'?'✅ <b>DISETUJUI</b><div class="small" style="margin-top:4px">Transaksi berhasil disetujui dan menjadi SOLD. Pengajuan sudah dihapus dari daftar menunggu.</div>':'🔴 <b>DITOLAK</b><div class="small" style="margin-top:4px">Pengajuan sudah diproses dan dihapus dari daftar menunggu.</div>';
-     panelBody.prepend(notice);
-   }
+   closeModal();
+   await Promise.allSettled([renderInventory(),loadWalkinApprovalCount()]);
    if(action==='APPROVE'){
-     // Selalu sediakan tombol manual; perpindahan aplikasi setelah RPC async
-     // dapat diblokir browser Android/PWA.
+     // Setelah persetujuan berhasil, langsung buka WhatsApp APK melalui native bridge.
+     // Tidak menampilkan panel persetujuan atau tombol share tambahan.
      window.hmApprovalWhatsAppMessage=msg;
-     const waButton=document.createElement('button');
-     waButton.type='button';
-     waButton.className='success';
-     waButton.style.cssText='width:100%;margin-top:10px;min-height:48px;font-weight:800';
-     waButton.textContent='🟢 Bagikan Pemberitahuan ke WhatsApp';
-     waButton.addEventListener('click',()=>{
-       const shareText=window.hmApprovalWhatsAppMessage||'';
-       // APK Android menyediakan bridge native untuk membuka WhatsApp di luar WebView.
-       if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.openWhatsAppMessage==='function'){
-         window.HelloMajestyNative.openWhatsAppMessage(shareText);
-         return;
-       }
-       // Browser biasa: gunakan share sheet; fallback ke WhatsApp web.
-       if(navigator.share){
-         navigator.share({text:shareText}).catch(err=>{
-           if(err?.name!=='AbortError')window.location.href='https://api.whatsapp.com/send?text='+encodeURIComponent(shareText);
-         });
-       }else{
-         window.location.href='https://api.whatsapp.com/send?text='+encodeURIComponent(shareText);
-       }
-     });
-     if(panelBody)panelBody.prepend(waButton);
+     if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.openWhatsAppMessage==='function'){
+       window.HelloMajestyNative.openWhatsAppMessage(msg);
+     }else{
+       window.location.href='https://api.whatsapp.com/send?text='+encodeURIComponent(msg);
+     }
+   }else{
+     // Penolakan cukup diperbarui di daftar; tidak perlu membuka WhatsApp.
+     await window.openWalkinApprovals();
+     alert('Pengajuan closing telah ditolak.');
    }
  }catch(e){
     alert((kind==='STOCK'?'Verifikasi Closing Stock gagal: ':'Verifikasi Walk-In gagal: ')+String(e?.message||e));

@@ -4757,7 +4757,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
  const p=document.getElementById('hmMenuPanel'),b=document.getElementById('hmMenuPanelBody'),t=document.getElementById('hmMenuPanelTitle');
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>'Rp '+Number(v||0).toLocaleString('id-ID');
- const partners=isStockistUser?[stockistName]:(isOutletAdmin?['Majesty Cell']:['Majesty Cell','Majesty Gadget','Majesty Store']);
+ const partners=isStockistUser?[stockistName]:['Majesty Cell','Majesty Gadget','Majesty Store'];
  const outlets=outletScope?[outletScope]:['Majesty Plaza iPhone','Majesty Refill Phone','Majesty Cell'];
  if(!window.sb||!p||!b||!t){alert('Panel atau koneksi database belum siap. Refresh lalu coba lagi.');return;}
  t.textContent='🤝 Penyelesaian Pembayaran Antarunit';p.classList.remove('hidden');
@@ -4875,8 +4875,9 @@ window.hmOpenPartnerSettlementManagement=async function(){
   const outletSel=document.getElementById('hmSettleOutlet');
   outletSel.value=(isFacilitatorUser||isOutletAdmin)?outletScope:'ALL';
   if(isFacilitatorUser||isOutletAdmin){outletSel.disabled=true;outletSel.title='Pengajuan hanya untuk outlet sesuai scope Admin/Fasilitator';}
-  partnerSel.value=isOutletAdmin?'Majesty Cell':'ALL';
-  if(isOutletAdmin){partnerSel.disabled=true;partnerSel.title='Stockist mengikuti aturan outlet Majesty Refill Phone';}
+  partnerSel.value='ALL';
+  partnerSel.disabled=false;
+  partnerSel.title=isOutletAdmin?'Admin outlet dapat memilih semua stockist; outlet tetap mengikuti scope akun.':'Pilih satu stockist atau Semua Stockist.';
   let hmPendingAdjustments=[];
   let hmAdjustmentKey='';
   let hmAdjustmentRequest=0;

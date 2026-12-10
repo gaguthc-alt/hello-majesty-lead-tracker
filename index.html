@@ -4811,19 +4811,14 @@ window.hmOpenPartnerSettlementManagement=async function(){
     Number(tx.finance_requested_amount||0)>0
    );
   }
+  // Payout Akulaku dibaca langsung dari RPC Finance (SECURITY DEFINER),
+  // agar Admin outlet tidak bergantung pada akses SELECT langsung sales_payments.
   const akulakuByUnit=new Map();
-  const saleToUnit=new Map(salesDetailRows.filter(tx=>tx.id&&tx.stock_unit_id).map(tx=>[String(tx.id),String(tx.stock_unit_id)]));
-  const saleIds=[...saleToUnit.keys()];
-  if(saleIds.length){
-   const payRes=await window.sb.from('sales_payments').select('sale_id,amount,payment_methods(name)').in('sale_id',saleIds).is('reversed_at',null);
-   if(payRes.error)throw payRes.error;
-   (payRes.data||[]).forEach(p=>{
-    if(String(p.payment_methods?.name||'').toLowerCase().includes('akulaku')){
-     const key=saleToUnit.get(String(p.sale_id));
-     if(key)akulakuByUnit.set(key,Number(akulakuByUnit.get(key)||0)+Number(p.amount||0));
-    }
-   });
-  }
+  salesDetailRows.forEach(tx=>{
+   const key=String(tx.stock_unit_id||'');
+   const payout=Number(tx.akulaku_payout||0);
+   if(key&&payout>0)akulakuByUnit.set(key,payout);
+  });
   const financeByUnit=new Map();
   financeRows.forEach(tx=>{
    const key=String(tx.stock_unit_id),prev=financeByUnit.get(key)||{financeAmount:0,transactions:[],salePrice:0,cashout:0,cashPayment:0};

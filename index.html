@@ -2362,21 +2362,27 @@ async function openCommission(){
         const x=(window.__hmMyCommissionData?.roles||[])[index],data=window.__hmMyCommissionData?.data||{};
         if(!x){host.innerHTML='';return;}
         const team=data.team||{},targets=data.targets||{};
-        let teamLeadCount=0;
+        let facilitatorProgress=null;
         if(x.role==='Fasilitator'){
-          host.innerHTML='<div class="box">⏳ Memuat jumlah Leads area…</div>';
-          const leadCountResult=await client.rpc('my_commission_team_lead_count',{p_month_start:monthStart});
-          if(leadCountResult.error)throw leadCountResult.error;
-          teamLeadCount=Number(leadCountResult.data||0);
+          host.innerHTML='<div class="box">⏳ Memuat persentase pencapaian tim…</div>';
+          const progressResult=await client.rpc('my_facilitator_commission_progress',{p_month_start:monthStart});
+          if(progressResult.error)throw progressResult.error;
+          facilitatorProgress=progressResult.data||{};
         }
         const line=(label,value)=>'<div class="row" style="justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--border,#e5e7eb)"><span class="small">'+esc(label)+'</span><b style="text-align:right">'+esc(String(value))+'</b></div>';
         let rows='';
         if(x.role==='Fasilitator'){
-          rows+=line('Leads tim',teamLeadCount.toLocaleString('id-ID'))+line('Target Leads',Number(targets.leads||targets.wa||0).toLocaleString('id-ID'))+
-            line('Handover tim',Number(team.handover||0).toLocaleString('id-ID'))+line('Target handover',Number(targets.handover||0).toLocaleString('id-ID'))+
-            line('Closing tim',Number(team.closing||0).toLocaleString('id-ID'))+line('Target closing',Number(targets.closing||0).toLocaleString('id-ID'))+
-            line('Total laba outlet',rp(team.profit))+line('Persentase', '10% sesuai ketentuan')+
-            '<div class="small" style="margin-top:8px">Komisi mengikuti pencapaian tim dan nominal sumber Komisi Tim. Angka di atas adalah dasar periode, bukan perhitungan ulang.</div>';
+          const fp=facilitatorProgress||{},pct=v=>Number(v||0).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
+          rows+=line('Pencapaian Leads tim',pct(fp.leads_pct))+
+            line('Pencapaian Handover tim',pct(fp.handover_pct))+
+            line('Pencapaian Closing tim',pct(fp.closing_pct))+
+            line('Pencapaian laba outlet',pct(fp.profit_pct))+
+            line('Laba outlet',rp(fp.profit_actual))+
+            line('Porsi atribusi Leads Fasilitator',pct(fp.attribution_pct))+
+            '<div class="box" style="margin-top:12px"><b>Rumus Komisi Fasilitator</b>'+
+            '<div class="small" style="margin-top:8px">(% Leads × % Handover × % Closing) × 10% × laba outlet × porsi atribusi Leads Fasilitator.</div>'+
+            '<div class="small" style="margin-top:6px">Setiap persentase pencapaian dibatasi maksimal 100%. Porsi atribusi dihitung dari Leads yang ditautkan ke Fasilitator dibanding seluruh Leads yang memiliki penugasan Fasilitator di area dan periode tersebut.</div></div>'+
+            '<div class="small" style="margin-top:8px">Nominal komisi yang tercatat tetap mengikuti perhitungan resmi sistem. Rincian ini menjelaskan dasar pencapaiannya, bukan menghitung ulang atau menambah komisi.</div>';
         }else if(x.role==='Content Creator'){
           rows+=line('WA masuk pribadi',Number(x.actual||0).toLocaleString('id-ID'))+line('Target WA outlet',Number(x.target||targets.wa||0).toLocaleString('id-ID'))+
             line('Total laba outlet',rp(team.profit))+line('Komisi tercatat',rp(x.commission));

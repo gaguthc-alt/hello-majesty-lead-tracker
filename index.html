@@ -2354,7 +2354,7 @@ async function openCommission(){
       if(!client)throw new Error('Koneksi database belum siap.');
       const {data,error}=await client.rpc('my_commission_summary',{p_month_start:monthStart});
       if(error)throw error;
-      const d=data||{},roles=(d.roles||[]).filter(x=>Number(x.commission||0)!==0||Number(x.actual||0)!==0);
+      const d=data||{},roles=(d.roles||[]).filter(x=>Number(x.commission||0)!==0||Number(x.actual||0)!==0);roles.forEach(x=>{if(String(x.role||'').trim().toLocaleLowerCase('id')==='facilitator')x.role='Fasilitator';});
       const monthLabel=new Date(monthStart+'T00:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
       window.__hmMyCommissionData={data:d,monthStart,roles};
       window.hmToggleMyCommissionDetail=function(index){

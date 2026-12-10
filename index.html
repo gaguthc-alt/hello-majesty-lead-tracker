@@ -4810,11 +4810,11 @@ window.hmOpenPartnerSettlementManagement=async function(){
    );
   }
   const akulakuByUnit=new Map();
-  const saleIds=[...new Set(liveUnits.map(x=>x._salesTransactionId).filter(Boolean))];
+  const saleToUnit=new Map((fr?.data||[]).filter(tx=>tx.id&&tx.stock_unit_id).map(tx=>[String(tx.id),String(tx.stock_unit_id)]));
+  const saleIds=[...saleToUnit.keys()];
   if(saleIds.length){
    const payRes=await window.sb.from('sales_payments').select('sale_id,amount,payment_methods(name)').in('sale_id',saleIds).is('reversed_at',null);
    if(payRes.error)throw payRes.error;
-   const saleToUnit=new Map(liveUnits.filter(x=>x._salesTransactionId).map(x=>[String(x._salesTransactionId),String(x.id)]));
    (payRes.data||[]).forEach(p=>{
     if(String(p.payment_methods?.name||'').toLowerCase().includes('akulaku')){
      const key=saleToUnit.get(String(p.sale_id));

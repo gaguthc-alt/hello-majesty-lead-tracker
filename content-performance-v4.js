@@ -22,7 +22,7 @@ window.renderContentPerformance=async function(){
    const monthStart=p.start.getFullYear()+'-'+String(p.start.getMonth()+1).padStart(2,'0')+'-01';
    const adjQ=await sb.rpc('get_content_funnel_manual_adjustments',{p_month_start:monthStart});
    if(adjQ.error)throw adjQ.error;
-   const historical=(adjQ.data||[]).filter(a=>a.outlet==='Hello Majesty'&&a.metric==='claim_cs');
+   const historical=(adjQ.data||[]).filter(a=>a.outlet==='Hello Majesty'&&a.metric==='claim_cs'&&creatorNames.has(String(a.employee_name||'').trim().toLocaleLowerCase('id')));
    const historicalTotal=historical.reduce((s,a)=>s+Math.max(0,Number(a.amount)||0),0);
    // Batasi laporan ke Content Creator dalam organisasi/area akun yang sedang login.
    const viewerId=profile?.user_id||profile?.id;
@@ -86,7 +86,7 @@ window.renderContentPerformance=async function(){
     '*HELLO MAJESTY — Built on Trust*',
     '',
     '*Periode:* '+p.label+' ('+dateFmt(p.start)+' – '+dateFmt(periodEnd)+')',
-    '*Total lead:* '+cpFmt(total+historicalTotal),
+    '*Total lead:* '+cpFmt(total),
     '*Content Creator aktif/tercatat:* '+cpFmt(creatorCount),
     '*Lead dari link terlacak:* '+cpFmt(trackedCount),
     '*Lead WhatsApp / belum teratribusi:* '+cpFmt(unattributedCount),
@@ -115,7 +115,7 @@ window.renderContentPerformance=async function(){
      if(todayQ.error)throw todayQ.error;if(monthQ.error)throw monthQ.error;
      const summarize=(sourceRows,mode)=>{
       const gs={};
-      (sourceRows||[]).forEach(r=>{
+      (sourceRows||[]).filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id'))).forEach(r=>{
        const tracked=String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK';
        const creator=String(r.content_creator||'').trim()||'—';
        const platform=String(r.source_platform||'').trim().toUpperCase()||(tracked?'LINK CONTENT CREATOR':'WHATSAPP');
@@ -126,7 +126,7 @@ window.renderContentPerformance=async function(){
       activeCreators.forEach(name=>{if(!Object.values(gs).some(x=>x.creator.toLocaleLowerCase('id')===name.toLocaleLowerCase('id')))gs[[name,'—','—'].join('|')]={creator:name,platform:'—',campaign:'—',leads:0};});
       const items=Object.values(gs).sort((a,b)=>b.leads-a.leads||a.creator.localeCompare(b.creator,'id'));
       const totals={};items.forEach(x=>{if(x.creator!=='—')totals[x.creator]=(totals[x.creator]||0)+x.leads;});
-      return {items,total:(sourceRows||[]).length,creatorCount:Object.keys(totals).length,tracked:(sourceRows||[]).filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length,unattributed:(sourceRows||[]).filter(r=>!String(r.content_creator||'').trim()).length,totals};
+      const scoped=(sourceRows||[]).filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id')));\n      return {items,total:scoped.length,creatorCount:Object.keys(totals).length,tracked:scoped.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length,unattributed:0,totals};
      };
      const dateFmt=d=>d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
      const todayP=cpPeriod('today'),monthP=cpPeriod('month');

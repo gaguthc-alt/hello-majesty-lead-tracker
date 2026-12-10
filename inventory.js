@@ -478,7 +478,7 @@ async function reviewInventoryReceive(stockId,action){
   if(typeof loadInventoryApprovalCount==='function')jobs.push(Promise.resolve().then(()=>loadInventoryApprovalCount()));
   await Promise.allSettled(jobs);
   if(typeof window.openInventoryApprovals==='function')await window.openInventoryApprovals();
-  alert(action==='APPROVE'?'Barang Masuk disetujui dan menjadi Stock READY.':action==='REJECT'?'Barang Masuk ditolak.':'Barang Masuk dikembalikan untuk koreksi.');
+   // Tidak tampilkan popup sukses; lanjutkan langsung ke WhatsApp.
   if(action==='APPROVE'){
    const waUrl='https://wa.me/?text='+encodeURIComponent(waMessage);
    if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.openWhatsAppMessage==='function'){

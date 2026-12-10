@@ -4795,6 +4795,13 @@ window.hmOpenPartnerSettlementManagement=async function(){
    const fr=await window.sb.rpc('finance_sales_detail_rows',{p_ids:null,p_pending_only:false});
    if(fr.error)throw fr.error;
    const liveIdSet=new Set(liveIds.map(String));
+   const salesPriceByUnit=new Map();
+   (fr.data||[]).forEach(tx=>{
+    const key=String(tx.stock_unit_id||'');
+    if(!liveIdSet.has(key))return;
+    const price=Number(tx.sale_price||0);
+    if(price>0)salesPriceByUnit.set(key,Math.max(Number(salesPriceByUnit.get(key)||0),price));
+   });
    financeRows=(fr.data||[]).filter(tx=>
     liveIdSet.has(String(tx.stock_unit_id)) &&
     ['PENDING','PAID'].includes(String(tx.finance_status||'').toUpperCase()) &&
@@ -4814,7 +4821,9 @@ window.hmOpenPartnerSettlementManagement=async function(){
   });
   liveUnits.forEach(x=>{
    const fin=financeByUnit.get(String(x.id));
-   x._salePrice=Number(fin?.salePrice||0);
+   // Harga jual selalu berasal dari transaksi penjualan, bukan hanya transaksi Finance.
+   // Nilai ini informatif; pengurang modal tetap dihitung hanya dari Finance valid.
+   x._salePrice=Number(salesPriceByUnit.get(String(x.id))||fin?.salePrice||0);
    x._financeCashout=Number(fin?.cashout||0);
    x._financeCashPayment=Number(fin?.cashPayment||0);
    x._financeApplied=Number(fin?.financeAmount||0);

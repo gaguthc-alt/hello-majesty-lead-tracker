@@ -858,7 +858,7 @@ function renderHead(){
 function managementReminderText(c){
  const leadCustomer=String(c?.lead_customer_name||'').trim();
  const conversationCustomer=String(c?.customer_name||'').trim();
- const isPlaceholderName=value=>!value||/^(all|customer|unknown|nomor tidak tersedia|tidak diketahui|-)$/i.test(value);
+ const isPlaceholderName=value=>!value||/^(customer|unknown|nomor tidak tersedia|tidak diketahui|-)$/i.test(value);
  // Nama dari profil WhatsApp bukan otomatis nama asli pelanggan. Jika lead
  // masih memakai nilai placeholder, jangan kirim nama profil sebagai identitas.
  const customer=!isPlaceholderName(leadCustomer)?leadCustomer:

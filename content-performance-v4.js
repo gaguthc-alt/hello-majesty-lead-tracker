@@ -24,11 +24,26 @@ window.renderContentPerformance=async function(){
    if(adjQ.error)throw adjQ.error;
    const historical=(adjQ.data||[]).filter(a=>a.outlet==='Hello Majesty'&&a.metric==='claim_cs');
    const historicalTotal=historical.reduce((s,a)=>s+Math.max(0,Number(a.amount)||0),0);
-   const teamQ=await sb.from('team_role_directory').select('name').eq('active',true).eq('role','CONTENT CREATOR');
+   // Batasi laporan ke Content Creator dalam organisasi/area akun yang sedang login.
+   const viewerId=profile?.user_id||profile?.id;
+   if(!viewerId)throw new Error('Identitas akun belum siap untuk menentukan area laporan.');
+   const viewerScopeQ=await sb.from('team_role_directory')
+    .select('organization_id,scope_type,scope_value')
+    .eq('user_id',viewerId).eq('active',true);
+   if(viewerScopeQ.error)throw viewerScopeQ.error;
+   const viewerOrgIds=[...new Set((viewerScopeQ.data||[]).map(x=>x.organization_id).filter(Boolean))];
+   if(!viewerOrgIds.length)throw new Error('Area akun belum terpetakan. Hubungi Management agar laporan tidak menampilkan data lintas area.');
+   const teamQ=await sb.from('team_role_directory')
+    .select('name,organization_id,scope_type,scope_value')
+    .eq('active',true).eq('role','CONTENT CREATOR')
+    .in('organization_id',viewerOrgIds);
    if(teamQ.error)throw teamQ.error;
-   const activeCreators=[...new Set((teamQ.data||[]).map(x=>{const n=String(x.name||'').trim();return ['creator buzz','buzz creative'].includes(n.toLocaleLowerCase('id'))?'Aca':n;}).filter(Boolean))];
+   const creatorRows=teamQ.data||[];
+   const activeCreators=[...new Set(creatorRows.map(x=>{const n=String(x.name||'').trim();return ['creator buzz','buzz creative'].includes(n.toLocaleLowerCase('id'))?'Aca':n;}).filter(Boolean))];
+   const creatorNames=new Set(activeCreators.map(n=>n.toLocaleLowerCase('id')));
+   const scopedRows=rows.filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id')));
    const groups={};
-   rows.forEach(r=>{
+   scopedRows.forEach(r=>{
     // Preserve historical/manual creator attribution even when the lead
     // does not carry the newer TRACKED_LINK confidence marker.
     const tracked=String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK';
@@ -56,11 +71,11 @@ window.renderContentPerformance=async function(){
    historical.forEach(a=>{const name=String(a.employee_name||'').trim();if(!name)return;let card=creatorCards.find(x=>x.creator.toLocaleLowerCase('id')===name.toLocaleLowerCase('id'));if(!card){card={creator:name,leads:0};creatorCards.push(card);}card.leads+=Math.max(0,Number(a.amount)||0);});
    creatorCards.sort((a,b)=>b.leads-a.leads||a.creator.localeCompare(b.creator,'id'));
    const creatorCount=new Set(list.map(x=>String(x.creator||'').trim().toLocaleLowerCase('id')).filter(x=>x&&x!=='—')).size;
-   const total=rows.length+historicalTotal;
+   const total=scopedRows.length+historicalTotal;
    const activeRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
    const isManagement=!!profile?.is_management||activeRoles.includes('MANAGEMENT')||activeRoles.includes('DIVISI');
-   const trackedCount=rows.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length;
-   const unattributedCount=rows.filter(r=>!String(r.content_creator||'').trim()).length;
+   const trackedCount=scopedRows.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length;
+   const unattributedCount=0;
    const creatorTotals={};
    list.forEach(x=>{if(x.creator&&x.creator!=='—')creatorTotals[x.creator]=(creatorTotals[x.creator]||0)+Number(x.leads||0);});
    historical.forEach(a=>{const name=String(a.employee_name||'').trim();if(name)creatorTotals[name]=(creatorTotals[name]||0)+Math.max(0,Number(a.amount)||0);});

@@ -126,7 +126,8 @@ window.renderContentPerformance=async function(){
       activeCreators.forEach(name=>{if(!Object.values(gs).some(x=>x.creator.toLocaleLowerCase('id')===name.toLocaleLowerCase('id')))gs[[name,'—','—'].join('|')]={creator:name,platform:'—',campaign:'—',leads:0};});
       const items=Object.values(gs).sort((a,b)=>b.leads-a.leads||a.creator.localeCompare(b.creator,'id'));
       const totals={};items.forEach(x=>{if(x.creator!=='—')totals[x.creator]=(totals[x.creator]||0)+x.leads;});
-      const scoped=(sourceRows||[]).filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id')));\n      return {items,total:scoped.length,creatorCount:Object.keys(totals).length,tracked:scoped.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length,unattributed:0,totals};
+      const scoped=(sourceRows||[]).filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id')));
+      return {items,total:scoped.length,creatorCount:Object.keys(totals).length,tracked:scoped.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length,unattributed:0,totals};
      };
      const dateFmt=d=>d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
      const todayP=cpPeriod('today'),monthP=cpPeriod('month');

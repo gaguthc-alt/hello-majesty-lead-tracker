@@ -2394,7 +2394,20 @@ async function openCommission(){
         }else if(x.role==='CS Closing'){
           rows+=line('Komisi transaksi pribadi',rp(x.commission))+line('Aktivitas closing',Number(x.actual||0).toLocaleString('id-ID'));
         }else if(x.role==='Hunter'){
-          rows+=line('Komisi Hunter tercatat',rp(x.commission))+'<div class="small" style="margin-top:8px">Mengikuti unit yang ditugaskan kepada akun ini dan sudah SOLD. Nominal diambil dari Komisi Tim.</div>';
+          host.innerHTML='<div class="box">⏳ Memuat rincian unit Hunter yang sudah SOLD…</div>';
+          const hunterResult=await client.rpc('my_hunter_commission_details',{p_month_start:monthStart});
+          if(hunterResult.error)throw hunterResult.error;
+          const hunterRows=hunterResult.data||[];
+          const hunterTotal=hunterRows.reduce((sum,item)=>sum+Number(item.commission||0),0);
+          const money=value=>'Rp'+Math.round(Number(value||0)).toLocaleString('id-ID');
+          const date=value=>value?new Date(value).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'-';
+          const detailTable=hunterRows.length
+            ?'<div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th style="text-align:left;padding:8px">Tanggal SOLD</th><th style="text-align:left;padding:8px">Unit</th><th style="text-align:left;padding:8px">Outlet</th><th style="text-align:right;padding:8px">Laba</th><th style="text-align:right;padding:8px">Komisi</th></tr></thead><tbody>'+hunterRows.map(item=>'<tr><td style="padding:8px;border-top:1px solid var(--border,#e5e7eb)">'+esc(date(item.sold_at))+'</td><td style="padding:8px;border-top:1px solid var(--border,#e5e7eb)"><b>'+esc(item.product_name||'Produk')+'</b></td><td style="padding:8px;border-top:1px solid var(--border,#e5e7eb)">'+esc(item.outlet||'-')+'</td><td style="padding:8px;text-align:right;border-top:1px solid var(--border,#e5e7eb)">'+esc(money(item.gross_profit))+'</td><td style="padding:8px;text-align:right;border-top:1px solid var(--border,#e5e7eb)"><b>'+esc(money(item.commission))+'</b></td></tr>').join('')+'</tbody></table></div>'
+            :'<div class="small" style="margin-top:10px">Belum ada unit SOLD yang menghasilkan komisi Hunter pada periode ini.</div>';
+          rows+=line('Unit SOLD yang menghasilkan komisi',hunterRows.length.toLocaleString('id-ID'))+
+            line('Komisi dari rincian unit',money(hunterTotal))+
+            '<div class="box" style="margin-top:10px"><b>Daftar unit Hunter</b>'+detailTable+'</div>'+
+            '<div class="box" style="margin-top:10px"><b>Rumus komisi Hunter</b><div class="small" style="margin-top:6px">10% × laba unit SOLD ÷ jumlah Hunter yang ditugaskan pada unit tersebut. Jika satu unit hanya memiliki satu Hunter, komisi Hunter adalah 10% dari laba unit.</div><div class="small" style="margin-top:6px">Komisi per unit mengikuti hasil pembagian resmi sistem. Total Komisi Saya tetap memakai nominal resmi, tidak ditambahkan dari rincian ini.</div></div>';
         }else if(x.role==='Checker'){
           rows+=line('Komisi Checker tercatat',rp(x.commission))+'<div class="small" style="margin-top:8px">Mengikuti penugasan pemeriksaan unit yang terjual. Nominal diambil dari Komisi Tim.</div>';
         }else if(x.role==='Freelance Internal'){

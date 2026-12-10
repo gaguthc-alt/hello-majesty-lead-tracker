@@ -4809,6 +4809,19 @@ window.hmOpenPartnerSettlementManagement=async function(){
     Number(tx.finance_requested_amount||0)>0
    );
   }
+  const akulakuByUnit=new Map();
+  const saleIds=[...new Set(liveUnits.map(x=>x._salesTransactionId).filter(Boolean))];
+  if(saleIds.length){
+   const payRes=await window.sb.from('sales_payments').select('sale_id,amount,payment_methods(name)').in('sale_id',saleIds).is('reversed_at',null);
+   if(payRes.error)throw payRes.error;
+   const saleToUnit=new Map(liveUnits.filter(x=>x._salesTransactionId).map(x=>[String(x._salesTransactionId),String(x.id)]));
+   (payRes.data||[]).forEach(p=>{
+    if(String(p.payment_methods?.name||'').toLowerCase().includes('akulaku')){
+     const key=saleToUnit.get(String(p.sale_id));
+     if(key)akulakuByUnit.set(key,Number(akulakuByUnit.get(key)||0)+Number(p.amount||0));
+    }
+   });
+  }
   const financeByUnit=new Map();
   financeRows.forEach(tx=>{
    const key=String(tx.stock_unit_id),prev=financeByUnit.get(key)||{financeAmount:0,transactions:[],salePrice:0,cashout:0,cashPayment:0};
@@ -4826,7 +4839,8 @@ window.hmOpenPartnerSettlementManagement=async function(){
    x._salePrice=Number(salesPriceByUnit.get(String(x.id))||fin?.salePrice||0);
    x._financeCashout=Number(fin?.cashout||0);
    x._financeCashPayment=Number(fin?.cashPayment||0);
-   x._financeApplied=Number(fin?.financeAmount||0);
+   x._akulakuPayout=Number(akulakuByUnit.get(String(x.id))||0);
+   x._financeApplied=Number(fin?.financeAmount||0)+x._akulakuPayout;
    x._financeReceived=x._financeApplied;
    x._financeGross=x._financeApplied;
    x._financeProvider='Finance / pengurang settlement';
@@ -4951,7 +4965,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
    const adjustmentTotal=adjustmentRows.reduce((n,x)=>n+Number(x.amount||0),0);
    if(!selectedUnits.length&&!adjustmentRows.length){alert('Tidak ada unit SOLD atau penyesuaian tertunda untuk dibuatkan draft.');return;}
    const total=selectedUnits.reduce((n,x)=>n+Number(x._settlementCost??x.cost??0),0);
-   if(selectedUnits.length&&total<=0){alert('Total settlement unit '+money(total)+'. Periksa pencairan finance dan modal unit.');return;}
+   if(selectedUnits.length&&total===0){alert('Total settlement unit Rp0. Tidak ada saldo yang perlu dicatat.');return;}
    const financeNetTotal=selectedUnits.reduce((n,x)=>n+Number(x._financeReceived||0),0);
    const financeAppliedTotal=selectedUnits.reduce((n,x)=>n+Number(x._financeApplied||0),0);
    const preview=total+adjustmentTotal;

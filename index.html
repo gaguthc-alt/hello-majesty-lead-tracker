@@ -4791,11 +4791,11 @@ window.hmOpenPartnerSettlementManagement=async function(){
   // Harga jual bukan nilai Finance; transaksi tanpa status Finance dan metode pembayaran tidak boleh dihitung.
   const liveIds=liveUnits.map(x=>x.id).filter(Boolean);
   let financeRows=[];
+  const salesPriceByUnit=new Map();
   if(liveIds.length){
    const fr=await window.sb.rpc('finance_sales_detail_rows',{p_ids:null,p_pending_only:false});
    if(fr.error)throw fr.error;
    const liveIdSet=new Set(liveIds.map(String));
-   const salesPriceByUnit=new Map();
    (fr.data||[]).forEach(tx=>{
     const key=String(tx.stock_unit_id||'');
     if(!liveIdSet.has(key))return;

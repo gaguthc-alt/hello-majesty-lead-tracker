@@ -1375,7 +1375,7 @@ async function openSellStock(stockId){
  window.hmStockClosingApprovalMode=true;
  window.hmStockClosingTempLeadId=temp;
  window.hmWalkinStockId=String(stockId);
- const tempLead={lead_id:temp,customer:'Walk-In',whatsapp:'',outlet:profile?.outlet||s.outlet,product:[s.product,s.variant,s.color].filter(Boolean).join(' — '),status_lead:'HANDLE',sales_claimed_by:profile?.name||'',sales_result:'POTENSIAL'};
+ const tempLead={lead_id:temp,customer:'Walk-In',whatsapp:'',outlet:s.outlet,product:[s.product,s.variant,s.color].filter(Boolean).join(' — '),status_lead:'HANDLE',sales_claimed_by:profile?.name||'',sales_result:'POTENSIAL'};
  if(typeof window.hmAddStockClosingLead!=='function'){window.hmStockClosingApprovalMode=false;window.hmStockClosingTempLeadId=null;window.hmWalkinStockId=null;return alert('Modul Closing belum siap. Silakan refresh aplikasi.');}
  window.hmAddStockClosingLead(tempLead);
  try{

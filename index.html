@@ -2478,10 +2478,20 @@ async function start(u,authClient){
   // oleh state/Auth-JS pada browser mobile. JWT tetap berasal dari login REST.
   if(typeof window.hmAccessToken!=='function')throw new Error('Sesi login belum siap.');
   $('identity').textContent='Memeriksa sesi login...';
-  const token=await Promise.race([
-   window.hmAccessToken(),
-   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pengambilan sesi login macet lebih dari 8 detik. Silakan login kembali.')),8000))
-  ]);
+  // Gunakan JWT sesi yang baru saja tersimpan jika masih valid. Ini menghindari
+  // refresh-token/Web-Lock yang tidak diperlukan saat bootstrap dashboard.
+  let token='';
+  try{
+   const saved=JSON.parse(localStorage.getItem('hm_auth_session')||'null');
+   const expiry=Number(saved?.expires_at||0);
+   if(saved?.access_token&&saved?.user?.id===u.id&&expiry>Math.floor(Date.now()/1000)+30)token=saved.access_token;
+  }catch(_e){}
+  if(!token){
+   token=await Promise.race([
+    window.hmAccessToken(),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Sesi login belum dapat dibaca setelah 8 detik. Tutup tab Hello Majesty lain, lalu tekan Coba lagi.')),8000))
+   ]);
+  }
   $('identity').textContent='Memuat profil akun...';
   const apiHeaders={apikey:KEY,Authorization:'Bearer '+token};
   const fetchJson=async(url,label)=>{
@@ -9824,7 +9834,7 @@ window.addEventListener('DOMContentLoaded',function(){
   });
 })();
 </script>
-<script src="login-v9.js?v=20261115-password-recovery-1"></script>
+<script src="login-v9.js?v=20261210-session-bootstrap-2"></script>
 
 
 <script id="hm-assign-tactile-menu-palettes">(function(){function styleMenus(){document.querySelectorAll('.role-home-category').forEach(function(el){var t=(el.querySelector('.role-home-category-title')?.innerText||'').toLowerCase();el.classList.remove('hm-tools-3d','hm-crm-3d','hm-divisi-3d');if(t.includes('tools'))el.classList.add('hm-tools-3d');else if(t.includes('database')||t.includes('crm'))el.classList.add('hm-crm-3d');else if(t.includes('menu divisi'))el.classList.add('hm-divisi-3d')})}styleMenus();new MutationObserver(styleMenus).observe(document.body,{childList:true,subtree:true})})();</script>

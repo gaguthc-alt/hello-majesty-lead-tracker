@@ -892,7 +892,9 @@ async function openInventorySection(view){
  if(hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL') && (view==='dashboard'||view==='sales')){alert('Bagian ini tidak termasuk akses Finance Majesty Cell.');return;}
  const panel=$('inventoryPanel'),btn=$('inventoryDashboardBtn');if(!panel)return;
  const open=!panel.classList.contains('hidden');
- if(open && inventoryView===view){panel.classList.add('hidden');if(btn)btn.textContent='📊 Dashboard Inventory';return;}
+ // Pembukaan menu harus idempotent: klik ganda dari event router/capture
+ // tidak boleh menutup panel yang baru saja dibuka.
+ if(open && inventoryView===view)return;
  panel.classList.remove('hidden');
  if(view==='sales'){
    // Laporan Penjualan berdiri sendiri: jangan render ulang Product & Stock.

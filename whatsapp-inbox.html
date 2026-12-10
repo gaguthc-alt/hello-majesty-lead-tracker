@@ -572,7 +572,7 @@ async function init(){try{
   const requestedConversation=new URLSearchParams(location.search).get('conversation');
    const stockShareKey=new URLSearchParams(location.search).get('stock_share');
    const stockId=new URLSearchParams(location.search).get('stock_id');
-   if(requestedConversation&&active?.id===requestedConversation&&(stockShareKey||stockId)){
+   if(requestedConversation&&(stockShareKey||stockId)){
      try{
        let stockShare=null;
        if(stockShareKey){const raw=sessionStorage.getItem(stockShareKey);stockShare=raw?JSON.parse(raw):null;}
@@ -597,6 +597,11 @@ async function init(){try{
   if(active?.id===requestedConversation&&window.hmPendingStockShare?.message){
     const draftBox=$('replyText');
     if(draftBox){draftBox.value=window.hmPendingStockShare.message;draftBox.focus();}
+    // Tampilkan juga lampiran stok sebagai indikator agar Sales tahu foto ikut terkirim.
+    const preview=$('chatMediaPreview');
+    if(preview&&window.hmPendingStockShare.media_urls?.length){
+      preview.innerHTML='<span class="hm-media-chip">📷 '+window.hmPendingStockShare.media_urls.length+' foto stok siap dikirim bersama pesan</span>';
+    }
   }
   connectInboxRealtime();
   document.addEventListener('visibilitychange',()=>{

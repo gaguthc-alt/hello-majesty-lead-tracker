@@ -61,7 +61,7 @@ window.loadCellFinanceReport=async function(){const b=document.getElementById('c
   return '<div class="lead"><b>'+e(title)+'</b><div class="small">'+e(x.outlet||'-')+(x.battery_health!=null?' • BH '+Number(x.battery_health)+'%':'')+(x.imei_1||x.imei||x.imei1||x.IMEI?' • IMEI '+e(x.imei_1||x.imei||x.imei1||x.IMEI):'')+'</div>'+detail+actions+'</div>';
  }).join(''):'<div class="small">'+(key==='SOLD'?'Tidak ada unit SOLD yang masih menunggu settlement.':'Tidak ada data.')+'</div>';
  const heading=key==='SOLD'?'SOLD BELUM DISETOR':key;
- b.innerHTML='<div class="box"><h3>📱 Rincian '+e(heading)+'</h3>'+html+'<button class="secondary" type="button" onclick="document.getElementById(\\'cellStockDetail\\').innerHTML=\\'\\'">Tutup</button></div>';
+  b.innerHTML='<div class="box"><h3>📱 Rincian '+e(heading)+'</h3>'+html+'<button class="secondary" type="button" onclick="document.getElementById(\'cellStockDetail\').innerHTML=\'\'">Tutup</button></div>';
  b.scrollIntoView({behavior:'smooth',block:'nearest'});
 };
 window.hmLoadConsignmentReturnInbox=async function(){

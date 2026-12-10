@@ -11,12 +11,22 @@
   root.appendChild(box);
   try{
    const now=new Date();const p={start:new Date(now.getFullYear(),now.getMonth(),1),end:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)};
+   const viewerId=profile?.user_id||profile?.id;
+   if(!viewerId)throw new Error('Identitas akun belum siap untuk menentukan area laporan.');
+   const viewerScopeQ=await sb.from('team_role_directory').select('organization_id').eq('user_id',viewerId).eq('active',true);
+   if(viewerScopeQ.error)throw viewerScopeQ.error;
+   const orgIds=[...new Set((viewerScopeQ.data||[]).map(x=>x.organization_id).filter(Boolean))];
+   if(!orgIds.length)throw new Error('Area akun belum terpetakan.');
+   const creatorQ=await sb.from('team_role_directory').select('name').eq('active',true).eq('role','CONTENT CREATOR').in('organization_id',orgIds);
+   if(creatorQ.error)throw creatorQ.error;
+   const creatorNames=new Set((creatorQ.data||[]).map(x=>String(x.name||'').trim().toLocaleLowerCase('id')).filter(Boolean));
    const [leadQ,chatQ]=await Promise.all([
     sb.from('leads').select('id,lead_id,content_creator,created_at,need_type,cs_claimed_by,claimed_at,sales_handover_at,sales_handover_by,sales_claimed_at,sales_claimed_by,service_claimed_at,service_claimed_by,status_lead,sales_result,hasil').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString()),
-    sb.from('chat_conversations').select('id,content_creator,first_inbound_at,created_at').gte('first_inbound_at',p.start.toISOString()).lt('first_inbound_at',p.end.toISOString())
+    sb.rpc('get_content_creator_whatsapp_funnel',{p_start:p.start.toISOString(),p_end:p.end.toISOString()})
    ]);
    if(leadQ.error)throw leadQ.error;if(chatQ.error)throw chatQ.error;
-   const leads=leadQ.data||[], chats=chatQ.data||[];
+   const leads=(leadQ.data||[]).filter(x=>creatorNames.has(String(x.content_creator||'').trim().toLocaleLowerCase('id')));
+   const chats=chatQ.data||[];
    const ids=leads.map(x=>x.lead_id).filter(Boolean);
    const monthStart=p.start.getFullYear()+'-'+String(p.start.getMonth()+1).padStart(2,'0')+'-01';
    const [evQ,msgQ,adjQ]=await Promise.all([
@@ -27,12 +37,12 @@
    if(evQ.error)throw evQ.error;if(msgQ.error)throw msgQ.error;if(adjQ.error)throw adjQ.error;
    const groups={};
    leads.forEach(l=>{const name=String(l.content_creator||'').trim()||'Belum teratribusi';const k=name.toLocaleLowerCase('id');if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].leadIds.add(l.lead_id);if(l.cs_claimed_by||l.claimed_at)groups[k].claim.add(l.lead_id);if((l.sales_claimed_at&&new Date(l.sales_claimed_at)>=p.start&&new Date(l.sales_claimed_at)<p.end&&l.sales_claimed_by&&l.cs_claimed_by)||(String(l.need_type||'').toUpperCase()==='SERVICE'&&l.service_claimed_at&&new Date(l.service_claimed_at)>=p.start&&new Date(l.service_claimed_at)<p.end&&l.service_claimed_by&&l.cs_claimed_by))groups[k].handover.add(l.lead_id);if(l.sales_claimed_at||l.sales_claimed_by)groups[k].salesClaim.add(l.lead_id);});
-   chats.forEach(c=>{const name=String(c.content_creator||'').trim()||'Belum teratribusi';const k=name.toLocaleLowerCase('id');if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].waMasuk++;});
+   chats.forEach(c=>{const name=String(c.content_creator||'').trim();const k=name.toLocaleLowerCase('id');if(!creatorNames.has(k))return;if(!groups[k])groups[k]={name,waMasuk:0,leadIds:new Set(),wa:new Set(),claim:new Set(),handover:new Set(),salesClaim:new Set(),closing:new Set()};groups[k].waMasuk=Number(c.wa_masuk||0);});
    const owner={};Object.entries(groups).forEach(([k,g])=>g.leadIds.forEach(id=>owner[id]=k));
    (msgQ.data||[]).forEach(m=>{const g=groups[owner[m.lead_id]];if(g)g.wa.add(m.lead_id);});
    (evQ.data||[]).forEach(e=>{const g=groups[owner[e.lead_id]];if(!g)return;const t=String(e.event_type||'').toUpperCase();if(t==='SALES_CLOSING')g.closing.add(e.lead_id);});
     // Penyesuaian historis Claim CS tidak menambah KPI Leads karena bukan Lead terdaftar.
-   (adjQ.data||[]).forEach(a=>{
+   (adjQ.data||[]).filter(a=>creatorNames.has(String(a.employee_name||'').trim().toLocaleLowerCase('id'))).forEach(a=>{
     const n=Math.max(0,Number(a.amount)||0);if(!n)return;
     const name=String(a.employee_name||'').trim();if(!name)return;
     const k=name.toLocaleLowerCase('id');

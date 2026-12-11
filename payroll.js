@@ -103,7 +103,7 @@
 
   function renderCommissionSummary(rows){
     const budgets=[
-      ['CS Handover',10,'handover'],['CS Closing',5,'closing'],['Sales',10,'sales'],
+      ['CS Handover',5,'handover'],['CS Closing',5,'closing'],['Sales',10,'sales'],
       ['Freelance Internal',5,'freelance'],['Hunter',5,'hunter'],['Checker',5,'checker'],
       ['Content Creator',10,'content'],['Fasilitator',10,'facilitator']
     ];

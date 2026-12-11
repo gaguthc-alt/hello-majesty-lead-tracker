@@ -139,7 +139,9 @@
     const canViewAll=!!(profile?.is_management || window.isDeveloper || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r).includes('DEVELOPER'))));
     // RPC scoped sudah membatasi outlet berdasarkan profil utama + penugasan lintas unit.
     // Jangan filter ulang berdasarkan outlet utama, karena satu orang dapat memiliki role berbeda di unit tugas lain.
-    const auxResult=await sb.rpc('team_performance_auxiliary_by_area',{p_start:start,p_end:end});
+    const activePerfRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
+    const sourceScoped=activePerfRoles.includes('CONTENT CREATOR')||activePerfRoles.includes('FASILITATOR');
+    const auxResult=sourceScoped?{data:[],error:null}:await sb.rpc('team_performance_auxiliary_by_area',{p_start:start,p_end:end});
     if(auxResult.error)throw auxResult.error;
     const auxiliaryRows=(auxResult.data||[]).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));
     const hunterRows=auxiliaryRows.filter(r=>Number(r.hunter_closing||0)>0)
@@ -170,11 +172,10 @@
     let result=[...byPerson.values()];
     // KPI Leads hanya menghitung Lead yang sudah didaftarkan CS ke Lead Tracker.
     // Percakapan WhatsApp yang belum didaftarkan tidak masuk KPI Leads.
-    const [closingResult]=await Promise.all([
-      sb.rpc('team_closing_breakdown_by_outlet_scoped',{p_start:start,p_end:end})
-    ]);
+    const closingResult=sourceScoped?{data:[],error:null}:await sb.rpc('team_closing_breakdown_by_outlet_scoped',{p_start:start,p_end:end});
     if(closingResult.error)throw closingResult.error;
     const extra=new Map();
+    if(sourceScoped)result.forEach(r=>{r.leads=Number(r.claim_cs||0);r.total_closing=Number(r.sales_closing||0);r.lead_closing=Number(r.sales_closing||0);r.walkin_closing=0;r.unlinked_closing=0;});
     const getExtra=(name,outlet)=>{const k=String(name||'-').trim().toLowerCase()+'|'+String(outlet||'-').trim().toLowerCase();if(!extra.has(k))extra.set(k,{leads:0,lead_closing:0,walkin_closing:0,unlinked_closing:0,total_closing:0});return extra.get(k);};
     auxiliaryRows.forEach(r=>{
       if(Number(r.leads||0)>0)getExtra(r.employee_name,r.outlet).leads=Number(r.leads||0);

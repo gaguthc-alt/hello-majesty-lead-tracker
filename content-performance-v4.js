@@ -18,10 +18,8 @@ window.renderContentPerformance=async function(){
    const p=cpPeriod(mode);
    const q=await sb.from('leads').select('lead_id,content_creator,source_platform,source_campaign,source_confidence,created_at').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString());
    if(q.error)throw q.error;
-   const rows=q.data||{};
+   const rows=q.data||[];
    const monthStart=p.start.getFullYear()+'-'+String(p.start.getMonth()+1).padStart(2,'0')+'-01';
-   const adjQ=await sb.rpc('get_content_funnel_manual_adjustments',{p_month_start:monthStart});
-   if(adjQ.error)throw adjQ.error;
    // Management/Divisi berhak melihat gabungan seluruh area.
    // Staf biasa tetap wajib memiliki pemetaan organisasi aktif dan hanya
    // melihat Content Creator pada area organisasinya sendiri.
@@ -54,10 +52,10 @@ window.renderContentPerformance=async function(){
    teamQ=await teamQ;
    if(teamQ.error)throw teamQ.error;
    const creatorRows=teamQ.data||[];
-   const activeCreators=[...new Set(creatorRows.map(x=>{const n=String(x.name||'').trim();return ['creator buzz','buzz creative'].includes(n.toLocaleLowerCase('id'))?'Aca':n;}).filter(Boolean))];
+   // Keep creator identities exact. Similar display labels are not aliases;
+   // never merge Aca, Aca Buzz, and Creator Buzz attribution histories.
+   const activeCreators=[...new Set(creatorRows.map(x=>String(x.name||'').trim()).filter(Boolean))];
    const creatorNames=new Set(activeCreators.map(n=>n.toLocaleLowerCase('id')));
-   const historical=(adjQ.data||[]).filter(a=>a.outlet==='Hello Majesty'&&a.metric==='claim_cs'&&creatorNames.has(String(a.employee_name||'').trim().toLocaleLowerCase('id')));
-   const historicalTotal=historical.reduce((s,a)=>s+Math.max(0,Number(a.amount)||0),0);
    const scopedRows=rows.filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id')));
    const groups={};
    scopedRows.forEach(r=>{
@@ -85,15 +83,13 @@ window.renderContentPerformance=async function(){
     acc[key].leads+=Number(x.leads||0);
     return acc;
    },{})).sort((a,b)=>b.leads-a.leads||a.creator.localeCompare(b.creator,'id'));
-   historical.forEach(a=>{const name=String(a.employee_name||'').trim();if(!name)return;let card=creatorCards.find(x=>x.creator.toLocaleLowerCase('id')===name.toLocaleLowerCase('id'));if(!card){card={creator:name,leads:0};creatorCards.push(card);}card.leads+=Math.max(0,Number(a.amount)||0);});
    creatorCards.sort((a,b)=>b.leads-a.leads||a.creator.localeCompare(b.creator,'id'));
    const creatorCount=new Set(list.map(x=>String(x.creator||'').trim().toLocaleLowerCase('id')).filter(x=>x&&x!=='—')).size;
-   const total=scopedRows.length+historicalTotal;
+   const total=scopedRows.length;
    const trackedCount=scopedRows.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length;
    const unattributedCount=0;
    const creatorTotals={};
    list.forEach(x=>{if(x.creator&&x.creator!=='—')creatorTotals[x.creator]=(creatorTotals[x.creator]||0)+Number(x.leads||0);});
-   historical.forEach(a=>{const name=String(a.employee_name||'').trim();if(name)creatorTotals[name]=(creatorTotals[name]||0)+Math.max(0,Number(a.amount)||0);});
    const periodEnd=new Date(p.end.getTime()-86400000);
    const dateFmt=d=>d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
    const reportMessage=[

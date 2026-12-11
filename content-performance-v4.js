@@ -15,8 +15,8 @@ window.renderContentPerformance=async function(){
   const body=document.getElementById('cpBody');if(!body)return;
   body.innerHTML='<div class="small">⏳ Memuat pencapaian...</div>';
   try{
-   const p=cpPeriod(mode);
-   const q=await sb.from('leads').select('lead_id,content_creator,source_platform,source_campaign,source_confidence,created_at').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString());
+   const p=cpPeriod(mode);window.hmContentPerformancePeriod={start:p.start.toISOString(),end:p.end.toISOString(),label:p.label};
+   const q=await sb.from('leads').select('lead_id,content_creator,source_platform,source_campaign,source_confidence,created_at').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString()).is('archived_at',null);
    if(q.error)throw q.error;
    const rows=q.data||[];
    const monthStart=p.start.getFullYear()+'-'+String(p.start.getMonth()+1).padStart(2,'0')+'-01';
@@ -117,50 +117,55 @@ window.renderContentPerformance=async function(){
    const shareButton=document.getElementById('cpShareWa');
    if(shareButton)shareButton.onclick=async()=>{
     try{
-     shareButton.disabled=true;shareButton.textContent='⏳ Menyiapkan laporan...';
-     const todayMode='today',monthMode='month';
+     shareButton.disabled=true;shareButton.textContent='⏳ Menyiapkan funnel...';
+     const todayP=cpPeriod('today'),monthP=cpPeriod('month');
      const [todayQ,monthQ]=await Promise.all([
-      sb.from('leads').select('lead_id,content_creator,source_platform,source_campaign,source_confidence,created_at').gte('created_at',cpPeriod(todayMode).start.toISOString()).lt('created_at',cpPeriod(todayMode).end.toISOString()),
-      sb.from('leads').select('lead_id,content_creator,source_platform,source_campaign,source_confidence,created_at').gte('created_at',cpPeriod(monthMode).start.toISOString()).lt('created_at',cpPeriod(monthMode).end.toISOString())
+      sb.rpc('get_content_creator_whatsapp_funnel',{p_start:todayP.start.toISOString(),p_end:todayP.end.toISOString()}),
+      sb.rpc('get_content_creator_whatsapp_funnel',{p_start:monthP.start.toISOString(),p_end:monthP.end.toISOString()})
      ]);
      if(todayQ.error)throw todayQ.error;if(monthQ.error)throw monthQ.error;
-     const summarize=(sourceRows,mode)=>{
-      const gs={};
-      (sourceRows||[]).filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id'))).forEach(r=>{
-       const tracked=String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK';
-       const creator=String(r.content_creator||'').trim()||'—';
-       const platform=String(r.source_platform||'').trim().toUpperCase()||(tracked?'LINK CONTENT CREATOR':'WHATSAPP');
-       const campaign=String(r.source_campaign||'').trim()||(tracked?'Tanpa kampanye':(creator==='—'?'Tidak diketahui':'Atribusi tersimpan'));
-       const key=[creator,platform,campaign].join('|');
-       if(!gs[key])gs[key]={creator,platform,campaign,leads:0};gs[key].leads++;
-      });
-      activeCreators.forEach(name=>{if(!Object.values(gs).some(x=>x.creator.toLocaleLowerCase('id')===name.toLocaleLowerCase('id')))gs[[name,'—','—'].join('|')]={creator:name,platform:'—',campaign:'—',leads:0};});
-      const items=Object.values(gs).sort((a,b)=>b.leads-a.leads||a.creator.localeCompare(b.creator,'id'));
-      const totals={};items.forEach(x=>{if(x.creator!=='—')totals[x.creator]=(totals[x.creator]||0)+x.leads;});
-      const scoped=(sourceRows||[]).filter(r=>creatorNames.has(String(r.content_creator||'').trim().toLocaleLowerCase('id')));
-      return {items,total:scoped.length,creatorCount:Object.keys(totals).length,tracked:scoped.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length,unattributed:0,totals};
+     const fmt=cpFmt,dateFmt=d=>d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+     const summarize=data=>{
+      const rows=Array.isArray(data)?data:[];
+      const keys=['wa_masuk','leads','cs_claim','cs_handover','sales_claim','closing'];
+      const totals={};keys.forEach(k=>totals[k]=rows.reduce((s,r)=>s+Number(r[k]||0),0));
+      return {rows,totals};
      };
-     const dateFmt=d=>d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
-     const todayP=cpPeriod('today'),monthP=cpPeriod('month');
-     const today=summarize(todayQ.data,'today'),month=summarize(monthQ.data,'month');
-     const section=(heading,p,d,mode)=>[
-      '*'+heading+'*',
-      '*Periode:* '+(mode==='today'?dateFmt(p.start):dateFmt(p.start)+' – '+dateFmt(new Date(p.end.getTime()-86400000))),
-      '*Total lead:* '+cpFmt(d.total),
-      '',
-      '*PERFORMA TIM CONTENT*',
-      ...Object.entries(d.totals).sort((a,b)=>b[1]-a[1]).map(([name,count],i)=>(i+1)+'. '+name+' — *'+cpFmt(count)+' lead*')
-     ].join('\n');
+     const section=(heading,p,data,mode)=>{
+      const d=summarize(data),t=d.totals;
+      const label=mode==='today'?dateFmt(p.start):dateFmt(p.start)+' – '+dateFmt(new Date(p.end.getTime()-86400000));
+      const lines=[
+       '*'+heading+'*','*Periode:* '+label,'',
+       '*RINGKASAN FUNNEL TIM*',
+       'WA Masuk: *'+fmt(t.wa_masuk)+'*',
+       'Leads: *'+fmt(t.leads)+'*',
+       'CS Claim: *'+fmt(t.cs_claim)+'*',
+       'Handover CS: *'+fmt(t.cs_handover)+'*',
+       'Claim Sales: *'+fmt(t.sales_claim)+'*',
+       'Sales Closing: *'+fmt(t.closing)+'*','',
+       '*FUNNEL PER CONTENT CREATOR*',
+       '*Creator | WA | Leads | CS | HO | Sales | Closing*'
+      ];
+      d.rows.sort((a,b)=>Number(b.leads||0)-Number(a.leads||0)||String(a.content_creator||'').localeCompare(String(b.content_creator||''),'id')).forEach(r=>{
+       lines.push((r.content_creator||'—')+' | '+fmt(r.wa_masuk)+' | '+fmt(r.leads)+' | '+fmt(r.cs_claim)+' | '+fmt(r.cs_handover)+' | '+fmt(r.sales_claim)+' | '+fmt(r.closing));
+      });
+      lines.push('','*KONVERSI TIM*',
+       'WA → Leads: '+(t.wa_masuk?((t.leads/t.wa_masuk)*100).toFixed(1).replace('.',',')+'%':'—'),
+       'Leads → Handover: '+(t.leads?((t.cs_handover/t.leads)*100).toFixed(1).replace('.',',')+'%':'—'),
+       'Handover → Claim Sales: '+(t.cs_handover?((t.sales_claim/t.cs_handover)*100).toFixed(1).replace('.',',')+'%':'—'),
+       'Claim Sales → Closing: '+(t.sales_claim?((t.closing/t.sales_claim)*100).toFixed(1).replace('.',',')+'%':'—'));
+      return lines.join('\n');
+     };
      const combined=[
-      '🎬 *LAPORAN PENCAPAIAN CONTENT CREATOR*',
+      '🎬 *LAPORAN FUNNEL CONTENT CREATOR*',
       '*HELLO MAJESTY — Built on Trust*','',
-      section('📅 PERFORMA HARI INI',todayP,today,'today'),'',
-      section('📊 PERFORMA BULAN INI (BERJALAN)',monthP,month,'month'),'',
-      'Laporan dibuat dari Lead Tracker berdasarkan tanggal lead dibuat.',
+      section('📅 PERFORMA HARI INI',todayP,todayQ.data,'today'),'',
+      section('📊 PERFORMA BULAN INI (BERJALAN)',monthP,monthQ.data,'month'),'',
+      'Catatan: WA Masuk dihitung dari percakapan inbound unik. Leads dihitung dari lead unik yang dibuat pada periode. CS Claim, Handover, Claim Sales, dan Closing dihitung dari lead unik yang memiliki event tahap tersebut pada periode yang sama. Atribusi mengikuti Content Creator sumber awal.',
       '— HELLO MAJESTY'
      ].join('\n');
      window.location.href='https://wa.me/?text='+encodeURIComponent(combined);
-    }catch(err){alert('Gagal menyiapkan laporan: '+(err?.message||err));shareButton.disabled=false;shareButton.textContent='🟢 Kirim Laporan ke WhatsApp (Management)';}
+    }catch(err){alert('Gagal menyiapkan laporan funnel: '+(err?.message||err));shareButton.disabled=false;shareButton.textContent='🟢 Kirim Laporan ke WhatsApp (Management)';}
    };
   }catch(e){body.innerHTML='<div style="color:#b42318">Gagal memuat pencapaian: '+cpEsc(e?.message||e)+'</div>'}
  };

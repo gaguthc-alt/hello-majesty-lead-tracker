@@ -2164,12 +2164,14 @@ async function openTeamCommissionDetails(encodedName){
  const name=decodeURIComponent(encodedName||'');
  const monthStart=window._teamCommissionMonthStart||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'})();
  const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
- const [detailResult,reportResult]=await Promise.all([
+ const [detailResult,reportResult,contentClosingResult]=await Promise.all([
    sb.rpc('management_team_commission_details_scoped',{p_month_start:monthStart,p_team_name:name}),
-   sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart})
+   sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart}),
+   monthStart>='2026-12-01'?sb.rpc('management_content_closing_commission_report_v1',{p_month_start:monthStart}):Promise.resolve({data:[],error:null})
  ]);
  if(detailResult.error)return alert('Rincian komisi error: '+detailResult.error.message);
  if(reportResult.error)return alert('Rekap komisi error: '+reportResult.error.message);
+ if(contentClosingResult.error)return alert('Rincian Content Closing error: '+contentClosingResult.error.message);
  const rows=detailResult.data||[];
  const report=(reportResult.data||[]).find(x=>x.name===name);
  const componentTargets=report?[
@@ -2180,6 +2182,7 @@ async function openTeamCommissionDetails(encodedName){
    {type:'Hunter',amount:Number(report.hunter_commission||0),profit:0},
    {type:'Checker',amount:Number(report.checker_commission||0),profit:0},
    {type:'Content Creator',amount:Number(report.content_creator_commission||0),profit:0},
+   {type:'Content Closing',amount:Number((contentClosingResult.data||[]).find(x=>x.name===name)?.content_closing_commission||0),profit:0},
    {type:'Fasilitator',amount:Number(report.facilitator_commission||0),profit:0}
  ]:[];
  // Tambahkan ringkasan hanya untuk komisi yang belum terwakili oleh rincian transaksi.

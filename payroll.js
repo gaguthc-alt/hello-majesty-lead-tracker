@@ -121,11 +121,14 @@
 
 
   function renderCommissionSummary(rows){
-    const budgets=[
-      ['CS Handover',5,'handover'],['CS Closing',5,'closing'],['Sales',10,'sales'],
-      ['Freelance Internal',5,'freelance'],['Hunter',5,'hunter'],['Checker',5,'checker'],
-      ['Content Creator',10,'content'],['Content Closing',5,'contentClosing'],['Fasilitator',10,'facilitator']
-    ];
+    const budgetsForOutlet=outlet=>{
+      const isBali=/hello majesty bali|majesty plaza iphone/i.test(String(outlet||''));
+      return [
+        ['CS Handover',5,'handover'],['CS Closing',5,'closing'],['Sales',10,'sales'],
+        ['Freelance Internal',5,'freelance'],['Hunter',isBali?10:5,'hunter'],['Checker',5,'checker'],
+        ['Content Creator',10,'content'],['Content Closing',5,'contentClosing'],['Fasilitator',10,'facilitator']
+      ];
+    };
     const outlets={};
     rows.forEach(r=>{
       const key=r.outlet||'Outlet tidak diketahui';
@@ -142,10 +145,11 @@
       s.facilitator+=Number(r.facilitator_commission||0);
     });
     const pct=(amount,profit)=>profit>0?(amount/profit*100).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
-    const totalBudgetPct=budgets.reduce((sum,b)=>sum+Number(b[1]||0),0);
     return '<section class="hm-commission-summary"><h3 style="margin:12px 0">📊 Rekap Komisi & Peringatan Budget</h3>'+
       '<p class="small" style="margin:0 0 10px">Acuan budget adalah indikator peringatan untuk Management, bukan batas pembayaran. Komisi tidak dipotong otomatis.</p>'+
       Object.entries(outlets).map(([outlet,s])=>{
+        const budgets=budgetsForOutlet(outlet);
+        const totalBudgetPct=budgets.reduce((sum,b)=>sum+Number(b[1]||0),0);
         const total=budgets.reduce((n,b)=>n+s[b[2]],0);
         const detail=budgets.map(([name,budget,key])=>{
           const amount=s[key],ratio=s.profit>0?amount/s.profit*100:null,ratioForBudget=ratio===null?null:Math.round((ratio+Number.EPSILON)*100)/100,over=ratioForBudget!==null&&ratioForBudget>budget;

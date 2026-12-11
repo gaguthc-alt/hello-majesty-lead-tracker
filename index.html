@@ -2340,10 +2340,12 @@ async function openCommission(){
   $('mt').textContent='💰 Komisi Saya';
   $('mb').innerHTML='<div class="box"><div class="small">Menampilkan komisi milik akun yang sedang login. Data komisi anggota lain dan ringkasan kinerja tim tidak ditampilkan.</div>'+
     '<div class="row" style="gap:8px;margin-top:12px"><button id="hmMyCommissionCurrent" class="primary" type="button" onclick="window.hmLoadMyCommission(\''+currentMonth+'\',\'current\')">Bulan Ini</button>'+
-    '<button id="hmMyCommissionPrevious" class="secondary" type="button" onclick="window.hmLoadMyCommission(\''+previousMonth+'\',\'previous\')">Bulan Sebelumnya</button></div></div>'+
+    '<button id="hmMyCommissionPrevious" class="secondary" type="button" disabled aria-disabled="true" title="Akses periode sebelumnya sementara dinonaktifkan" style="opacity:.55;cursor:not-allowed">Bulan Sebelumnya (sementara nonaktif)</button></div></div>'+
     '<div id="hmMyCommissionBody" style="margin-top:12px"><div class="box">⏳ Memuat komisi pribadi…</div></div>';
   $('modal').classList.remove('hidden');
   window.hmLoadMyCommission=async function(monthStart,period){
+    // Komisi Saya sementara hanya boleh menampilkan bulan berjalan.
+    monthStart=currentMonth;period='current';
     const box=document.getElementById('hmMyCommissionBody');if(!box)return;
     const currentBtn=document.getElementById('hmMyCommissionCurrent'),previousBtn=document.getElementById('hmMyCommissionPrevious');
     if(currentBtn)currentBtn.className=period==='current'?'primary':'secondary';

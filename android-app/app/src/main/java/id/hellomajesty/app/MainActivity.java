@@ -340,6 +340,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void registerPushSession(String accessToken, String userId) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                Log.w("HelloMajestyPush", "Push registration deferred: Android notification permission is not granted.");
+                return;
+            }
             if (accessToken == null || accessToken.isEmpty() || userId == null || userId.isEmpty()) {
                 Log.e("HelloMajestyPush", "Push registration skipped: missing authenticated session.");
                 return;
@@ -380,8 +385,8 @@ public class MainActivity extends Activity {
                 payload.put("endpoint_hash", hash.toString());
                 payload.put("fcm_token", fcmToken);
                 payload.put("device_label", "Hello Majesty Android");
-                payload.put("app_version", "1.3.6");
-                payload.put("app_version_code", 21);
+                payload.put("app_version", "1.3.8");
+                payload.put("app_version_code", 23);
                 payload.put("platform", "android");
                 payload.put("enabled", true);
                 String now = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US).format(new Date());
@@ -452,12 +457,15 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode != NOTIFICATION_PERMISSION_REQUEST) return;
-        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (webView != null) registerNativePushToken(webView);
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 33 &&
             !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
             new AlertDialog.Builder(this)
-                .setTitle("Notifikasi Belum Diizinkan")
-                .setMessage("Agar pemberitahuan Hello Majesty dapat diterima, aktifkan izin Notifikasi melalui Pengaturan Android.")
+                .setTitle("Notifikasi Hello Majesty Belum Aktif")
+                .setMessage("Agar Leads baru dan Handover Sales masuk langsung ke HP ini, izinkan Notifikasi Hello Majesty. Tekan Buka Pengaturan, lalu aktifkan Izinkan notifikasi.")
                 .setNegativeButton("Nanti", (dialog, which) -> dialog.dismiss())
                 .setPositiveButton("Buka Pengaturan", (dialog, which) -> {
                     Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);

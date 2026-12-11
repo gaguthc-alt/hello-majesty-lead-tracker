@@ -60,7 +60,25 @@
       current.outlet_profit=profitMap.get(organization)||0;
       people.set(key,current);
     });
-    return [...people.values(),...buzzCreativeRows];
+    const merged=[...people.values(),...buzzCreativeRows];
+    if(monthStart()>='2026-12-01'){
+      const cc=await window.sb.rpc('management_content_closing_commission_report_v1',{p_month_start:monthStart()});
+      if(cc.error) throw cc.error;
+      (cc.data||[]).forEach(r=>{
+        const rawOutlet=String(r.outlet||'').trim().toLowerCase();
+        const organization=rawOutlet==='majesty plaza iphone'||rawOutlet==='hello majesty bali'?'hello majesty bali':'hello majesty jatim';
+        const displayOutlet=organization==='hello majesty bali'?'Hello Majesty Bali':'Hello Majesty Jatim';
+        const key=organization+'|'+String(r.name||'').trim().toLowerCase();
+        let current=merged.find(x=>(String(x.outlet||'').trim().toLowerCase()===displayOutlet.toLowerCase())&&String(x.name||'').trim().toLowerCase()===String(r.name||'').trim().toLowerCase());
+        if(!current){
+          current={name:r.name,outlet:displayOutlet,outlet_profit:profitMap.get(organization)||0,cs_commission:0,cs_closing_commission:0,sales_commission:0,freelance_internal_commission:0,hunter_commission:0,checker_commission:0,content_creator_commission:0,facilitator_commission:0,total_commission:0};
+          merged.push(current);
+        }
+        current.content_closing_commission=Number(r.content_closing_commission||0);
+        current.total_commission=Number(current.total_commission||0)+Number(r.content_closing_commission||0);
+      });
+    }
+    return merged;
   }
 
   function buildText(rows){
@@ -79,6 +97,7 @@
         ' | Hunter '+rp(r.hunter_commission)+
         ' | Checker '+rp(r.checker_commission)+
         ' | Content Creator '+rp(r.content_creator_commission)+
+        ' | Content Closing '+rp(r.content_closing_commission)+
         ' | Fasilitator '+rp(r.facilitator_commission)+
         ' | TOTAL '+rp(r.total_commission)
       );
@@ -105,12 +124,12 @@
     const budgets=[
       ['CS Handover',5,'handover'],['CS Closing',5,'closing'],['Sales',10,'sales'],
       ['Freelance Internal',5,'freelance'],['Hunter',5,'hunter'],['Checker',5,'checker'],
-      ['Content Creator',10,'content'],['Fasilitator',10,'facilitator']
+      ['Content Creator',10,'content'],['Content Closing',5,'contentClosing'],['Fasilitator',10,'facilitator']
     ];
     const outlets={};
     rows.forEach(r=>{
       const key=r.outlet||'Outlet tidak diketahui';
-      const s=outlets[key]||(outlets[key]={profit:0,handover:0,closing:0,sales:0,freelance:0,hunter:0,checker:0,content:0,facilitator:0});
+      const s=outlets[key]||(outlets[key]={profit:0,handover:0,closing:0,sales:0,freelance:0,hunter:0,checker:0,content:0,contentClosing:0,facilitator:0});
       s.profit=Math.max(s.profit,Number(r.outlet_profit||0));
       s.handover+=Number(r.cs_commission||0);
       s.closing+=Number(r.cs_closing_commission||0);
@@ -119,6 +138,7 @@
       s.hunter+=Number(r.hunter_commission||0);
       s.checker+=Number(r.checker_commission||0);
       s.content+=Number(r.content_creator_commission||0);
+      s.contentClosing+=Number(r.content_closing_commission||0);
       s.facilitator+=Number(r.facilitator_commission||0);
     });
     const pct=(amount,profit)=>profit>0?(amount/profit*100).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
@@ -155,12 +175,13 @@
       '<th style="text-align:right;padding:9px">Hunter</th>'+
       '<th style="text-align:right;padding:9px">Checker</th>'+
       '<th style="text-align:right;padding:9px">Content Creator</th>'+
+      '<th style="text-align:right;padding:9px">Content Closing</th>'+
       '<th style="text-align:right;padding:9px">Fasilitator</th>'+
       '<th style="text-align:right;padding:9px">Total</th>'+
       '<th class="hm-team-detail-head" style="text-align:center;padding:9px">Rincian</th>'+
       '</tr></thead><tbody>';
     Object.entries(groups).forEach(([outlet,list])=>{
-      html+='<tr class="hm-team-outlet"><td colspan="11">'+esc(outlet)+'</td></tr>';
+      html+='<tr class="hm-team-outlet"><td colspan="12">'+esc(outlet)+'</td></tr>';
       list.forEach(r=>{
         const handover=Number(r.cs_commission||0);
         const name=esc(r.name);
@@ -173,6 +194,7 @@
           '<td>'+rp(r.hunter_commission)+'</td>'+
           '<td>'+rp(r.checker_commission)+'</td>'+
           '<td>'+rp(r.content_creator_commission)+'</td>'+
+          '<td>'+rp(r.content_closing_commission)+'</td>'+
           '<td>'+rp(r.facilitator_commission)+'</td>'+
           '<td class="hm-team-total">'+rp(r.total_commission)+'</td>'+
           '<td class="hm-team-detail-cell"><button type="button" class="hm-team-detail-btn" data-hm-team-detail="'+name+'">Lihat rincian</button></td>'+

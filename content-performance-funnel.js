@@ -11,13 +11,24 @@
   root.appendChild(box);
   try{
    const now=new Date();const p={start:new Date(now.getFullYear(),now.getMonth(),1),end:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)};
-   const viewerId=profile?.user_id||profile?.id;
-   if(!viewerId)throw new Error('Identitas akun belum siap untuk menentukan area laporan.');
-   const viewerScopeQ=await sb.from('team_role_directory').select('organization_id').eq('user_id',viewerId).eq('active',true);
-   if(viewerScopeQ.error)throw viewerScopeQ.error;
-   const orgIds=[...new Set((viewerScopeQ.data||[]).map(x=>x.organization_id).filter(Boolean))];
-   if(!orgIds.length)throw new Error('Area akun belum terpetakan.');
-   const creatorQ=await sb.from('team_role_directory').select('name').eq('active',true).eq('role','CONTENT CREATOR').in('organization_id',orgIds);
+   // Management boleh melihat gabungan area; staf wajib dibatasi pada organisasi aktifnya.
+   const activeRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
+   let managementCheck=false;
+   try{const mgmtQ=await sb.rpc('is_management');if(mgmtQ.error)throw mgmtQ.error;managementCheck=mgmtQ.data===true;}
+   catch(e){console.warn('[HM] Funnel management scope check:',e);}
+   const roleLabels=activeRoles.map(r=>String(r||'').trim().toUpperCase());
+   const isManagement=!!profile?.is_management||managementCheck||
+    roleLabels.some(r=>['MANAGEMENT','DIVISI','BUSINESS LEADER','BUSINESS LEADER HELLO MAJESTY'].includes(r));
+   let creatorQ=sb.from('team_role_directory').select('name').eq('active',true).eq('role','CONTENT CREATOR');
+   if(!isManagement){
+    const viewerId=profile?.user_id||profile?.id;
+    if(!viewerId)throw new Error('Identitas akun belum siap untuk menentukan area laporan.');
+    const viewerScopeQ=await sb.from('team_role_directory').select('organization_id').eq('user_id',viewerId).eq('active',true);
+    if(viewerScopeQ.error)throw viewerScopeQ.error;
+    const orgIds=[...new Set((viewerScopeQ.data||[]).map(x=>x.organization_id).filter(Boolean))];
+    if(!orgIds.length)throw new Error('Area akun belum terpetakan.');
+    creatorQ=creatorQ.in('organization_id',orgIds);
+   }
    if(creatorQ.error)throw creatorQ.error;
    const creatorNames=new Set((creatorQ.data||[]).map(x=>String(x.name||'').trim().toLocaleLowerCase('id')).filter(Boolean));
    const [leadQ,chatQ]=await Promise.all([

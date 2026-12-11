@@ -3379,7 +3379,7 @@ async function hmOpenContentPerformance(){
     });
     await new Promise((resolve,reject)=>{
       const f=document.createElement('script');
-      f.src='content-performance-funnel.js?v=20261211-management-scope-1';
+      f.src='content-performance-funnel.js?v=20261211-hide-empty-creator-2';
       f.onload=resolve;
       f.onerror=()=>reject(new Error('Modul Content Performance Funnel gagal dimuat.'));
       document.head.appendChild(f);

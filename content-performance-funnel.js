@@ -18,7 +18,7 @@
    catch(e){console.warn('[HM] Funnel management scope check:',e);}
    // Samakan pengenalan role dengan dashboard utama: role DIVISI/Management
    // dapat tersimpan di profile atau assignment aktif, bukan hanya getActiveRoles().
-   const normalizeRole=r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+   const normalizeRole=r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
    const assignedRoles=Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments.filter(x=>x&&x.active!==false).map(x=>x.role):[];
    const roleLabels=[...activeRoles,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...assignedRoles,profile?.role]
     .map(normalizeRole).filter(Boolean);

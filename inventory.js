@@ -63,7 +63,7 @@ async function loadInventoryData(){
   window.hmCanContentCreator=inventoryCanContentCreator;
 
   await Promise.all(permissionJobs);
-  const stockView=(profile?.is_management||isDeveloper)?'stock_management':(isPartner?'stockist_inventory':(inventoryCanFacilitator?'stock_facilitator':'stock_catalog'));
+  const stockView=(profile?.is_management||isDeveloper)?'stock_management':(inventoryCanFacilitator?'stock_facilitator':(isPartner?'stockist_inventory':'stock_catalog'));
   const stockQuery=sb.from(stockView).select('*').order('status').order('received_at',{ascending:false});
   // RLS tetap menjadi satu-satunya penentu stock pool yang boleh terlihat; tidak menambahkan filter outlet di client.
   // Ambil master produk per halaman, bersamaan dengan query stock.

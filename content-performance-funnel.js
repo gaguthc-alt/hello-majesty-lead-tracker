@@ -34,10 +34,11 @@
     if(!orgIds.length)throw new Error('Area akun belum terpetakan.');
     creatorQ=creatorQ.in('organization_id',orgIds);
    }
+   creatorQ=await creatorQ;
    if(creatorQ.error)throw creatorQ.error;
    const creatorNames=new Set((creatorQ.data||[]).map(x=>String(x.name||'').trim().toLocaleLowerCase('id')).filter(Boolean));
    const [leadQ,chatQ]=await Promise.all([
-    sb.from('leads').select('id,lead_id,content_creator,created_at,need_type,cs_claimed_by,claimed_at,sales_handover_at,sales_handover_by,sales_claimed_at,sales_claimed_by,service_claimed_at,service_claimed_by,status_lead,sales_result,hasil').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString()),
+    sb.from('leads').select('id,lead_id,content_creator,created_at,need_type,cs_claimed_by,claimed_at,sales_handover_at,sales_handover_by,sales_claimed_at,sales_claimed_by,service_claimed_at,service_claimed_by,status_lead,sales_result,hasil').gte('created_at',p.start.toISOString()).lt('created_at',p.end.toISOString()).is('archived_at',null),
     sb.rpc('get_content_creator_whatsapp_funnel',{p_start:p.start.toISOString(),p_end:p.end.toISOString()})
    ]);
    if(leadQ.error)throw leadQ.error;if(chatQ.error)throw chatQ.error;

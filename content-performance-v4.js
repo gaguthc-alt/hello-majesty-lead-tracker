@@ -134,27 +134,36 @@ window.renderContentPerformance=async function(){
      const section=(heading,p,data,mode)=>{
       const d=summarize(data),t=d.totals;
       const label=mode==='today'?dateFmt(p.start):dateFmt(p.start)+' – '+dateFmt(new Date(p.end.getTime()-86400000));
+      const pct=(n,den)=>den?((n/den)*100).toFixed(1).replace('.',',')+'%':'—';
+      const active=d.rows.filter(r=>['wa_masuk','leads','cs_claim','cs_handover','sales_claim','closing'].some(k=>Number(r[k]||0)>0))
+       .sort((a,b)=>Number(b.leads||0)-Number(a.leads||0)||Number(b.wa_masuk||0)-Number(a.wa_masuk||0)||String(a.content_creator||'').localeCompare(String(b.content_creator||''),'id'));
       const lines=[
-       '*'+heading+'*','*Periode:* '+label,'',
-       '*RINGKASAN FUNNEL TIM*',
-       'WA Masuk: *'+fmt(t.wa_masuk)+'*',
-       'Leads: *'+fmt(t.leads)+'*',
-       'CS Claim: *'+fmt(t.cs_claim)+'*',
-       'Handover CS: *'+fmt(t.cs_handover)+'*',
-       'Claim Sales: *'+fmt(t.sales_claim)+'*',
-       'Sales Closing: *'+fmt(t.closing)+'*','',
-       '*FUNNEL PER CONTENT CREATOR*',
-       '*Creator | WA | Leads | CS | HO | Sales | Closing*'
+       '*'+heading+'*',
+       '📅 '+label,'',
+       '*HASIL TIM*',
+       '📩 WA Masuk: *'+fmt(t.wa_masuk)+'*',
+       '👥 Leads: *'+fmt(t.leads)+'*',
+       '🤝 Diproses CS: *'+fmt(t.cs_claim)+'*',
+       '📤 Diserahkan ke Sales: *'+fmt(t.cs_handover)+'*',
+       '🧑‍💼 Diterima Sales: *'+fmt(t.sales_claim)+'*',
+       '💰 Berhasil Closing: *'+fmt(t.closing)+'*','',
+       '*KINERJA CONTENT CREATOR*'
       ];
-      d.rows.sort((a,b)=>Number(b.leads||0)-Number(a.leads||0)||String(a.content_creator||'').localeCompare(String(b.content_creator||''),'id')).forEach(r=>{
-       lines.push((r.content_creator||'—')+' | '+fmt(r.wa_masuk)+' | '+fmt(r.leads)+' | '+fmt(r.cs_claim)+' | '+fmt(r.cs_handover)+' | '+fmt(r.sales_claim)+' | '+fmt(r.closing));
+      active.forEach((r,i)=>{
+       lines.push((i+1)+'. *'+(r.content_creator||'—')+'*');
+       lines.push('   WA *'+fmt(r.wa_masuk)+'*  →  Leads *'+fmt(r.leads)+'*');
+       lines.push('   CS *'+fmt(r.cs_claim)+'*  →  Handover *'+fmt(r.cs_handover)+'*');
+       lines.push('   Sales *'+fmt(r.sales_claim)+'*  →  Closing *'+fmt(r.closing)+'*','');
       });
-      lines.push('','*KONVERSI TIM*',
-       'WA → Leads: '+(t.wa_masuk?((t.leads/t.wa_masuk)*100).toFixed(1).replace('.',',')+'%':'—'),
-       'Leads → Handover: '+(t.leads?((t.cs_handover/t.leads)*100).toFixed(1).replace('.',',')+'%':'—'),
-       'Handover → Claim Sales: '+(t.cs_handover?((t.sales_claim/t.cs_handover)*100).toFixed(1).replace('.',',')+'%':'—'),
-       'Claim Sales → Closing: '+(t.sales_claim?((t.closing/t.sales_claim)*100).toFixed(1).replace('.',',')+'%':'—'));
-      return lines.join('\n');
+      if(!active.length)lines.push('Belum ada aktivitas pada periode ini.','');
+      lines.push('*KONVERSI TIM*',
+       'WA menjadi Leads: *'+pct(t.leads,t.wa_masuk)+'*',
+       'Leads diserahkan ke Sales: *'+pct(t.cs_handover,t.leads)+'*',
+       'Handover diterima Sales: *'+pct(t.sales_claim,t.cs_handover)+'*',
+       'Sales menjadi Closing: *'+pct(t.closing,t.sales_claim)+'*',
+       '',
+       '_Hanya creator dengan aktivitas yang ditampilkan. Creator tanpa aktivitas tetap tercatat dengan nilai 0 pada menu aplikasi._');
+      return lines.join('\\n');
      };
      const combined=[
       '🎬 *LAPORAN FUNNEL CONTENT CREATOR*',

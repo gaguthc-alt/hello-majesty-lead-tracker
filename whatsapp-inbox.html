@@ -1235,7 +1235,7 @@ function updateWhatsAppWindowUI(){
   if(templatePanel)templatePanel.style.display='none';
   if(status){
     status.className='wa-window-status';
-    status.textContent='ℹ️ Pemeriksaan otomatis 24 jam sementara dijeda selama pemulihan riwayat inbox. Pengiriman tetap mengikuti keputusan WhatsApp.';
+    status.textContent='ℹ️ Status pengiriman mengikuti respons WhatsApp/provider. Hello Majesty tidak menghitung batas waktu percakapan.';
   }
   if(input){
     input.disabled=replySendInFlight||replyBlockedAfterUnknown;
@@ -1551,8 +1551,7 @@ async function sendReply(){
       }catch(_e){}
       const responseStatus=Number(error.context?.status||0);
       if(serverCode==='WHATSAPP_24H_WINDOW_EXPIRED'){
-        updateWhatsAppWindowUI();
-        alert((serverError||'Batas waktu layanan WhatsApp 24 jam telah berakhir.')+'\n\n'+(serverGuidance||'Gunakan template WhatsApp yang telah disetujui untuk menghubungi pelanggan kembali.'));
+        alert((serverError||'Pesan ditolak oleh WhatsApp/provider.')+'\\n\\n'+(serverGuidance||'Periksa alasan penolakan dari provider.'));
         return;
       }
       if(serverCode==='WHATSAPP_WINDOW_STATUS_UNAVAILABLE'){

@@ -4598,6 +4598,12 @@ function renderRoleHome(){
    add('⚡','Quick Action','Akses cepat pekerjaan utama','hmOpenQuickAction()');
    add('🔴','Perlu Perhatian','Lead aktif yang perlu segera ditindaklanjuti','showNeedsAttention()');
  }
+ // Multi-role inventory access: Facilitator yang juga menjalankan CS/Sales tetap harus melihat Stok Siap Jual.
+ // Navigasi ini hanya membuka daftar stok; tindakan tulis tetap dibatasi permission/RLS masing-masing.
+ if((facilitator||sales||cs)&&!stockistUser&&!cards.some(x=>x[1]==='Stok Siap Jual')){
+   add('📦','Stok Siap Jual','Stok READY yang tersedia sesuai hak akses area/outlet','openInventorySection("stock")');
+ }
+
  // Brosur adalah menu standar untuk Management dan fungsi CS,
  // termasuk ketika CS hanya merupakan role tambahan.
  if(mg || cs)add('📖','Brosur','Materi produk & promosi','openBrochures()');
@@ -4605,7 +4611,7 @@ function renderRoleHome(){
  // Ensure core Inventory actions have backing cards so the grouped menu renderer
  // can safely resolve their action handlers.
  const inventoryHunterAccess=hunter||checker||facilitator||cs;
- const inventoryAccess=!!profile?.user_id;
+ const inventoryAccess=!!profile?.user_id||facilitator||sales||cs;
  const inventoryAllAccess=inventoryAccess;
  const inventoryIsManagementLevel=mg||developer||roles.includes('DIVISI');
  const inventoryFacDivAccess=facilitator||roles.includes('DIVISI');

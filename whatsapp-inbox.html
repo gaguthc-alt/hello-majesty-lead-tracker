@@ -660,7 +660,9 @@ async function load(quiet=false,force=false){
       assignedServiceLeadIds=new Set((serviceLeads||[]).map(x=>String(x.id)));
     }
     let conversationQuery=sb.from('chat_conversations').select('id,customer_name,customer_phone,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,cs_claim_enabled');
-    if(!isInboxManagement&&!isInboxFacilitator&&(canInboxCS||canInboxSales)){
+    if(!isInboxManagement&&!isInboxFacilitator){
+      // Riwayat chat yang sudah dimiliki tetap terlihat walau role saat claim dinonaktifkan.
+      // Role aktif hanya mengatur antrean/claim baru, bukan menghapus akses atas tanggung jawab lama.
       const filters=['claimed_by.eq.'+me.id,'sales_claimed_by.eq.'+me.id];
       // Safety net: CS can discover fresh/unclaimed customer chats before the
       // 24-hour WhatsApp window closes, then claim them through the normal flow.

@@ -3721,8 +3721,10 @@ function hmRunMainMenuAction(action){
   case 'hmOpenIndividualRankingInline()': return (typeof window.hmOpenIndividualRanking==='function' ? window.hmOpenIndividualRanking() : hmLoadModule('performance').then(()=>window.hmOpenIndividualRanking()));
   case 'openBrochures()': return hmOpenBrochuresInline();
   case 'openCatalogBuilder()': {
+   // Bersihkan panel/menu pembuka agar tidak tertinggal sebagai modal kosong.
+   try{if(typeof window.hmCloseMainMenu==='function')window.hmCloseMainMenu();}catch(_){}
+   try{const modal=document.getElementById('modal');if(modal)modal.classList.add('hidden');}catch(_){}
    const url=new URL('/katalog-hello-majesty/',location.origin).toString();
-   // Buka katalog di tab baru; dashboard tetap terbuka di tab asal.
    window.open(url,'_blank','noopener,noreferrer');
    return;
   }

@@ -223,7 +223,7 @@
   let lastPerformanceRows=[];
   async function render(mode){
     const body=document.getElementById('perfBody'); if(!body)return;
-    body.innerHTML='<div class="small">⏳ Memuat performa lead tim...</div>';
+    body.innerHTML='<div class="small">⏳ Memuat performa...</div>';
     try{
       const rows=await getFunnel(mode);
       lastPerformanceRows=rows;
@@ -247,7 +247,7 @@
       if(!rows.length)html+='<div class="lead">Belum ada aktivitas lead pada periode ini.</div>';
       html+='</div>';
       body.innerHTML=html;
-    }catch(e){console.error('[HM] Team lead performance',e);body.innerHTML='<div class="lead"><b>Gagal memuat Laporan Performa Tim</b><div class="small" style="margin-top:6px;color:#b91c1c">'+escP(e?.message||e)+'</div><button class="secondary" type="button" style="margin-top:10px" onclick="window.perfShow(window.perfMyMode||\'month\')">↻ Coba Lagi</button></div>';}
+    }catch(e){console.error('[HM] Team lead performance',e);body.innerHTML='<div class="lead"><b>Gagal memuat Laporan Performa</b><div class="small" style="margin-top:6px;color:#b91c1c">'+escP(e?.message||e)+'</div><button class="secondary" type="button" style="margin-top:10px" onclick="window.perfShow(window.perfMyMode||\'month\')">↻ Coba Lagi</button></div>';}
   }
 
   window.openPerformance=async function(){
@@ -260,7 +260,7 @@
       if(ws)ws.prepend(box);
     }
     box.classList.remove('hidden');
-    box.innerHTML='<h3 style="margin-top:0">📊 LAPORAN PERFORMA TIM</h3>'+
+    box.innerHTML='<h3 style="margin-top:0">📊 LAPORAN PERFORMA</h3>'+
       '<div class="small" style="margin-bottom:10px">Funnel per orang: Leads → Handover → Closing.</div>'+
       '<div class="row" style="flex-wrap:wrap">'+
         '<button class="secondary" id="perfMonth">📊 Bulan Ini</button>'+
@@ -324,7 +324,7 @@
         return lines.join(NL);
       }).join(NL+NL)+NL;
     };
-    let message='📊 *LAPORAN PERFORMA TIM — HELLO MAJESTY*'+NL+
+    let message='📊 *LAPORAN PERFORMA — HELLO MAJESTY*'+NL+
       '📅 Tanggal: *'+new Date().toLocaleDateString('id-ID')+'*'+NL+
       '📈 Akumulasi: *'+monthLabel('month')+'*'+NL+
       '━━━━━━━━━━━━━━'+NL+'🗓️ *1. PERFORMA HARI INI*'+NL+NL;
@@ -358,7 +358,7 @@
     const rawRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
     const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('FASILITATOR')||rawRole==='FASILITATOR'||rawRole.includes('MANAGEMENT');
     if(!allowed){alert('Ranking Individu hanya tersedia untuk Management dan Facilitator.');return;}
-    // Buka melalui mekanisme panel inline yang sama dengan Laporan Performa Tim.
+    // Buka melalui mekanisme panel inline yang sama dengan Laporan Performa.
     // Menu utama memakai hmMenuPanel; membuka #performance langsung di workspace
     // membuat panel putih kosong pada mobile.
     if(typeof window.hmOpenPerformanceInline!=='function')throw new Error('Panel performa inline belum siap dimuat.');

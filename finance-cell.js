@@ -204,7 +204,7 @@ window.openPartnerSettlementWorkflow=async function(){
   const cards=await Promise.all(summary);
   let cashAccounts=[];
   if(mg){
-   const aq=await window.sb.from('accounting_accounts').select('id,code,name,account_type').eq('active',true).eq('account_type','ASSET').order('code');
+   const aq=await window.sb.from('accounting_accounts').select('id,code,name,account_type').eq('active',true).eq('account_type','ASSET').in('code',['1103','1104','1105','1106','1107','1108','1110','1111','1112','1113','1114']).order('code');
    if(aq.error)throw aq.error;
    cashAccounts=aq.data||[];
   }

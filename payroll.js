@@ -44,9 +44,10 @@
     // under Hello Majesty Jatim because it supports the Jatim operation.
     // Its commission is included in Jatim totals; outlet profit is Jatim's
     // operating profit, not a separate Buzz Creative outlet profit.
-    const buzzCreativeRows=(Array.isArray(x.data)?x.data:[])
-      .filter(r=>String(r.name||'').trim().toLowerCase()==='buzz creative')
-      .map(r=>({...r,outlet:'Hello Majesty Jatim',outlet_profit:profitMap.get('hello majesty jatim')||0}));
+    // Baris Buzz Creative sudah disediakan oleh RPC sebagai baris atribusi
+    // tersendiri (dipindahkan dari Aca), dengan outlet Hello Majesty Jatim.
+    // Karena outlet tersebut sudah termasuk orgForOutlet, jangan tambahkan
+    // ulang melalui jalur khusus agar komisi Buzz Creative tidak terhitung dua kali.
     const included=new Set(Object.keys(orgForOutlet));
     const fields=['cs_commission','cs_closing_commission','sales_commission','freelance_internal_commission','freelance_commission','hunter_commission','checker_commission','content_creator_commission','facilitator_commission','total_commission'];
     const people=new Map();
@@ -60,7 +61,7 @@
       current.outlet_profit=profitMap.get(organization)||0;
       people.set(key,current);
     });
-    const merged=[...people.values(),...buzzCreativeRows];
+    const merged=[...people.values()];
     if(monthStart()>='2026-12-01'){
       const cc=await window.sb.rpc('management_content_closing_commission_report_v1',{p_month_start:monthStart()});
       if(cc.error) throw cc.error;

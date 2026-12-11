@@ -163,7 +163,7 @@ window.renderContentPerformance=async function(){
        'Sales menjadi Closing: *'+pct(t.closing,t.sales_claim)+'*',
        '',
        '_Hanya creator dengan aktivitas yang ditampilkan. Creator tanpa aktivitas tetap tercatat dengan nilai 0 pada menu aplikasi._');
-      return lines.join('\\n');
+      return lines.join('\n');
      };
      const combined=[
       '🎬 *LAPORAN FUNNEL CONTENT CREATOR*',

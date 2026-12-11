@@ -1225,43 +1225,26 @@ async function loadMessages(quiet=false){
 }
 
 function getWhatsAppWindowState(conversation){
-  const lastInbound=Date.parse(conversation?.last_inbound_at||'');
-  if(!Number.isFinite(lastInbound))return {active:false,neverOpened:true,remainingMs:0,expiresAt:null};
-  const expiresAt=lastInbound+24*60*60*1000;
-  // Conservative two-minute buffer accounts for webhook delivery and clock skew.
-  const remainingMs=expiresAt-Date.now()-2*60*1000;
-  return {active:remainingMs>0,neverOpened:false,remainingMs:Math.max(0,remainingMs),expiresAt};
-}
-function formatWindowRemaining(ms){
-  const total=Math.max(0,Math.floor(ms/1000));
-  const h=Math.floor(total/3600),m=Math.floor((total%3600)/60);
-  return h>0?h+'j '+m+'m':m+' menit';
+  // Temporary pause: do not locally lock chat replies while provider inbox history is incomplete.
+  return {active:true,neverOpened:false,remainingMs:null,expiresAt:null,temporarilyPaused:true};
 }
 function updateWhatsAppWindowUI(){
   if(!active)return;
-  const state=getWhatsAppWindowState(active);
   const status=$('waWindowStatus'),input=$('replyText'),button=$('sendReply');
   const templatePanel=$('waTemplatePanel');
-  if(templatePanel)templatePanel.style.display=state.active?'none':'block';
+  if(templatePanel)templatePanel.style.display='none';
   if(status){
-    if(state.active){
-      status.className='wa-window-status';
-      status.textContent='● Jendela WhatsApp aktif · sisa '+formatWindowRemaining(state.remainingMs)+'. Hitungan dimulai dari pesan masuk terakhir pelanggan.';
-    }else{
-      status.className='wa-window-status expired';
-      status.textContent=state.neverOpened
-        ?'🔒 Belum ada pesan masuk dari pelanggan. Untuk memulai percakapan, wajib gunakan template WhatsApp yang disetujui Meta.'
-        :'🔒 Jendela 24 jam telah berakhir. Pesan bebas dikunci; gunakan template WhatsApp yang disetujui Meta.';
-    }
+    status.className='wa-window-status';
+    status.textContent='ℹ️ Pemeriksaan otomatis 24 jam sementara dijeda selama pemulihan riwayat inbox. Pengiriman tetap mengikuti keputusan WhatsApp.';
   }
   if(input){
-    input.disabled=!state.active||replySendInFlight||replyBlockedAfterUnknown;
-    input.placeholder=state.active?'Ketik balasan untuk pelanggan…':'Jendela tertutup · template approved diperlukan';
+    input.disabled=replySendInFlight||replyBlockedAfterUnknown;
+    input.placeholder='Ketik balasan untuk pelanggan…';
   }
   if(button&&!replySendInFlight&&!replyBlockedAfterUnknown){
     button.disabled=false;
-    button.textContent=state.active?'Kirim':'Pilih Template';
-    button.onclick=state.active?sendReply:loadApprovedTemplates;
+    button.textContent='Kirim';
+    button.onclick=sendReply;
   }
 }
 let hmWaApprovedTemplates=[];
@@ -1530,12 +1513,7 @@ async function sendReply(){
   if(replySendInFlight||replyBlockedAfterUnknown)return;
   const message=input.value.trim();const filesToSend=selectedChatFiles.slice();if(!message&&!filesToSend.length){alert('Tulis pesan atau pilih foto/video terlebih dahulu.');return;}
   if(message.length>1000){alert('Pesan maksimal 1.000 karakter.');return;}
-  const windowState=getWhatsAppWindowState(active);
-  if(!windowState.active){
-    updateWhatsAppWindowUI();
-    alert('Jendela layanan WhatsApp 24 jam sudah berakhir atau belum dibuka. Pesan bebas tidak dikirim. Gunakan template WhatsApp yang disetujui Meta.');
-    return;
-  }
+  // Temporary pause: no local 24-hour pre-block. Provider still enforces WhatsApp policy.
   replySendInFlight=true;
   button.disabled=true;button.textContent='Mengirim…';
   try{

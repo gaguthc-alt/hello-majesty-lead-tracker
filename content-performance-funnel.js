@@ -16,9 +16,14 @@
    let managementCheck=false;
    try{const mgmtQ=await sb.rpc('is_management');if(mgmtQ.error)throw mgmtQ.error;managementCheck=mgmtQ.data===true;}
    catch(e){console.warn('[HM] Funnel management scope check:',e);}
-   const roleLabels=activeRoles.map(r=>String(r||'').trim().toUpperCase());
-   const isManagement=!!profile?.is_management||managementCheck||
-    roleLabels.some(r=>['MANAGEMENT','DIVISI','BUSINESS LEADER','BUSINESS LEADER HELLO MAJESTY'].includes(r));
+   // Samakan pengenalan role dengan dashboard utama: role DIVISI/Management
+   // dapat tersimpan di profile atau assignment aktif, bukan hanya getActiveRoles().
+   const normalizeRole=r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+   const assignedRoles=Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments.filter(x=>x&&x.active!==false).map(x=>x.role):[];
+   const roleLabels=[...activeRoles,...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...assignedRoles,profile?.role]
+    .map(normalizeRole).filter(Boolean);
+   const privilegedLabels=['MANAGEMENT','DIVISI','BUSINESS LEADER','BUSINESS LEADER HELLO MAJESTY'];
+   const isManagement=!!profile?.is_management||managementCheck||roleLabels.some(r=>privilegedLabels.includes(r));
    let creatorQ=sb.from('team_role_directory').select('name').eq('active',true).eq('role','CONTENT CREATOR');
    if(!isManagement){
     const viewerId=profile?.user_id||profile?.id;

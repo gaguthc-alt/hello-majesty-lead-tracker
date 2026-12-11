@@ -428,7 +428,8 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 .hm-media-chip{display:flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #dce8e4;border-radius:10px;background:#f6faf8;font-size:11px;max-width:100%}
 .hm-media-chip button{border:0;background:transparent;color:#b42318;padding:2px 4px;min-width:0!important}
 @media(max-width:760px){.hm-media-add{width:42px;height:42px}.hm-media-chip{font-size:10px}}</style></head><body>
-<header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
+<header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button id="apiCoidAccountsBtn" type="button" style="display:none" onclick="openApiCoidAccounts()">📱 Nomor API.co.id</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
+<div id="apiCoidAccountsModal" style="display:none;position:fixed;inset:0;z-index:100;background:#0b1f2b88;padding:18px;overflow:auto"><section style="max-width:760px;margin:5vh auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 18px 60px #0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b style="font-size:18px">Nomor WhatsApp API.co.id</b><div class="muted">Sinkronkan nomor terhubung dan atribusi pemiliknya.</div></div><button type="button" onclick="closeApiCoidAccounts()">Tutup</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0"><button class="btn" id="apiCoidSyncBtn" type="button" onclick="syncApiCoidAccounts()">↻ Sinkronkan Nomor</button><span class="muted" id="apiCoidSyncStatus" style="align-self:center">Belum disinkronkan.</span></div><div id="apiCoidSyncResults"></div><p class="muted">Nomor hanya diaktifkan bila cocok tepat dengan satu profil tim aktif. Nomor yang belum cocok tidak akan diberi atribusi otomatis.</p></section></div>
 <script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
 let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null,messageRefreshTimers=new Map(),unreadRefreshPromise=null,lastUnreadRefreshAt=0;
@@ -468,6 +469,26 @@ async function loadInboxProfile(){
   canInboxCS=canCS;canInboxSales=canSales;
   maskPhoneNumbers=!management;
   const contactsLink=$('contactsLink');if(contactsLink)contactsLink.style.display=management?'inline-block':'none';
+  const apiBtn=$('apiCoidAccountsBtn');if(apiBtn)apiBtn.style.display=(management||isInboxFacilitator)?'inline-block':'none';
+}
+function openApiCoidAccounts(){if(!isInboxManagement&&!isInboxFacilitator){alert('Akses hanya untuk Management atau Facilitator.');return;}$('apiCoidAccountsModal').style.display='block';}
+function closeApiCoidAccounts(){$('apiCoidAccountsModal').style.display='none';}
+async function syncApiCoidAccounts(){
+ const button=$('apiCoidSyncBtn'),status=$('apiCoidSyncStatus'),host=$('apiCoidSyncResults');
+ if(!button||button.disabled)return;
+ button.disabled=true;button.textContent='Menyinkronkan…';status.textContent='Mengambil daftar nomor dari API.co.id…';host.innerHTML='';
+ try{
+  const {data,error}=await sb.functions.invoke('api-coid-sync-accounts',{body:{}});
+  if(error)throw error;
+  if(!data?.success&&!Array.isArray(data?.synced))throw new Error(data?.error||'Sinkronisasi gagal.');
+  const synced=Array.isArray(data.synced)?data.synced:[];
+  const unmatched=Array.isArray(data.unmatched)?data.unmatched:[];
+  const errors=Array.isArray(data.errors)?data.errors:[];
+  status.textContent='Ditemukan '+(data.provider_accounts_found??0)+' nomor · '+synced.length+' tersinkron · '+unmatched.length+' belum cocok · '+errors.length+' gagal.';
+  const row=(x,ok)=>'<div style="padding:10px 12px;border:1px solid '+(ok?'#cce9dc':'#f1dfbd')+';border-radius:10px;margin:7px 0;background:'+(ok?'#f3fbf7':'#fffaf0')+'"><b>'+esc(x.phone||'Nomor tidak terbaca')+'</b><div class="muted">'+esc(x.owner||x.provider_name||x.reason||'')+(x.outlet?' · '+esc(x.outlet):'')+'</div></div>';
+  host.innerHTML=(synced.length?'<h4>Nomor berhasil dipetakan</h4>'+synced.map(x=>row(x,true)).join(''):'')+(unmatched.length?'<h4>Perlu pemetaan tim</h4>'+unmatched.map(x=>row(x,false)).join(''):'')+(errors.length?'<h4>Gagal disimpan</h4>'+errors.map(x=>row(x,false)).join(''):'')+(!synced.length&&!unmatched.length&&!errors.length?'<div class="muted">Tidak ada nomor yang dikembalikan API.co.id.</div>':'');
+ }catch(e){status.textContent='Sinkronisasi belum berhasil.';host.innerHTML='<div style="padding:12px;border:1px solid #fecaca;border-radius:10px;color:#b42318">'+esc(e?.message||'Terjadi kesalahan.')+'</div>';}
+ finally{button.disabled=false;button.textContent='↻ Sinkronkan Nomor';}
 }
 function scheduleRealtimeRefresh(conversationId=null,senderType=null){
   if(realtimeRefreshTimer)clearTimeout(realtimeRefreshTimer);

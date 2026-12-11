@@ -22,19 +22,26 @@ window.renderContentPerformance=async function(){
    const monthStart=p.start.getFullYear()+'-'+String(p.start.getMonth()+1).padStart(2,'0')+'-01';
    const adjQ=await sb.rpc('get_content_funnel_manual_adjustments',{p_month_start:monthStart});
    if(adjQ.error)throw adjQ.error;
-   // Batasi laporan ke Content Creator dalam organisasi/area akun yang sedang login.
-   const viewerId=profile?.user_id||profile?.id;
-   if(!viewerId)throw new Error('Identitas akun belum siap untuk menentukan area laporan.');
-   const viewerScopeQ=await sb.from('team_role_directory')
-    .select('organization_id,scope_type,scope_value')
-    .eq('user_id',viewerId).eq('active',true);
-   if(viewerScopeQ.error)throw viewerScopeQ.error;
-   const viewerOrgIds=[...new Set((viewerScopeQ.data||[]).map(x=>x.organization_id).filter(Boolean))];
-   if(!viewerOrgIds.length)throw new Error('Area akun belum terpetakan. Hubungi Management agar laporan tidak menampilkan data lintas area.');
-   const teamQ=await sb.from('team_role_directory')
+   // Management/Divisi berhak melihat gabungan seluruh area.
+   // Staf biasa tetap wajib memiliki pemetaan organisasi aktif dan hanya
+   // melihat Content Creator pada area organisasinya sendiri.
+   const activeRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
+   const isManagement=!!profile?.is_management||activeRoles.includes('MANAGEMENT')||activeRoles.includes('DIVISI');
+   let teamQ=sb.from('team_role_directory')
     .select('name,organization_id,scope_type,scope_value')
-    .eq('active',true).eq('role','CONTENT CREATOR')
-    .in('organization_id',viewerOrgIds);
+    .eq('active',true).eq('role','CONTENT CREATOR');
+   if(!isManagement){
+    const viewerId=profile?.user_id||profile?.id;
+    if(!viewerId)throw new Error('Identitas akun belum siap untuk menentukan area laporan.');
+    const viewerScopeQ=await sb.from('team_role_directory')
+     .select('organization_id,scope_type,scope_value')
+     .eq('user_id',viewerId).eq('active',true);
+    if(viewerScopeQ.error)throw viewerScopeQ.error;
+    const viewerOrgIds=[...new Set((viewerScopeQ.data||[]).map(x=>x.organization_id).filter(Boolean))];
+    if(!viewerOrgIds.length)throw new Error('Area akun belum terpetakan. Hubungi Management agar laporan tidak menampilkan data lintas area.');
+    teamQ=teamQ.in('organization_id',viewerOrgIds);
+   }
+   teamQ=await teamQ;
    if(teamQ.error)throw teamQ.error;
    const creatorRows=teamQ.data||[];
    const activeCreators=[...new Set(creatorRows.map(x=>{const n=String(x.name||'').trim();return ['creator buzz','buzz creative'].includes(n.toLocaleLowerCase('id'))?'Aca':n;}).filter(Boolean))];
@@ -72,8 +79,6 @@ window.renderContentPerformance=async function(){
    creatorCards.sort((a,b)=>b.leads-a.leads||a.creator.localeCompare(b.creator,'id'));
    const creatorCount=new Set(list.map(x=>String(x.creator||'').trim().toLocaleLowerCase('id')).filter(x=>x&&x!=='—')).size;
    const total=scopedRows.length+historicalTotal;
-   const activeRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
-   const isManagement=!!profile?.is_management||activeRoles.includes('MANAGEMENT')||activeRoles.includes('DIVISI');
    const trackedCount=scopedRows.filter(r=>String(r.source_confidence||'').toUpperCase()==='TRACKED_LINK').length;
    const unattributedCount=0;
    const creatorTotals={};

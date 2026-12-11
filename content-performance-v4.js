@@ -26,7 +26,17 @@ window.renderContentPerformance=async function(){
    // Staf biasa tetap wajib memiliki pemetaan organisasi aktif dan hanya
    // melihat Content Creator pada area organisasinya sendiri.
    const activeRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
-   const isManagement=!!profile?.is_management||activeRoles.includes('MANAGEMENT')||activeRoles.includes('DIVISI');
+   // Gunakan helper otorisasi server sebagai sumber kebenaran; label role di client
+   // dapat berbeda (mis. BUSINESS LEADER / DIVISI) dan tidak boleh memicu salah-scope.
+   let managementCheck=false;
+   try{
+    const mgmtQ=await sb.rpc('is_management');
+    if(mgmtQ.error)throw mgmtQ.error;
+    managementCheck=mgmtQ.data===true;
+   }catch(e){console.warn('[HM] Management scope check:',e);}
+   const roleLabels=activeRoles.map(r=>String(r||'').trim().toUpperCase());
+   const isManagement=!!profile?.is_management||managementCheck||
+    roleLabels.some(r=>['MANAGEMENT','DIVISI','BUSINESS LEADER','BUSINESS LEADER HELLO MAJESTY'].includes(r));
    let teamQ=sb.from('team_role_directory')
     .select('name,organization_id,scope_type,scope_value')
     .eq('active',true).eq('role','CONTENT CREATOR');

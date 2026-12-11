@@ -50,7 +50,7 @@ async function bootAdmin(){
  $('brandSub').textContent='Pembuat Link Katalog Resmi untuk Semua Unit Hello Majesty';
  showAdmin();
  $('openDashboard').onclick=()=>location.href='/';
- $('backDashboard').onclick=()=>location.href='/';
+ $('backDashboard').onclick=()=>{if(window.opener){window.close();return;}if(window.parent&&window.parent!==window){window.parent.postMessage({type:'HM_CLOSE_MODAL',source:'catalog'},location.origin);return;}if(history.length>1){history.back();return;}location.replace('/');};
  $('createBtn').onclick=async()=>{
   try{
    $('createBtn').disabled=true;$('createBtn').textContent='Membuat link…';

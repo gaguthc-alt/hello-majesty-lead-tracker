@@ -822,36 +822,48 @@ window.openFinanceSection=async function(section){
       const x=d?.data||{};
       let commission=Number(x.commission||x.total_commission||0);
       let commissionRows=[];
+      // Mulai Desember 2026, dashboard memakai sumber komisi yang sama
+      // dengan Komisi Tim: seluruh area, Buzz Creative satu kali, dan Content Closing.
       try{
-        const cr=await window.sb.rpc('management_team_commission_report_v2',{p_month_start:startDate});
-        if(!cr.error){
-          // Komisi Tim hanya untuk outlet operasional internal; mitra stockist tidak masuk rekap.
-          const internalCommissionOutlets=['Majesty Plaza iPhone','Majesty Refill Phone','Hello Majesty Jatim'];
+        if(startDate>='2026-12-01'){
+          const cr=await window.sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:startDate});
+          if(cr.error)throw cr.error;
+          const internalCommissionOutlets=new Set(['majesty plaza iphone','hello majesty bali','majesty refill phone','hello majesty jatim']);
           commissionRows=(Array.isArray(cr.data)?cr.data:[]).filter(row=>
-            internalCommissionOutlets.includes(String(row.outlet||'').trim())
+            internalCommissionOutlets.has(String(row.outlet||'').trim().toLowerCase())
           );
-          // CS Handover is the remainder after CS Closing; do not double-count cs_commission.
-          // Keep Payroll aligned with Komisi Tim, including Freelance Internal and Checker.
-          commission=commissionRows.reduce((sum,row)=>{
-            const handover=Number(row.cs_commission||0);
-            return sum+handover+
-              Number(row.cs_closing_commission||0)+
-              Number(row.sales_commission||0)+
-              Number(row.freelance_internal_commission||row.freelance_commission||0)+
-              Number(row.hunter_commission||0)+
-              Number(row.checker_commission||0)+
-              Number(row.content_creator_commission||0)+
-              Number(row.facilitator_commission||0);
-          },0);
+          commission=commissionRows.reduce((sum,row)=>sum+Number(row.total_commission||0),0);
+          const cc=await window.sb.rpc('management_content_closing_commission_report_v1',{p_month_start:startDate});
+          if(cc.error)throw cc.error;
+          commission+= (Array.isArray(cc.data)?cc.data:[]).reduce((sum,row)=>sum+Number(row.content_closing_commission||0),0);
+        }else{
+          const cr=await window.sb.rpc('management_team_commission_report_v2',{p_month_start:startDate});
+          if(!cr.error){
+            const internalCommissionOutlets=['Majesty Plaza iPhone','Majesty Refill Phone','Hello Majesty Jatim'];
+            commissionRows=(Array.isArray(cr.data)?cr.data:[]).filter(row=>
+              internalCommissionOutlets.includes(String(row.outlet||'').trim())
+            );
+            commission=commissionRows.reduce((sum,row)=>sum+
+              Number(row.cs_commission||0)+Number(row.cs_closing_commission||0)+
+              Number(row.sales_commission||0)+Number(row.freelance_internal_commission||row.freelance_commission||0)+
+              Number(row.hunter_commission||0)+Number(row.checker_commission||0)+
+              Number(row.content_creator_commission||0)+Number(row.facilitator_commission||0),0);
+          }
         }
       }catch(e){console.warn('[HM] Commission report:',e);}
       // Laba outlet memakai sumber resmi transaksi closing yang valid, dengan periode WITA.
       let totalProfit=0, profitRows=[];
       try{
-        const pr=await window.sb.rpc('management_commission_outlet_profit_v1',{p_month_start:startDate});
-        if(pr.error)throw pr.error;
-        const allowedProfitOutlets=['Majesty Plaza iPhone','Majesty Refill Phone','Hello Majesty Jatim'];
-        profitRows=(Array.isArray(pr.data)?pr.data:[]).filter(row=>allowedProfitOutlets.includes(String(row.outlet||'').trim()));
+        if(startDate>='2026-12-01'){
+          const pr=await window.sb.rpc('management_commission_organization_profit_v1',{p_month_start:startDate});
+          if(pr.error)throw pr.error;
+          profitRows=Array.isArray(pr.data)?pr.data:[];
+        }else{
+          const pr=await window.sb.rpc('management_commission_outlet_profit_v1',{p_month_start:startDate});
+          if(pr.error)throw pr.error;
+          const allowedProfitOutlets=['Majesty Plaza iPhone','Majesty Refill Phone','Hello Majesty Jatim'];
+          profitRows=(Array.isArray(pr.data)?pr.data:[]).filter(row=>allowedProfitOutlets.includes(String(row.outlet||'').trim()));
+        }
         totalProfit=profitRows.reduce((sum,row)=>sum+Number(row.outlet_profit||0),0);
       }catch(e){console.warn('[HM] Outlet profit summary:',e);}
       const commissionPct=totalProfit>0?(commission/totalProfit)*100:0;

@@ -470,28 +470,39 @@ async function loadInboxProfile(){
   const contactsLink=$('contactsLink');if(contactsLink)contactsLink.style.display=management?'inline-block':'none';
 }
 function scheduleRealtimeRefresh(conversationId=null,senderType=null){
+  // Perubahan satu percakapan cukup menyegarkan baris tersebut, bukan seluruh inbox.
+  if(conversationId){
+    scheduleMessageRefresh(conversationId,senderType);
+    return;
+  }
+  // Full sync hanya untuk bootstrap/reconnect, bukan untuk setiap perubahan database.
   if(realtimeRefreshTimer)clearTimeout(realtimeRefreshTimer);
-  realtimeRefreshTimer=setTimeout(async()=>{
-    const activeId=active?.id||null;
-    const inboundForActive=senderType==='CUSTOMER'&&activeId&&(!conversationId||activeId===conversationId);
-    await load(true);
-    if(activeId&&active?.id===activeId&&conversationId===activeId){
-      // Muat histori hanya untuk percakapan yang menerima event baru.
-      await loadMessages(true);
-      const messagePane=$('msgs');
-      const chatVisible=document.visibilityState==='visible'&&!!messagePane&&messagePane.getClientRects().length>0;
-      if(inboundForActive&&chatVisible){
-        await markConversationRead(activeId);
-        await refreshUnreadCounts(true);
-        renderList();
-      }
-    }
-  },700);
+  realtimeRefreshTimer=setTimeout(()=>load(true),700);
 }
 async function refreshOneConversation(conversationId,senderType=null){
-  const row=rows.find(c=>String(c.id)===String(conversationId));
-  if(!row){await load(true);return;}
+  let row=rows.find(c=>String(c.id)===String(conversationId));
   try{
+    // Ambil hanya metadata percakapan yang berubah. RLS tetap menentukan baris
+    // yang boleh dilihat pengguna; tidak ada bypass atau perubahan hak akses.
+    const {data:conversation,error:conversationError}=await withInboxTimeout(
+      sb.from('chat_conversations')
+        .select('id,customer_name,customer_phone,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,cs_claim_enabled')
+        .eq('id',conversationId).maybeSingle(),
+      'Memperbarui percakapan',8000
+    );
+    if(conversationError)throw conversationError;
+    if(!conversation){
+      if(row){rows=rows.filter(c=>String(c.id)!==String(conversationId));renderList();}
+      else await load(true);
+      return;
+    }
+    if(!row){
+      // Percakapan baru/baru menjadi terlihat: satu kali bootstrap diperlukan
+      // agar urutan dan filter inbox tetap konsisten.
+      await load(true);
+      return;
+    }
+    Object.assign(row,conversation);
     const {data,error}=await withInboxTimeout(
       sb.rpc('hm_get_latest_chat_previews',{p_conversation_ids:[conversationId]}),
       'Memuat pesan terakhir',8000
@@ -517,7 +528,6 @@ async function refreshOneConversation(conversationId,senderType=null){
     if(active?.id===conversationId)renderHead();
   }catch(error){
     console.warn('Pembaruan percakapan gagal:',error);
-    // Fallback only for this conversation's failed lightweight refresh.
     await load(true);
   }
 }
@@ -541,8 +551,12 @@ function connectInboxRealtime(){
       const conversationId=payload?.new?.id||payload?.old?.id||null;
       scheduleRealtimeRefresh(conversationId);
     })
-    .on('postgres_changes',{event:'*',schema:'public',table:'leads'},()=>{
-      scheduleRealtimeRefresh(null);
+    .on('postgres_changes',{event:'*',schema:'public',table:'leads'},payload=>{
+      const leadId=payload?.new?.id||payload?.old?.id||null;
+      if(!leadId)return;
+      // Refresh hanya percakapan yang terhubung ke lead yang berubah.
+      rows.filter(c=>String(c.lead_id||'')===String(leadId))
+        .forEach(c=>scheduleRealtimeRefresh(c.id));
     })
     .subscribe(status=>{
       realtimeConnected=status==='SUBSCRIBED';

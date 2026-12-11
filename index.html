@@ -2579,6 +2579,15 @@ async function start(u,authClient){
   window.hmRoleAssignments=assignments;
   const areaAssignments=assignments.filter(a=>String(a.scope_type||'').trim().toUpperCase()==='AREA'&&a.organization_id);
   window.hmOperatingOrgIds=[...new Set(areaAssignments.map(a=>String(a.organization_id||'')).filter(Boolean))];
+  // Buzz Creative: Komisi Saya hanya untuk akun induk (OWNER), bukan akun anggota.
+  const buzzOrgId='2e0628f6-48a5-4d82-aaf9-471875ddb6f6';
+  const buzzMembershipRows=await fetchJson(
+   SUPABASE_URL+'/rest/v1/organization_members?user_id=eq.'+encodeURIComponent(u.id)+'&organization_id=eq.'+buzzOrgId+'&active=eq.true&select=member_role',
+   'Keanggotaan Buzz Creative'
+  );
+  const buzzMembership=Array.isArray(buzzMembershipRows)?buzzMembershipRows:[];
+  window.hmBuzzCreativeMember=buzzMembership.length>0;
+  window.hmBuzzCreativeOwner=buzzMembership.some(m=>String(m.member_role||'').trim().toUpperCase()==='OWNER');
   // Compatibility data for older dashboard modules; membership itself is no longer queried or authoritative.
   window.hmOperatingOrgMemberships=areaAssignments.map(a=>({organization_id:a.organization_id,member_name:profile.name,primary_role:a.role}));
   hmDashboardOpened=false;
@@ -4379,6 +4388,8 @@ function renderRoleHome(){
  // Management melihat seluruh modul utama.
  const isAtmadita=stockistUser;
  const cards=[],add=(icon,title,desc,fn)=>{
+  // Komisi Saya pada Buzz Creative hanya tampil untuk akun induk berstatus OWNER.
+  if(title==='Komisi Saya' && window.hmBuzzCreativeMember && !window.hmBuzzCreativeOwner)return;
   // Sementara, menu Finance global hanya menyisakan Kas & Bank dan Payroll/Payroll & Komisi.
   // Ini hanya mengatur navigasi; tidak mengubah data, transaksi, atau hak akses database.
   const financeHiddenTitles=['Finance','Laporan Finance','Hutang & Piutang','Accounting','Konfirmasi Pencairan Finance'];
@@ -4572,6 +4583,8 @@ function renderRoleHome(){
    add('⚡','Quick Action','Akses cepat pekerjaan utama','hmOpenQuickAction()');
    add('🤖','Tanya AI','Bantuan operasional Hello Majesty','openAI()');
  }
+ // Akun induk Buzz Creative selalu mendapat Komisi Saya, tanpa menu khusus tim.
+ if(window.hmBuzzCreativeOwner)add('💰','Komisi Saya','Komisi pribadi akun induk Buzz Creative','openCommission()');
  if(!mg && !stockistUser && (hunter || checker)){
    add('🧑‍💼','Stock Hunter & Checker','Pantau unit READY dengan penugasan Hunter dan Checker','openHunterStock()');
  }

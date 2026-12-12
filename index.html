@@ -7810,6 +7810,12 @@ async function salesResult(id){
  const stockOutlets=[...new Set(stockOptionRows.map(x=>x.outlet).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  if(outletAccessRpc.error)throw new Error('Gagal memuat daftar outlet penjualan yang diizinkan: '+outletAccessRpc.error.message);
  const accessibleSalesOutlets=(isStockWalkinClosing?[...new Set(rows.map(x=>String(x.outlet||'').trim()).filter(Boolean))]:(outletAccessRpc.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean));
+ // Role Sales yang dimatikan menghentikan claim baru, tetapi tidak mencabut lead HANDLE
+ // yang sudah menjadi tanggung jawab akun ini sebelumnya.
+ const isExistingSalesOwner=String(l.sales_claimed_by||'').trim().toLowerCase()===String(profile?.name||'').trim().toLowerCase()
+   && String(l.status_lead||'').trim().toUpperCase()==='HANDLE'
+   && String(l.outlet||'').trim()!=='';
+ if(!accessibleSalesOutlets.length&&isExistingSalesOwner)accessibleSalesOutlets.push(String(l.outlet).trim());
  if(!accessibleSalesOutlets.length)throw new Error('Akun ini belum memiliki outlet penjualan aktif pada area organisasinya.');
  const initialStockId=String(window.hmWalkinStockId||'');
  const initialStock=rows.find(x=>String(x.id)===initialStockId);

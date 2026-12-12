@@ -415,10 +415,41 @@ public class MainActivity extends Activity {
                 StringBuilder hash = new StringBuilder();
                 for (byte value : digest) hash.append(String.format("%02x", value & 0xff));
                 android.content.SharedPreferences pushPrefs = getSharedPreferences("hello_majesty_native", MODE_PRIVATE);
+                // Local preferences are only a cache. The server may have disabled this
+                // exact token after Firebase returned UNREGISTERED, so verify server state
+                // before skipping registration. Re-enable only this device when needed.
                 if (userId.equals(pushPrefs.getString("push_registered_user_id", "")) &&
                     hash.toString().equals(pushPrefs.getString("push_registered_endpoint_hash", ""))) {
-                    Log.i("HelloMajestyPush", "Subscription unchanged; skipping duplicate database upsert.");
-                    return;
+                    HttpURLConnection checkConnection = null;
+                    try {
+                        String checkUrl = "https://ksowzhhmzrumyciehuyv.supabase.co/rest/v1/hm_push_subscriptions?select=enabled&user_id=eq."
+                            + Uri.encode(userId) + "&endpoint_hash=eq." + Uri.encode(hash.toString()) + "&limit=1";
+                        checkConnection = (HttpURLConnection) new URL(checkUrl).openConnection();
+                        checkConnection.setRequestMethod("GET");
+                        checkConnection.setConnectTimeout(10000);
+                        checkConnection.setReadTimeout(10000);
+                        checkConnection.setRequestProperty("apikey", "sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW");
+                        checkConnection.setRequestProperty("Authorization", "Bearer " + accessToken);
+                        int checkStatus = checkConnection.getResponseCode();
+                        if (checkStatus >= 200 && checkStatus < 300) {
+                            StringBuilder checkBody = new StringBuilder();
+                            try (java.io.InputStream input = checkConnection.getInputStream();
+                                 java.io.BufferedReader reader = new java.io.BufferedReader(
+                                     new java.io.InputStreamReader(input, StandardCharsets.UTF_8))) {
+                                String line;
+                                while ((line = reader.readLine()) != null) checkBody.append(line);
+                            }
+                            JSONArray existing = new JSONArray(checkBody.toString());
+                            if (existing.length() > 0 && existing.getJSONObject(0).optBoolean("enabled", false)) {
+                                Log.i("HelloMajestyPush", "Server confirms this device subscription is active; skipping duplicate upsert.");
+                                return;
+                            }
+                        }
+                    } catch (Exception checkError) {
+                        Log.w("HelloMajestyPush", "Could not verify cached push subscription; will safely upsert it.", checkError);
+                    } finally {
+                        if (checkConnection != null) checkConnection.disconnect();
+                    }
                 }
                 JSONObject payload = new JSONObject();
                 payload.put("user_id", userId);

@@ -2662,7 +2662,15 @@ if(typeof hmRenderHomePerformance==='function'){ void hmRenderHomePerformance();
   // Re-apply only the safe dashboard render path; do not let a module
   // visibility error blank the authenticated home screen.
   try{applyRoleVisibility();}catch(e){console.warn('[HM] Final visibility pass skipped:',e);}
-  try{await loadLeads();await openUrl();}
+  try{await loadLeads();await openUrl();
+   const approvalParams=new URLSearchParams(window.location.search);
+   if(approvalParams.get('open')==='inventory-approvals'){
+    await hmOpenInventoryApprovalDirect();
+    approvalParams.delete('open');approvalParams.delete('stock_id');
+    const cleanUrl=window.location.pathname+(approvalParams.toString()?'?'+approvalParams.toString():'')+window.location.hash;
+    window.history.replaceState({},'',cleanUrl);
+   }
+  }
   catch(ex){
    console.error('[HM] Dashboard load error',ex);
    $('loginErr').textContent='Login berhasil, tetapi dashboard gagal dimuat: '+(ex?.message||ex);

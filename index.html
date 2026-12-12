@@ -7553,9 +7553,29 @@ async function handoverService(id){
  const l=leads.find(v=>String(v.lead_id)===String(id))||x.data;
  if(l){navigator.clipboard?.writeText(serviceHandoverMessage(l)).catch(()=>{});waShare(serviceHandoverMessage(l));}
 }
-function share(id){
+async function hmLeadFacilitatorName(l){
+ let name=String(l?.facilitator_name||'').trim();
+ const facilitatorId=String(l?.facilitator_user_id||'').trim();
+ if(facilitatorId){
+  const {data,error}=await sb.from('team_profiles').select('name').eq('user_id',facilitatorId).maybeSingle();
+  if(!error&&data?.name)name=String(data.name).trim();
+ }
+ if(!name&&l?.content_creator){
+  const {data:assignment,error}=await sb.from('content_creator_facilitator_assignments')
+   .select('facilitator_user_id').eq('active',true)
+   .ilike('content_creator_name',String(l.content_creator).trim())
+   .order('updated_at',{ascending:false}).limit(1).maybeSingle();
+  if(!error&&assignment?.facilitator_user_id){
+   const {data}=await sb.from('team_profiles').select('name').eq('user_id',assignment.facilitator_user_id).maybeSingle();
+   if(data?.name)name=String(data.name).trim();
+  }
+ }
+ return name||'-';
+}
+async function share(id){
  const l=leads.find(x=>x.lead_id===id);
  if(!l)return alert('Lead tidak ditemukan. Silakan refresh terlebih dahulu.');
+ const facilitatorName=await hmLeadFacilitatorName(l);
  const link='https://app.hello-majesty.com/?claim='+encodeURIComponent(id);
  const d=l.initial_data||{};
  const nl=String.fromCharCode(10);
@@ -7575,7 +7595,7 @@ function share(id){
  }
  const rawOutlet=String(l.outlet||'').trim();
  const sourceUnit=({'jatim':'Hello Majesty Jatim','majesty plaza iphone':'Hello Majesty Bali'}[rawOutlet.toLowerCase()]||rawOutlet||'-');
- lines.push('','🏢 *SUMBER LEAD*','Unit: '+sourceUnit,'Content Creator: '+(l.content_creator||'-'),'CS: '+(l.cs_claimed_by||l.cs||'-'),'','📌 Buka link untuk melihat detail dan CLAIM:',link,'','Hello Majesty','Management System','Built on Trust');
+ lines.push('','🏢 *SUMBER LEAD*','Unit: '+sourceUnit,'Content Creator: '+(l.content_creator||'-'),'CS: '+(l.cs_claimed_by||l.cs||'-'),'Fasilitator: '+facilitatorName,'','📌 Buka link untuk melihat detail dan CLAIM:',link,'','Hello Majesty','Management System','Built on Trust');
  const msg=lines.join(nl);
  navigator.clipboard?.writeText(msg).catch(()=>{});
  location.href='https://wa.me/?text='+encodeURIComponent(msg);

@@ -123,46 +123,30 @@ public class MainActivity extends Activity {
                 if (uploadCallback != null) uploadCallback.onReceiveValue(null);
                 uploadCallback = callback;
                 try {
-                    Intent picker;
+                    // Explicit document picker avoids OEM WebView chooser issues with mixed media.
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("*/*");
+                    picker.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                    picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
-                        picker = params.createIntent();
-                    } catch (Exception createError) {
-                        Log.w("HelloMajestyUpload", "Default WebView picker unavailable; using document picker.", createError);
-                        picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                        picker.addCategory(Intent.CATEGORY_OPENABLE);
-                        String[] accepted = params.getAcceptTypes();
-                        ArrayList<String> mimeTypes = new ArrayList<>();
-                        if (accepted != null) {
-                            for (String item : accepted) {
-                                if (item == null) continue;
-                                for (String type : item.split(",")) {
-                                    String normalized = type.trim();
-                                    if (normalized.startsWith(".")) {
-                                        if (normalized.matches("(?i)\\.(jpg|jpeg)$")) mimeTypes.add("image/jpeg");
-                                        else if (normalized.equalsIgnoreCase(".png")) mimeTypes.add("image/png");
-                                        else if (normalized.equalsIgnoreCase(".webp")) mimeTypes.add("image/webp");
-                                        else if (normalized.equalsIgnoreCase(".mp4")) mimeTypes.add("video/mp4");
-                                    } else if (normalized.contains("/")) mimeTypes.add(normalized);
-                                }
-                            }
-                        }
-                        if (mimeTypes.isEmpty()) picker.setType("*/*");
-                        else if (mimeTypes.size() == 1) picker.setType(mimeTypes.get(0));
-                        else {
-                            picker.setType("*/*");
-                            picker.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toArray(new String[0]));
-                        }
-                        if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
-                            picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                        }
+                        startActivityForResult(picker, FILE_CHOOSER_REQUEST);
+                    } catch (ActivityNotFoundException noDocumentPicker) {
+                        Log.w("HelloMajestyUpload", "Document picker unavailable; falling back to content picker.", noDocumentPicker);
+                        Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                        fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                        fallback.setType("*/*");
+                        fallback.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                        fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        startActivityForResult(fallback, FILE_CHOOSER_REQUEST);
                     }
-                    startActivityForResult(picker, FILE_CHOOSER_REQUEST);
                     return true;
                 } catch (ActivityNotFoundException | SecurityException error) {
                     Log.e("HelloMajestyUpload", "No Android media picker could be opened.", error);
-                    uploadCallback.onReceiveValue(null);
+                    if (uploadCallback != null) uploadCallback.onReceiveValue(null);
                     uploadCallback = null;
-                    Toast.makeText(MainActivity.this, "Galeri tidak dapat dibuka. Periksa aplikasi Foto/Galeri di perangkat.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this, "Galeri/file picker tidak dapat dibuka. Periksa aplikasi Foto atau File di perangkat.", Toast.LENGTH_LONG).show();
                     return true;
                 }
             }
@@ -534,7 +518,18 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER_REQUEST && uploadCallback != null) {
-            Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<Uri> selected = new ArrayList<>();
+                if (data.getClipData() != null) {
+                    for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                        Uri uri = data.getClipData().getItemAt(i).getUri();
+                        if (uri != null && !selected.contains(uri)) selected.add(uri);
+                    }
+                }
+                if (data.getData() != null && !selected.contains(data.getData())) selected.add(data.getData());
+                if (!selected.isEmpty()) results = selected.toArray(new Uri[0]);
+            }
             uploadCallback.onReceiveValue(results);
             uploadCallback = null;
         }

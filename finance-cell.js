@@ -262,11 +262,15 @@ window.openPartnerSettlementWorkflow=async function(){
    if(!groups.size)return alert('Pilih barang SOLD atau pastikan ada penyesuaian settlement tertunda.');
    if(selectedPartner!=='__ALL__'&&[...groups.keys()].some(v=>v.toLowerCase()!==selectedPartner.toLowerCase()))return alert('Ada barang dari stockist lain. Muat ulang daftar untuk stockist yang dipilih.');
    const user=await window.sb.auth.getUser();if(user.error||!user.data.user)return alert('Sesi login tidak ditemukan.');
+   const expectedBatchAmount=[...groups.values()].reduce((sum,g)=>sum+g.items.reduce((n,v)=>n+Number(v.capital_due||v.cost||0),0)+g.adjustments.reduce((n,v)=>n+Number(v.amount||0),0),0);
+   const batchInsert=await window.sb.from('partner_settlement_batches').insert({amount:expectedBatchAmount,payment_method:paymentMethod,status:'DRAFT',created_by:user.data.user.id,note:'Satu transfer bank gabungan; rincian kewajiban dipisahkan per stockist.'}).select('id').single();
+   if(batchInsert.error)return alert('Batch transfer gabungan gagal dibuat: '+batchInsert.error.message);
+   const batchId=batchInsert.data.id;
    const createdIds=[],messages=[];
    try{
     for(const [partnerName,group] of groups){
      const baseAmount=group.items.reduce((n,v)=>n+Number(v.capital_due||v.cost||0),0);
-     const header=await window.sb.from('partner_settlements').insert({partner_name:partnerName,outlet:o,settlement_type:'CAPITAL',settlement_date:new Date().toISOString().slice(0,10),amount:baseAmount,status:'DRAFT',payment_method:paymentMethod,created_by:user.data.user.id,note:'Draft pengajuan barang SOLD; metode pembayaran Transfer Bank; menunggu transfer Management/Admin.'}).select('id').single();
+     const header=await window.sb.from('partner_settlements').insert({partner_name:partnerName,outlet:o,settlement_type:'CAPITAL',settlement_date:new Date().toISOString().slice(0,10),amount:baseAmount,status:'DRAFT',payment_method:paymentMethod,created_by:user.data.user.id,settlement_batch_id:batchId,note:'Rincian kewajiban batch transfer gabungan '+batchId+'; metode pembayaran Transfer Bank.'}).select('id').single();
      if(header.error)throw new Error('Gagal membuat draft '+partnerName+': '+header.error.message);
      createdIds.push(header.data.id);
      if(group.items.length){const itemRows=group.items.map(v=>({settlement_id:header.data.id,stock_unit_id:v.stock_unit_id||null,historical_stock_detail_id:v.historical_stock_detail_id||null,capital_amount:Number(v.capital_due||v.cost||0),profit_amount:0,partner_profit_share:0}));const ins=await window.sb.from('partner_settlement_items').insert(itemRows);if(ins.error)throw new Error('Rincian '+partnerName+' gagal disimpan: '+ins.error.message);}
@@ -276,9 +280,11 @@ window.openPartnerSettlementWorkflow=async function(){
      const adjustmentText=adjustmentAmount?'\\n• Penyesuaian koreksi: '+money(adjustmentAmount):'';
      messages.push('*'+partnerName+'*\\n• Outlet: '+o+'\\n• Jumlah unit: '+group.items.length+adjustmentText+'\\n• Modal barang: '+money(baseAmount)+'\\n• Total settlement: '+money(amount)+'\\n• Pembayaran: Transfer Bank\\n• ID: '+header.data.id);
     }
-   }catch(err){if(createdIds.length)await window.sb.from('partner_settlements').delete().in('id',createdIds);return alert('Draft dibatalkan agar tidak tersimpan sebagian. '+String(err?.message||err));}
-   const msg='*PERMINTAAN KONFIRMASI SETTLEMENT*\\n*HELLO MAJESTY*\\n\\n'+messages.join('\\n\\n')+'\\n\\n*REKENING TUJUAN TRANSFER*\\nBank BCA\\nNo. Rekening: 3850541492\\nAtas Nama: Dwi Prasetyawan\\n\\nMohon konfirmasi nominal sebelum transfer dilakukan.\\n\\n*HELLO MAJESTY*\\n— Built on Trust.';
-   await waCopy(msg);alert(createdIds.length+' draft settlement berhasil dibuat, terpisah per stockist. Metode pembayaran: Transfer Bank.');window.openPartnerSettlementWorkflow();
+    const batchUpdate=await window.sb.from('partner_settlement_batches').update({amount:expectedBatchAmount,note:'Batch '+batchId+' memuat '+createdIds.length+' rincian kewajiban stockist.'}).eq('id',batchId);
+    if(batchUpdate.error)throw new Error('Total batch gagal diperbarui: '+batchUpdate.error.message);
+   }catch(err){if(createdIds.length)await window.sb.from('partner_settlements').delete().in('id',createdIds);await window.sb.from('partner_settlement_batches').delete().eq('id',batchId);return alert('Draft dibatalkan agar tidak tersimpan sebagian. '+String(err?.message||err));}
+   const msg='*PERMINTAAN KONFIRMASI SETTLEMENT — TRANSFER GABUNGAN*\nBatch ID: '+batchId+'\n\n\\n*HELLO MAJESTY*\\n\\n'+messages.join('\\n\\n')+'\\n\\n*REKENING TUJUAN TRANSFER*\\nBank BCA\\nNo. Rekening: 3850541492\\nAtas Nama: Dwi Prasetyawan\\n\\nMohon konfirmasi nominal sebelum transfer dilakukan.\\n\\n*HELLO MAJESTY*\\n— Built on Trust.';
+   await waCopy(msg);alert('Satu batch transfer gabungan berhasil dibuat. '+createdIds.length+' rincian kewajiban tetap terpisah per stockist. Batch ID: '+batchId);window.openPartnerSettlementWorkflow();
   };
   x.b.querySelectorAll('[data-set-capital-transfer]').forEach(b=>b.onclick=async()=>{
    const id=b.dataset.setCapitalTransfer,account=x.b.querySelector('[data-set-cash="'+id+'"]')?.value,ref=x.b.querySelector('[data-set-ref="'+id+'"]')?.value?.trim()||'',note=x.b.querySelector('[data-set-note="'+id+'"]')?.value?.trim()||'';

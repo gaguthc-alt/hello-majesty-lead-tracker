@@ -92,15 +92,20 @@ function openBrochureUpload(defaultBrand){
   const brand=String(defaultBrand||hmSelectedBrochureBrand||'').trim();
   const isIphone=brand.toLowerCase()==='iphone';
   if(!hmBrochureCanManage())return alert('Hanya Management atau Facilitator yang dapat upload brosur.');
-  $('mt').textContent='＋ Upload Brosur';
-  $('mb').innerHTML=
+  const inlinePanel=document.getElementById('hmMenuPanel');
+  const inlineBody=document.getElementById('hmMenuPanelBody');
+  const inlineActive=!!(inlinePanel&&inlineBody&&!inlinePanel.classList.contains('hidden'));
+  const target=inlineActive?inlineBody:$('mb');
+  if(inlineActive){const heading=document.getElementById('hmMenuPanelTitle');if(heading)heading.textContent='＋ Upload Brosur';}
+  else $('mt').textContent='＋ Upload Brosur';
+  target.innerHTML=
     (isIphone?'<input id="brochureBrand" type="hidden" value="Iphone"><div class="small" style="margin-bottom:10px">Kategori: iPhone</div>':'<label>Merk</label><input id="brochureBrand" value="'+esc(brand)+'" placeholder="Contoh: Samsung">')+
     '<label>Judul Brosur (opsional)</label><input id="brochureTitle" placeholder="'+(isIphone?'Contoh: iPhone 18 Desember 2026':'Contoh: Samsung Oktober 2026')+'">'+
     '<label>Foto Brosur</label><input id="brochureFile" type="file" accept="image/jpeg,image/png,image/webp">'+
     '<div class="small" style="margin-top:6px">Format JPG, PNG atau WebP • maksimal 8 MB.</div>'+
     '<button class="success" style="margin-top:12px" type="button" onclick="saveBrochure()">Upload Brosur</button>';
-  $('modal').classList.remove('hidden');
-  hmFocusBrochurePanel();
+  if(!inlineActive){$('modal').classList.remove('hidden');hmFocusBrochurePanel();}
+  else requestAnimationFrame(()=>inlinePanel.scrollIntoView({behavior:'smooth',block:'start'}));
 }
 async function saveBrochure(){
   if(!(await hmEnsureBrochureAccess()))return alert('Hanya Management atau Facilitator yang dapat upload brosur.');

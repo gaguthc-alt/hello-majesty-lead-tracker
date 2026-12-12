@@ -4743,7 +4743,7 @@ function renderRoleHome(){
    const target=document.getElementById('hmStockistProfileLive');if(!target)return;
    const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
    const money=v=>'Rp '+Number(v||0).toLocaleString('id-ID');
-  const normSettleFilter=v=>String(v??'').trim().replace(/\\s+/g,' ').toLocaleLowerCase('id-ID');
+  const normSettleFilter=v=>String(v??'').trim().replace(/\s+/g,' ').toLocaleLowerCase('id-ID');
    try{
     if(!window.sb)throw new Error('Koneksi database belum siap.');
     const [supRes,unitRes,histRes,settleRes]=await Promise.all([

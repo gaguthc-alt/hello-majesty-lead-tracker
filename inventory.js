@@ -128,9 +128,7 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
  const can=!!profile?.is_management||isAdmin;
  if(!can)return alert('Persetujuan Walk-In hanya untuk Management atau Admin outlet.');
  const reviewerOutlets=(!profile?.is_management&&isAdmin)
-   ? [...new Set((Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[])
-      .filter(a=>a?.active!==false&&String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN '))
-      .map(a=>String(a.scope_value||'').trim().toUpperCase()).filter(Boolean))]
+   ? (Array.isArray(inventoryReceiveAllowedOutlets)?inventoryReceiveAllowedOutlets:[]).map(x=>String(x||'').trim().toUpperCase()).filter(Boolean)
    : [];
  const reviewerOutletSet=new Set(reviewerOutlets);
 

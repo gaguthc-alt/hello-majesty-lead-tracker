@@ -239,8 +239,11 @@ public class MainActivity extends Activity {
                 Intent open;
                 Uri releaseUri = Uri.parse(downloadUrl);
                 String releaseHost = releaseUri.getHost() == null ? "" : releaseUri.getHost().toLowerCase(Locale.US);
+                String releasePath = releaseUri.getEncodedPath() == null ? "" : releaseUri.getEncodedPath();
                 boolean trustedReleaseUrl = "https".equals(releaseUri.getScheme()) &&
-                    ("github.com".equals(releaseHost) || "objects.githubusercontent.com".equals(releaseHost));
+                    (("github.com".equals(releaseHost) &&
+                      releasePath.startsWith("/gaguthc-alt/hello-majesty-lead-tracker/releases/download/")) ||
+                     "objects.githubusercontent.com".equals(releaseHost));
                 if (trustedReleaseUrl) {
                     // Open the verified release asset outside the WebView so Android/browser
                     // can handle the APK download instead of routing back to the app homepage.

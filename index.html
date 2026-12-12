@@ -4743,7 +4743,6 @@ function renderRoleHome(){
    const target=document.getElementById('hmStockistProfileLive');if(!target)return;
    const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
    const money=v=>'Rp '+Number(v||0).toLocaleString('id-ID');
-  const normSettleFilter=v=>String(v??'').trim().replace(/\s+/g,' ').toLocaleLowerCase('id-ID');
    try{
     if(!window.sb)throw new Error('Koneksi database belum siap.');
     const [supRes,unitRes,histRes,settleRes]=await Promise.all([
@@ -5013,6 +5012,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
   // Form pemilihan unit SOLD hanya tersedia untuk Management. Akun mitra hanya melihat riwayat dan aksi konfirmasi.
   if(!isStockistUser){
   const partnerSel=document.getElementById('hmSettlePartner');
+  const normSettleFilter=v=>String(v??'').trim().replace(/\s+/g,' ').toLocaleLowerCase('id-ID');
   const outletSel=document.getElementById('hmSettleOutlet');
   outletSel.value=(isFacilitatorUser||isOutletAdmin)?outletScope:'ALL';
   if(isFacilitatorUser||isOutletAdmin){outletSel.disabled=true;outletSel.title='Pengajuan hanya untuk outlet sesuai scope Admin/Fasilitator';}

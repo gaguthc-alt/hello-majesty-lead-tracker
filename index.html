@@ -7724,7 +7724,7 @@ async function salesResult(id){
  stockOptionRows.sort((a,b)=>stockBrandRank(a.product)-stockBrandRank(b.product)||stockConditionRank(a)-stockConditionRank(b)||stockGeneration(b)-stockGeneration(a)||stockVariantRank(a)-stockVariantRank(b)||stockCapacity(a)-stockCapacity(b)||String(a.product||'').localeCompare(String(b.product||''),'id',{numeric:true,sensitivity:'base'})||a.color.localeCompare(b.color,'id',{sensitivity:'base'}));
  const stockOutlets=[...new Set(stockOptionRows.map(x=>x.outlet).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  if(outletAccessRpc.error)throw new Error('Gagal memuat daftar outlet penjualan yang diizinkan: '+outletAccessRpc.error.message);
- const accessibleSalesOutlets=(outletAccessRpc.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean);
+ const accessibleSalesOutlets=(isStockWalkinClosing?[...new Set(rows.map(x=>String(x.outlet||'').trim()).filter(Boolean))]:(outletAccessRpc.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean));
  if(!accessibleSalesOutlets.length)throw new Error('Akun ini belum memiliki outlet penjualan aktif pada area organisasinya.');
  const initialStockId=String(window.hmWalkinStockId||'');
  const initialStock=rows.find(x=>String(x.id)===initialStockId);

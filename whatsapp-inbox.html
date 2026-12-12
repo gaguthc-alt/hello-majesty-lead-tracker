@@ -653,11 +653,16 @@ async function load(quiet=false,force=false){
     let assignedServiceLeadIds=new Set();
     if(canInboxTechnician&&profile?.name){
       const {data:serviceLeads,error:serviceLeadError}=await withInboxTimeout(
-        sb.from('leads').select('id').eq('need_type','SERVICE').eq('service_pic',profile.name).limit(500),
+        sb.from('leads').select('id,service_pic,service_claimed_by').eq('need_type','SERVICE').limit(1000),
         'Memuat penugasan SERVICE',10000
       );
       if(serviceLeadError)throw serviceLeadError;
-      assignedServiceLeadIds=new Set((serviceLeads||[]).map(x=>String(x.id)));
+      // Cocokkan PIC dengan nama teknisi dan UID claim agar tetap terbaca
+      // walau salah satu kolom PIC lama belum tersinkron.
+      assignedServiceLeadIds=new Set((serviceLeads||[])
+        .filter(x=>String(x.service_pic||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase()
+          ||String(x.service_claimed_by||'')===String(me.id))
+        .map(x=>String(x.id)));
     }
     let conversationQuery=sb.from('chat_conversations').select('id,customer_name,customer_phone,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,cs_claim_enabled');
     if(!isInboxManagement&&!isInboxFacilitator){

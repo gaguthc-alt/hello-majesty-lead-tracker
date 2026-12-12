@@ -127,7 +127,12 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
  const isAdmin=roles.some(r=>r.startsWith('ADMIN '));
  const can=!!profile?.is_management||isAdmin;
  if(!can)return alert('Persetujuan Walk-In hanya untuk Management atau Admin outlet.');
- const reviewerOutlet=(!profile?.is_management&&isAdmin)?String(profile?.outlet||'').trim():null;
+ const reviewerOutlets=(!profile?.is_management&&isAdmin)
+   ? [...new Set((Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[])
+      .filter(a=>a?.active!==false&&String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN '))
+      .map(a=>String(a.scope_value||'').trim().toUpperCase()).filter(Boolean))]
+   : [];
+ const reviewerOutletSet=new Set(reviewerOutlets);
 
  const [w,sale]=await Promise.all([
    sb.from('walkin_sale_approvals').select('id,stock_unit_id,requested_by,requested_at,sale_price,status,sales_user_ids').eq('status','PENDING').order('requested_at',{ascending:false}),
@@ -146,11 +151,11 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
  if(s.error)return showWalkinApprovalError(s.error);
  const stocks=s.data||[];
  const allowedStockIds=new Set(
-   reviewerOutlet
-     ? stocks.filter(x=>String(x.outlet||'').trim()===reviewerOutlet).map(x=>x.id)
-     : stocks.map(x=>x.id)
+   reviewerOutletSet.size
+     ? stocks.filter(x=>reviewerOutletSet.has(String(x.outlet||'').trim().toUpperCase())).map(x=>x.id)
+     : (profile?.is_management?stocks.map(x=>x.id):[])
  );
- const rows=allRows.filter(x=>!reviewerOutlet||allowedStockIds.has(x.stock_unit_id));
+ const rows=allRows.filter(x=>profile?.is_management||allowedStockIds.has(x.stock_unit_id));
  const pids=[...new Set(stocks.map(x=>x.product_id).filter(Boolean))];
  const pr=pids.length?await sb.from('product_master').select('id,product,variant').in('id',pids):{data:[]};
  const products=Object.fromEntries((pr.data||[]).map(x=>[x.id,x]));

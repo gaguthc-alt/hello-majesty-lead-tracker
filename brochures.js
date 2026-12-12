@@ -1,6 +1,6 @@
 /* HELLO MAJESTY — Brand Brochure Library */
 let hmBrochures=[];
-const HM_BROCHURE_BRANDS=['SAMSUNG','OPPO','VIVO','REALME','XIAOMI','POCO','INFINIX','ITEL','TECNO','APPLE','MOTOROLA','NUBIA','HUAWEI','OTHER BRAND'];
+const HM_BROCHURE_BRANDS=['SAMSUNG','OPPO','VIVO','REALME','XIAOMI','POCO','INFINIX','ITEL','TECNO','MOTOROLA','NUBIA','HUAWEI','OTHER BRAND'];
 
 function hmBrochureCanManage(){
   const roles=[...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));

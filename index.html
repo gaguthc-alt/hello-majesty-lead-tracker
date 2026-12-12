@@ -3588,6 +3588,7 @@ async function hmOpenLeadHandover(){
  const facilitator=roles.includes('FASILITATOR')||roles.includes('FACILITATOR');
  const sales=roles.includes('SALES')||roles.includes('SALES CORE');
  const facilitatorOnly=facilitator&&!sales;
+ const technician=roles.includes('TEKNISI')||roles.includes('TECHNICIAN');
  const myName=String(profile?.name||'').trim().toUpperCase();
  t.textContent='🤝 Lead Handover';
  b.innerHTML='<div class="box">Memuat antrean handover aktif…</div>';
@@ -3607,7 +3608,12 @@ async function hmOpenLeadHandover(){
   const rows=(leads||[])
    .filter(l=>hmLeadScopeAllows(l)&&active.has(String(l.id)))
    .filter(l=>{
-    if(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at)return false;
+    const isService=String(l.need_type||'').trim().toUpperCase()==='SERVICE';
+    if(isService){
+     // Teknisi hanya melihat Service yang sudah di-claim atas namanya sendiri.
+     return technician&&String(l.service_pic||'').trim().toUpperCase()===myName;
+    }
+    if(!l.sales_handover_at)return false;
     const hasSales=!!String(l.sales_claimed_by||'').trim();
     const result=String(l.sales_result||'').trim().toUpperCase();
     if(['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(result))return false;

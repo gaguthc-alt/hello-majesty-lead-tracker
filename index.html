@@ -5504,6 +5504,7 @@ window.hmRunStockistJournalReclass = async function(){
      const canSeeCommissionTeam = isDivisi || developer;
      let allowed = g[2].filter(item=>canSeeCommissionTeam ? true : item[1]==='Komisi Saya');
      if(window.hmBuzzCreativeMember)allowed=allowed.filter(item=>item[1]!=='Komisi Saya');
+     if(window.hmBuzzCreativeOwner){const portal=cards.find(x=>x[1]==='Portal Buzz Creative');if(portal)allowed=[['🧭','Portal Buzz Creative',portal[2],portal[3]]];}
      if(!allowed.length)return '';
      return '<section class="role-home-menu role-home-category"><div class="role-home-category-title"><span>'+g[0]+' '+esc(g[1])+'</span></div><div class="role-home-submenu">'+allowed.map(item=>{
        let card=cards.find(x=>x[1]===item[1]);

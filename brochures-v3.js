@@ -73,7 +73,7 @@ function showBrochureBrand(brand){
   const can=hmBrochureCanManage();
   const body=$('brochureBrandBody');if(!body)return;
   body.innerHTML=
-    '<div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">📱 '+esc(brand)+'</h3><div class="small">'+rows.length+' brosur</div></div>'+
+    '<div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">📱 '+esc(hmBrochureDisplayBrand(brand))+'</h3><div class="small">'+rows.length+' brosur</div></div>'+
     (can?'<button class="success" type="button" onclick="openBrochureUpload()">＋ Upload Brosur</button>':'')+
     '</div>'+
     (rows.length?rows.map(brochureCard).join(''):'<div class="box"><div class="small">Belum ada brosur untuk merk ini.</div>'+(can?'<button class="secondary" style="margin-top:8px" type="button" onclick="openBrochureUpload()">＋ Tambah Brosur</button>':'')+'</div>');
@@ -82,7 +82,7 @@ function showBrochureBrand(brand){
 function brochureCard(b){
   const url=hmBrochureUrl(b.storage_path),can=hmBrochureCanManage();
   return '<div class="lead">'+
-    '<div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(b.title||b.brand||'Brosur')+'</b><span class="badge">'+esc(b.brand||'-')+'</span></div>'+
+    '<div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(b.title||b.brand||'Brosur')+'</b><span class="badge">'+esc(hmBrochureDisplayBrand(b.brand||'-'))+'</span></div>'+
     '<img src="'+esc(url)+'" alt="'+esc(b.title||'Brosur')+'" style="width:100%;max-height:520px;object-fit:contain;border:1px solid #ddd;border-radius:10px;margin-top:8px;background:#f8f8f8">'+
     '<div class="row" style="margin-top:8px">'+
       '<a class="secondary" style="display:inline-block;text-decoration:none;padding:10px;border-radius:8px;color:#111" href="'+esc(url+'?download='+encodeURIComponent((b.title||b.brand||'brosur').replace(/[^a-z0-9-_ ]/gi,'')+'.jpg'))+'" target="_blank" rel="noopener">⬇️ Download</a>'+

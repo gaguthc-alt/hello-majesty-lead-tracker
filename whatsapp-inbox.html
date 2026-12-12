@@ -1520,6 +1520,37 @@ function renderChatMediaPreview(){
  host.innerHTML=selectedChatFiles.map((file,index)=>'<span class="hm-media-chip"><span>'+(getChatMediaKind(file)==='video'?'🎬':'🖼️')+' '+esc(file.name||'Lampiran')+' · '+(file.size/1048576).toFixed(1)+' MB</span><button type="button" data-remove-media="'+index+'" aria-label="Hapus file">×</button></span>').join('');
  host.querySelectorAll('[data-remove-media]').forEach(button=>button.addEventListener('click',()=>{selectedChatFiles.splice(Number(button.dataset.removeMedia),1);renderChatMediaPreview();}));
 }
+async function offerApprovedWhatsAppTemplate(){
+ const {data:list,error:listError}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{conversation_id:active?.id,action:'list_templates'}});
+ if(listError||!list?.success)throw new Error(list?.error||listError?.message||'Template WhatsApp belum dapat dimuat.');
+ const templates=Array.isArray(list.templates)?list.templates:[];
+ if(!templates.length)throw new Error('Belum ada template WhatsApp berstatus APPROVED untuk nomor ini. Management perlu menyiapkan template terlebih dahulu.');
+ const labels=templates.map((t,i)=>(i+1)+'. '+String(t.name||'template')+' ('+String(t.language||t.language?.code||'id')+')').join('\\n');
+ const chosen=window.prompt('Pilih template WhatsApp yang disetujui:\\n'+labels+'\\n\\nMasukkan nomor template. Batalkan untuk kembali.');
+ if(chosen===null)return;
+ const index=Number(chosen)-1,selected=templates[index];
+ if(!Number.isInteger(index)||!selected)throw new Error('Pilihan template tidak valid.');
+ const lang=typeof selected.language==='string'?selected.language:String(selected.language?.code||'id');
+ const components=[];
+ const bodyComponent=(selected.components||[]).find(c=>String(c.type||'').toUpperCase()==='BODY');
+ const text=String(bodyComponent?.text||'');
+ const count=(text.match(/\\{\\{\\d+\\}\\}/g)||[]).length;
+ if(count){
+  const parameters=[];
+  for(let n=1;n<=count;n++){
+   const value=window.prompt('Isi variabel {{'+n+'}} untuk template '+selected.name+':');
+   if(value===null)return;
+   if(!value.trim())throw new Error('Variabel {{'+n+'}} wajib diisi.');
+   parameters.push({type:'text',text:value.trim()});
+  }
+  components.push({type:'body',parameters});
+ }
+ const template={name:String(selected.name),language:{code:lang},...(components.length?{components}:{})};
+ const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{conversation_id:active.id,action:'send_template',template,template_preview:'Template WhatsApp: '+selected.name}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||'Template gagal dikirim.');
+ await loadMessages(true);await load(true);
+ alert('Template WhatsApp berhasil dikirim. Tunggu pelanggan membalas; setelah itu Imas dapat melanjutkan chat biasa.');
+}
 let replySendInFlight=false;
 let replyBlockedAfterUnknown=false;
 window.hmPendingStockShare=window.hmPendingStockShare||null;
@@ -1566,7 +1597,8 @@ async function sendReply(){
       }catch(_e){}
       const responseStatus=Number(error.context?.status||0);
       if(serverCode==='WHATSAPP_24H_WINDOW_EXPIRED'){
-        alert((serverError||'Pesan ditolak oleh WhatsApp/provider.')+'\\n\\n'+(serverGuidance||'Periksa alasan penolakan dari provider.'));
+        const useTemplate=confirm((serverError||'Jendela WhatsApp belum terbuka.')+'\\n\\nWhatsApp mewajibkan template APPROVED untuk memulai percakapan. Muat daftar template dan kirim salah satunya sekarang?');
+        if(useTemplate){try{await offerApprovedWhatsAppTemplate();}catch(templateError){alert(templateError.message||'Template gagal diproses.');}}
         return;
       }
       if(serverCode==='WHATSAPP_WINDOW_STATUS_UNAVAILABLE'){

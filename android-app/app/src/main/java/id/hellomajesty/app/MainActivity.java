@@ -236,9 +236,20 @@ public class MainActivity extends Activity {
                 String message = release.optString("message", "Versi " + version + " tersedia. Silakan perbarui aplikasi.");
                 String downloadUrl = release.optString("download_url", "");
                 if (downloadUrl.isEmpty() || downloadUrl.equals("null")) message += " Hubungi Management untuk tautan APK terbaru.";
-                Intent open = new Intent(this, MainActivity.class);
-                open.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                open.putExtra("hm_notification_url", downloadUrl.startsWith("https://") ? downloadUrl : APP_URL);
+                Intent open;
+                Uri releaseUri = Uri.parse(downloadUrl);
+                String releaseHost = releaseUri.getHost() == null ? "" : releaseUri.getHost().toLowerCase(Locale.US);
+                boolean trustedReleaseUrl = "https".equals(releaseUri.getScheme()) &&
+                    ("github.com".equals(releaseHost) || "objects.githubusercontent.com".equals(releaseHost));
+                if (trustedReleaseUrl) {
+                    // Open the verified release asset outside the WebView so Android/browser
+                    // can handle the APK download instead of routing back to the app homepage.
+                    open = new Intent(Intent.ACTION_VIEW, releaseUri);
+                } else {
+                    open = new Intent(this, MainActivity.class);
+                    open.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    open.putExtra("hm_notification_url", APP_URL);
+                }
                 android.app.PendingIntent pending = android.app.PendingIntent.getActivity(this, latestCode, open,
                     android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? android.app.PendingIntent.FLAG_IMMUTABLE : 0));
                 NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -425,8 +436,8 @@ public class MainActivity extends Activity {
                 payload.put("endpoint_hash", hash.toString());
                 payload.put("fcm_token", fcmToken);
                 payload.put("device_label", "Hello Majesty Android");
-                payload.put("app_version", "1.3.8");
-                payload.put("app_version_code", 23);
+                payload.put("app_version", "1.3.10");
+                payload.put("app_version_code", 25);
                 payload.put("platform", "android");
                 payload.put("enabled", true);
                 String now = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US).format(new Date());

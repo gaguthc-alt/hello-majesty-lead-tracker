@@ -13,6 +13,21 @@
     if(!mt||!mb||!modal) throw new Error('Panel belum siap.');
     mt.textContent=title+' · Monitor r14'; mb.innerHTML=html; modal.classList.remove('hidden');
   }
+  window.hmReconnectAccurate=async function(){
+    const buttons=[...document.querySelectorAll('[data-hm-accurate-reconnect]')];
+    buttons.forEach(b=>{b.disabled=true;b.textContent='⏳ Menyiapkan koneksi Accurate…';});
+    try{
+      if(!window.sb?.functions?.invoke) throw new Error('Sesi aplikasi belum siap. Muat ulang halaman lalu coba lagi.');
+      const {data,error}=await window.sb.functions.invoke('accurate-oauth-start',{method:'POST'});
+      if(error) throw error;
+      const url=data?.authorize_url;
+      if(!url||!/^https:\\/\\/account\\.accurate\\.id\\/oauth\\/authorize/.test(url)) throw new Error(data?.error||'Alamat otorisasi Accurate tidak valid.');
+      window.location.assign(url);
+    }catch(e){
+      alert('Gagal memulai koneksi Accurate: '+(e?.message||'Kesalahan tidak diketahui'));
+      buttons.forEach(b=>{b.disabled=false;b.textContent='🔐 Hubungkan Ulang Accurate';});
+    }
+  };
   function financeFmt(v){return Math.round(Number(v||0)).toLocaleString('id-ID');}
   function normStatus(v){return String(v||'').trim().toUpperCase();}
   function syncFailureReason(x){
@@ -164,6 +179,7 @@
     const synced=queue.filter(x=>normStatus(x.status)==='SYNCED').length+standaloneRecords.filter(x=>normStatus(x.status)==='SYNCED').length;
     const overall=conflicts.length?'CONFLICT':failed?'FAILED':pending?'PENDING':'SYNCED';
     openModal('🔗 Accurate Sync Monitor',
+      '<div class="row" style="margin:0 0 10px"><button class="secondary" type="button" data-hm-accurate-reconnect onclick="window.hmReconnectAccurate()">🔐 Hubungkan Ulang Accurate</button></div>'+
       '<div class="box" style="background:linear-gradient(145deg,#07111f,#12302a);color:#fff;border:0">'+
       '<div style="font-size:12px;opacity:.8">STATUS SINKRONISASI</div><div style="font-size:25px;font-weight:800;margin-top:4px">'+
       (overall==='SYNCED'?'🟢 SEMUA SINKRON':overall==='CONFLICT'?'🟠 ADA KONFLIK':overall==='FAILED'?'🔴 ADA GAGAL':'🟡 ADA DATA TERTUNDA')+

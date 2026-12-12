@@ -7447,25 +7447,62 @@ async function saveQ(id){
  if(result==='GAGAL'){x=await sb.rpc('update_lead',{p_lead_id:id,p_data:{objection:$('qreason').value.trim()}});if(x.error)return alert(x.error.message)}
  closeModal();await loadLeads();openUrl();
 }
-function salesClaimMessage(l){
- const tm=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
- return `🔒 *LEAD CLAIMED — FOLLOW UP*
+function salesClaimMessage(l,facilitatorName='-'){
+ const claimAt=l.sales_claimed_at?new Date(l.sales_claimed_at):new Date();
+ const tm=claimAt.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Makassar'});
+ const rawOutlet=String(l.outlet||'').trim().toLowerCase();
+ const sourceUnit=rawOutlet==='jatim'||rawOutlet.includes('hello majesty jatim')?'Hello Majesty Jatim':
+  rawOutlet==='bali'||rawOutlet==='majesty plaza iphone'||rawOutlet.includes('hello majesty bali')?'Hello Majesty Bali':(l.operating_organization_name||l.outlet||'-');
+ const creator=String(l.content_creator||'').trim()||'-';
+ const cs=String(l.cs_claimed_by||l.cs||'').trim()||'-';
+ const facilitator=String(facilitatorName||l.facilitator_name||'').trim()||'-';
+ const sales=String(l.sales_claimed_by||profile?.name||'').trim()||'-';
+ return `🔔 *LEAD CLAIMED — FOLLOW UP*
 
-*Lead ID:* ${l.lead_id}
-*PIC Sales:* ${profile?.name||'-'}
+*Lead ID:* ${l.lead_id||'-'}
+*PIC Sales:* ${sales}
 *Waktu Claim:* ${tm}
 
-━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━
 
-Lead ini sedang ditangani oleh *${profile?.name||'-'}* untuk proses konsultasi dan follow up.
+📌 *INFORMASI SUMBER LEAD*
 
-Mohon tim tidak melakukan follow up pada lead yang sama tanpa koordinasi dengan PIC.
+• *Unit:* ${sourceUnit}
+• *Content Creator:* ${creator}
+• *Customer Service:* ${cs}
+• *Fasilitator:* ${facilitator}
 
-━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━
 
-*Hello Majesty*
+Lead ini telah resmi menjadi tanggung jawab *${sales}* untuk proses konsultasi, pendampingan, dan tindak lanjut kebutuhan customer.
+
+Saya memohon kepercayaan tim untuk memberikan kesempatan kepada saya dalam menangani lead ini secara optimal, mulai dari membangun komunikasi, memberikan solusi yang sesuai, hingga mengupayakan transaksi berhasil sampai *closing*.
+
+Saya berkomitmen menjaga kualitas pelayanan, melakukan follow up secara konsisten, serta mengawal setiap proses dengan penuh tanggung jawab.
+
+━━━━━━━━━━━━━━━━━━
+
+*HELLO MAJESTY*
 *Management System*
-*Built on Trust*`;
+*Built on Trust.*`;
+}
+async function hmSalesClaimMessage(l){
+ let facilitatorName=String(l?.facilitator_name||'').trim();
+ const facilitatorId=String(l?.facilitator_user_id||'').trim();
+ if(facilitatorId){
+  const {data}=await sb.from('team_profiles').select('name').eq('user_id',facilitatorId).maybeSingle();
+  if(data?.name)facilitatorName=data.name;
+ }
+ if(!facilitatorName&&l?.content_creator){
+  const {data:assignment}=await sb.from('content_creator_facilitator_assignments')
+   .select('facilitator_user_id').eq('active',true).ilike('content_creator_name',String(l.content_creator).trim())
+   .order('updated_at',{ascending:false}).limit(1).maybeSingle();
+  if(assignment?.facilitator_user_id){
+   const {data}=await sb.from('team_profiles').select('name').eq('user_id',assignment.facilitator_user_id).maybeSingle();
+   if(data?.name)facilitatorName=data.name;
+  }
+ }
+ return salesClaimMessage(l,facilitatorName||'-');
 }
 function shareSalesClaim(id){const l=leads.find(x=>x.lead_id===id);if(!l)return alert('Lead tidak ditemukan. Silakan refresh terlebih dahulu.');waShare(salesClaimMessage(l));}
 async function handoverSales(id){
@@ -7676,7 +7713,7 @@ async function claimFromLink(id){
    if(isService){
      alert('Service berhasil di-claim oleh Teknisi '+(profile?.name||'')+'.');
    }else{
-     waShare(salesClaimMessage(fresh));
+     waShare(await hmSalesClaimMessage(fresh));
    }
    if(verified)editLead(id);
    else{

@@ -1356,7 +1356,7 @@ function renderComposer(){
     updateWhatsAppWindowUI();
     return;
   }
-  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="openChatForms" class="hm-media-add" title="Kirim form" aria-label="Kirim form"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 11h8M8 15h8M8 19h5"/></svg></button><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><button type="button" id="shareChatLocation" class="hm-media-add" aria-label="Bagikan lokasi" title="Bagikan lokasi">⌖</button><input id="chatMediaFiles" type="file" accept="image/jpeg,image/png,video/mp4" multiple hidden><span class="hm-media-hint">Foto/video · Bagikan lokasi</span></div><div id="chatLocationPanel" class="hm-location-panel" style="display:none"></div><div id="chatFormsPanel" class="hm-location-panel" style="display:none"></div><div id="chatMediaPreview" class="hm-media-preview"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
+  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="openChatForms" class="hm-media-add" title="Kirim form" aria-label="Kirim form"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 11h8M8 15h8M8 19h5"/></svg></button><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><button type="button" id="shareChatLocation" class="hm-media-add" aria-label="Bagikan lokasi" title="Bagikan lokasi">⌖</button><input id="chatMediaFiles" type="file" accept="image/*,video/mp4" multiple hidden><span class="hm-media-hint">Foto/video · Bagikan lokasi</span></div><div id="chatLocationPanel" class="hm-location-panel" style="display:none"></div><div id="chatFormsPanel" class="hm-location-panel" style="display:none"></div><div id="chatMediaPreview" class="hm-media-preview"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
   const input=$('replyText');const button=$('sendReply');
   input.value=draft;
   $('openChatForms').onclick=showChatFormsPanel;
@@ -1450,7 +1450,7 @@ let selectedChatFiles=[];
 // Normalize browser-uploaded photos to standard JPEG before WhatsApp provider upload.
 // This removes PNG alpha/profile/encoder variations that can trigger provider media errors.
 async function normalizeChatImageForWhatsApp(file){
- if(!file||!/^image\/(jpeg|png)$/i.test(String(file.type||'')))return file;
+ if(!file||getChatMediaKind(file)!=='image')return file;
  let bitmap=null,source=null,objectUrl=null;
  try{
   if(typeof createImageBitmap==='function'){
@@ -1490,13 +1490,21 @@ async function normalizeChatImageForWhatsApp(file){
   if(objectUrl)URL.revokeObjectURL(objectUrl);
  }
 }
+function getChatMediaKind(file){
+ const type=String(file?.type||'').toLowerCase();
+ const name=String(file?.name||'').toLowerCase();
+ const isVideo=type==='video/mp4'||/\.mp4$/i.test(name);
+ const isImage=type.startsWith('image/')||/\.(jpe?g|png|webp|heic|heif)$/i.test(name);
+ return isVideo?'video':isImage?'image':'';
+}
 function handleChatMediaSelection(event){
  const incoming=Array.from(event.target.files||[]);event.target.value='';
  for(const file of incoming){
-  const isImage=['image/jpeg','image/png'].includes(file.type),isVideo=file.type==='video/mp4';
-  if(!isImage&&!isVideo){alert('Format tidak didukung. Gunakan foto JPG/PNG atau video MP4.');continue;}
-  const max=isVideo?16*1024*1024:20*1024*1024;
-  if(file.size>max){alert(file.name+' terlalu besar untuk diproses. Batas awal '+(isVideo?'16 MB':'20 MB')+'.');continue;}
+  const kind=getChatMediaKind(file);
+  if(!kind){alert('Format tidak didukung. Pilih foto JPG, PNG, WEBP atau video MP4.');continue;}
+  if(!file.size){alert('File '+(file.name||'yang dipilih')+' kosong atau tidak dapat dibaca oleh browser. Coba simpan ke perangkat lalu pilih kembali.');continue;}
+  const max=kind==='video'?16*1024*1024:20*1024*1024;
+  if(file.size>max){alert(file.name+' terlalu besar untuk diproses. Batas awal '+(kind==='video'?'16 MB':'20 MB')+'.');continue;}
   if(selectedChatFiles.length>=5){alert('Maksimal 5 file dalam satu pengiriman.');break;}
   selectedChatFiles.push(file);
  }
@@ -1504,7 +1512,7 @@ function handleChatMediaSelection(event){
 }
 function renderChatMediaPreview(){
  const host=$('chatMediaPreview');if(!host)return;
- host.innerHTML=selectedChatFiles.map((file,index)=>'<span class="hm-media-chip"><span>'+(file.type==='video/mp4'?'🎬':'🖼️')+' '+esc(file.name)+' · '+(file.size/1048576).toFixed(1)+' MB</span><button type="button" data-remove-media="'+index+'" aria-label="Hapus file">×</button></span>').join('');
+ host.innerHTML=selectedChatFiles.map((file,index)=>'<span class="hm-media-chip"><span>'+(getChatMediaKind(file)==='video'?'🎬':'🖼️')+' '+esc(file.name||'Lampiran')+' · '+(file.size/1048576).toFixed(1)+' MB</span><button type="button" data-remove-media="'+index+'" aria-label="Hapus file">×</button></span>').join('');
  host.querySelectorAll('[data-remove-media]').forEach(button=>button.addEventListener('click',()=>{selectedChatFiles.splice(Number(button.dataset.removeMedia),1);renderChatMediaPreview();}));
 }
 let replySendInFlight=false;
@@ -1524,10 +1532,10 @@ async function sendReply(){
     if(pendingStock?.stock_id&&!mediaUrls.length)throw new Error('Foto stok belum siap. Pesan tidak dikirim agar tidak hanya deskripsi yang terkirim. Buka ulang Kirim ke Leads Chat dari detail stok.');
     const uploadedMedia=[];
     for(const originalFile of filesToSend){
-      const file=originalFile.type.startsWith('image/')
+      const file=getChatMediaKind(originalFile)==='image'
         ? await normalizeChatImageForWhatsApp(originalFile)
         : originalFile;
-      const isVideo=file.type==='video/mp4';
+      const isVideo=getChatMediaKind(file)==='video';
       const ext=isVideo?'mp4':'jpg';
       const contentType=isVideo?'video/mp4':'image/jpeg';
       const path=me.id+'/'+active.id+'/'+crypto.randomUUID()+'.'+ext;

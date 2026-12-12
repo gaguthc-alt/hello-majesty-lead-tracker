@@ -194,7 +194,7 @@ window.openPartnerSettlementWorkflow=async function(){
  const partnerOptions=['Majesty Cell','Majesty Gadget','Majesty Store'];
  const waCopy=async text=>{try{await navigator.clipboard.writeText(text);alert('Ringkasan draft disalin. Tempelkan ke grup WhatsApp settlement.');}catch(_){prompt('Salin pesan ini ke grup WhatsApp:',text);}};
  try{
-  const list=await window.sb.from('partner_settlements').select('id,partner_name,outlet,settlement_type,settlement_date,amount,status,payment_method,transfer_reference,transfer_proof_note,transfer_proof_path,received_note,created_at,partner_confirmed_at,transfer_sent_at,received_confirmed_at,cash_account_id').order('created_at',{ascending:false}).limit(100);
+  const list=await window.sb.from('partner_settlements').select('id,partner_name,outlet,settlement_type,settlement_date,amount,status,payment_method,transfer_reference,transfer_proof_note,transfer_proof_path,received_note,created_at,partner_confirmed_at,transfer_sent_at,received_confirmed_at,cash_account_id,settlement_batch_id').order('created_at',{ascending:false}).limit(100);
   if(list.error)throw list.error;
   let rows=list.data||[];
   if(si)rows=rows.filter(v=>String(v.partner_name||'').trim().toLowerCase()===outlet.toLowerCase());
@@ -215,13 +215,19 @@ window.openPartnerSettlementWorkflow=async function(){
   }
   const historyHtml=cards.map(v=>{
    let action='';
-   if(mg&&v.status==='PARTNER_CONFIRMED'&&v.settlement_type==='CAPITAL')action='<div class="small" style="margin:8px 0">Partner sudah mengonfirmasi kewajiban. Catat transfer setelah dana benar-benar dikirim.</div><label>Akun kas/bank sumber dana</label><select data-set-cash="'+v.id+'" style="display:block;width:100%;min-height:48px">'+cashOptions+'</select><label>Referensi transfer (opsional)</label><input data-set-ref="'+v.id+'" placeholder="Nomor referensi bank"><label>Catatan / bukti transfer</label><input data-set-note="'+v.id+'" placeholder="Catatan transfer atau keterangan bukti"><button data-set-capital-transfer="'+v.id+'">Catat Transfer & Buat Jurnal</button>';
+   if(mg&&v.status==='PARTNER_CONFIRMED'&&v.settlement_type==='CAPITAL'&&!v.settlement_batch_id)action='<div class="small" style="margin:8px 0">Partner sudah mengonfirmasi kewajiban. Catat transfer setelah dana benar-benar dikirim.</div><label>Akun kas/bank sumber dana</label><select data-set-cash="'+v.id+'" style="display:block;width:100%;min-height:48px">'+cashOptions+'</select><label>Referensi transfer (opsional)</label><input data-set-ref="'+v.id+'" placeholder="Nomor referensi bank"><label>Catatan / bukti transfer</label><input data-set-note="'+v.id+'" placeholder="Catatan transfer atau keterangan bukti"><button data-set-capital-transfer="'+v.id+'">Catat Transfer & Buat Jurnal</button>';
    if((mg||admin)&&v.status==='DRAFT'&&v.settlement_type!=='CAPITAL')action='<div class="small" style="margin:8px 0">Draft menunggu transfer oleh Management/Admin.</div><label>Referensi transfer (opsional)</label><input data-set-ref="'+v.id+'" placeholder="Isi jika tersedia — boleh dikosongkan"><label>Catatan transfer</label><input data-set-note="'+v.id+'" placeholder="Opsional"><label>Bukti transfer (opsional)</label><input data-set-file="'+v.id+'" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><button data-set-transfer="'+v.id+'">Konfirmasi transfer</button>';
    if(si&&v.status==='TRANSFER_SENT')action='<div class="small">Bukti transfer: '+(v.transfer_proof_path?'<button type="button" data-set-proof="'+v.id+'">Lihat bukti transfer</button>':'terlampir melalui grup WhatsApp')+'</div><input data-set-recv-note="'+v.id+'" placeholder="Catatan penerimaan (opsional)"><button data-set-recv="'+v.id+'">Konfirmasi dana diterima</button><button data-set-not-recv="'+v.id+'">Dana belum diterima</button>';
    const statusLabel={DRAFT:'Draft — menunggu proses',AWAITING_PARTNER_CONFIRMATION:'Menunggu konfirmasi partner',PARTNER_CONFIRMED:'Partner mengonfirmasi — menunggu transfer',TRANSFER_SENT:'Transfer dikirim — menunggu konfirmasi dana diterima',PAID:'LUNAS',RECEIVED:'LUNAS',CANCELLED:'Dibatalkan',REJECTED:'Ditolak',VOID:'Dibatalkan'}[v.status]||v.status;
    return '<div class="box" style="margin:10px 0"><b>'+esc(v.partner_name)+' • '+esc(v.outlet)+'</b><div>'+money(v.amount)+' • '+Number(v.itemCount||0)+' unit</div><div class="small">Status: '+esc(statusLabel)+' • '+esc(v.settlement_date||'-')+'</div>'+(v.transfer_reference?'<div class="small">Referensi: '+esc(v.transfer_reference)+'</div>':'')+(v.transfer_proof_note?'<div class="small">'+esc(v.transfer_proof_note)+'</div>':'')+(action?'<div style="margin-top:10px">'+action+'</div>':'')+'</div>';
   }).join('');
-  x.b.innerHTML=createHtml+'<h3>2. Riwayat & proses transfer</h3>'+(historyHtml||'<div class="box">Belum ada settlement.</div>');
+  let batchHtml='';
+  if(mg){
+   const bq=await window.sb.from('partner_settlement_batches').select('id,amount,status,created_at,transfer_reference,note,cash_account_id').order('created_at',{ascending:false}).limit(50);
+   if(bq.error)throw bq.error;
+   batchHtml='<h3>Transfer Gabungan</h3>'+(bq.data||[]).map(b=>'<div class="box" style="margin:10px 0"><b>Batch '+esc(b.id)+'</b><div>'+money(b.amount)+' • '+esc(b.status)+'</div><div class="small">'+esc(b.note||'')+'</div>'+(b.status==='PARTNER_CONFIRMED'?'<label>Akun kas/bank sumber dana</label><select data-batch-cash="'+b.id+'" style="display:block;width:100%;min-height:48px">'+cashOptions+'</select><label>Referensi transfer</label><input data-batch-ref="'+b.id+'" placeholder="Nomor referensi bank"><label>Catatan / bukti transfer</label><input data-batch-note="'+b.id+'" placeholder="Catatan transfer"><button data-batch-transfer="'+b.id+'">Catat SATU Transfer Gabungan & Buat Jurnal</button>':'')+'</div>').join('');
+  }
+  x.b.innerHTML=createHtml+'<h3>2. Riwayat & proses transfer</h3>'+batchHtml+(historyHtml||'<div class="box">Belum ada settlement.</div>');
   const partnerSelect=document.getElementById('hmSetPartner');
   if(partnerSelect){partnerSelect.disabled=false;partnerSelect.addEventListener('change',()=>{window.__hmSettlementEligible=[];window.__hmSettlementAdjustments=[];const host=document.getElementById('hmSetEligible'),total=document.getElementById('hmSetTotal'),create=document.getElementById('hmCreateSetDraft');if(host)host.innerHTML='<div class="small">Stockist berubah. Tekan “Muat barang SOLD” untuk memuat daftar yang sesuai.</div>';if(total)total.textContent='Belum ada barang dipilih.';if(create)create.disabled=true;});}
   const load=document.getElementById('hmLoadSetItems');
@@ -286,6 +292,15 @@ window.openPartnerSettlementWorkflow=async function(){
    const msg='*PERMINTAAN KONFIRMASI SETTLEMENT — TRANSFER GABUNGAN*\nBatch ID: '+batchId+'\n\n\\n*HELLO MAJESTY*\\n\\n'+messages.join('\\n\\n')+'\\n\\n*REKENING TUJUAN TRANSFER*\\nBank BCA\\nNo. Rekening: 3850541492\\nAtas Nama: Dwi Prasetyawan\\n\\nMohon konfirmasi nominal sebelum transfer dilakukan.\\n\\n*HELLO MAJESTY*\\n— Built on Trust.';
    await waCopy(msg);alert('Satu batch transfer gabungan berhasil dibuat. '+createdIds.length+' rincian kewajiban tetap terpisah per stockist. Batch ID: '+batchId);window.openPartnerSettlementWorkflow();
   };
+  x.b.querySelectorAll('[data-batch-transfer]').forEach(b=>b.onclick=async()=>{
+   const id=b.dataset.batchTransfer,account=x.b.querySelector('[data-batch-cash="'+id+'"]')?.value,ref=x.b.querySelector('[data-batch-ref="'+id+'"]')?.value?.trim()||'',note=x.b.querySelector('[data-batch-note="'+id+'"]')?.value?.trim()||'';
+   if(!account)return alert('Pilih akun kas/bank sumber dana terlebih dahulu.');
+   if(!confirm('Pastikan SATU transfer bank gabungan sebesar batch ini sudah benar-benar dilakukan. Sistem akan membuat satu jurnal dengan rincian hutang per stockist. Lanjutkan?'))return;
+   const z=await window.sb.rpc('record_partner_settlement_batch_transfer',{p_batch_id:id,p_cash_account_id:account,p_reference:ref||null,p_proof_note:note||null});
+   if(z.error)return alert('Transfer gabungan belum tercatat: '+z.error.message);
+   alert('Satu transfer gabungan dan satu jurnal berhasil dicatat. Rincian kewajiban tiap stockist tetap terpisah.');
+   window.openPartnerSettlementWorkflow();
+  });
   x.b.querySelectorAll('[data-set-capital-transfer]').forEach(b=>b.onclick=async()=>{
    const id=b.dataset.setCapitalTransfer,account=x.b.querySelector('[data-set-cash="'+id+'"]')?.value,ref=x.b.querySelector('[data-set-ref="'+id+'"]')?.value?.trim()||'',note=x.b.querySelector('[data-set-note="'+id+'"]')?.value?.trim()||'';
    if(!account)return alert('Pilih akun kas/bank sumber dana terlebih dahulu.');

@@ -7485,7 +7485,10 @@ async function handoverSales(id){
 function serviceHandoverMessage(l){
  const link='https://app.hello-majesty.com/?claim='+encodeURIComponent(l.lead_id)+'&type=SERVICE';
  const d=l.initial_data||{}; const nl=String.fromCharCode(10);
- return ['🔧 *HANDOVER SERVICE — KHUSUS TEKNISI*','','👤 *PIC Teknisi: Imas*','Imas, mohon claim dan tangani service customer berikut.','','*Lead ID:* '+l.lead_id,'*Customer:* '+(l.customer||'-'),'*Outlet:* '+(l.outlet||'-'),'*CS:* '+(l.cs_claimed_by||'-'),'','📱 Perangkat: '+(d.device||l.product||'-'),'🔧 Keluhan: '+(d.complaint||l.need||'-'),'','👉 *BUKA CLAIM SERVICE*',link,'','Link ini hanya dapat diproses oleh akun dengan izin Teknisi aktif.','','*Hello Majesty*','*Management System*','*Built on Trust*'].join(nl);
+ const orgId=(Array.isArray(window.hmOperatingOrgIds)?window.hmOperatingOrgIds:[]);
+ const target=String(l.outlet||'').toLowerCase();
+ const tech=target.includes('plaza')||orgId.includes('02f0487e-8e5f-40f2-ac2e-86c31895fade')?'Imas':'Andika';
+ return ['🔧 *HANDOVER SERVICE — KHUSUS TEKNISI*','','👤 *Teknisi Area: '+tech+'*',tech+', silakan buka antrean dan lakukan *Claim Service* secara manual. Pengajuan ini belum menjadi tanggung jawab Teknisi sebelum di-claim.','','*Lead ID:* '+l.lead_id,'*Customer:* '+(l.customer||'-'),'*Outlet:* '+(l.outlet||'-'),'*CS:* '+(l.cs_claimed_by||'-'),'','📱 Perangkat: '+(d.device||l.product||'-'),'🔧 Keluhan: '+(d.complaint||l.need||'-'),'','👉 *BUKA CLAIM SERVICE*',link,'','Claim hanya dapat dilakukan Teknisi yang ditunjuk untuk area ini.','','*Hello Majesty*','*Management System*','*Built on Trust*'].join(nl);
 }
 async function handoverService(id){
  const x=await sb.rpc('handover_service_lead',{p_lead_id:id});

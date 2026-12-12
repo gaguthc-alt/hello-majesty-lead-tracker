@@ -286,8 +286,6 @@ window.openPartnerSettlementWorkflow=async function(){
      const adjustmentText=adjustmentAmount?'\\n• Penyesuaian koreksi: '+money(adjustmentAmount):'';
      messages.push('*'+partnerName+'*\\n• Outlet: '+o+'\\n• Jumlah unit: '+group.items.length+adjustmentText+'\\n• Modal barang: '+money(baseAmount)+'\\n• Total settlement: '+money(amount)+'\\n• Pembayaran: Transfer Bank\\n• ID: '+header.data.id);
     }
-    const batchUpdate=await window.sb.from('partner_settlement_batches').update({amount:expectedBatchAmount,note:'Batch '+batchId+' memuat '+createdIds.length+' rincian kewajiban stockist.'}).eq('id',batchId);
-    if(batchUpdate.error)throw new Error('Total batch gagal diperbarui: '+batchUpdate.error.message);
    }catch(err){if(createdIds.length)await window.sb.from('partner_settlements').delete().in('id',createdIds);await window.sb.from('partner_settlement_batches').delete().eq('id',batchId);return alert('Draft dibatalkan agar tidak tersimpan sebagian. '+String(err?.message||err));}
    const msg='*PERMINTAAN KONFIRMASI SETTLEMENT — TRANSFER GABUNGAN*\nBatch ID: '+batchId+'\n\n\\n*HELLO MAJESTY*\\n\\n'+messages.join('\\n\\n')+'\\n\\n*REKENING TUJUAN TRANSFER*\\nBank BCA\\nNo. Rekening: 3850541492\\nAtas Nama: Dwi Prasetyawan\\n\\nMohon konfirmasi nominal sebelum transfer dilakukan.\\n\\n*HELLO MAJESTY*\\n— Built on Trust.';
    await waCopy(msg);alert('Satu batch transfer gabungan berhasil dibuat. '+createdIds.length+' rincian kewajiban tetap terpisah per stockist. Batch ID: '+batchId);window.openPartnerSettlementWorkflow();

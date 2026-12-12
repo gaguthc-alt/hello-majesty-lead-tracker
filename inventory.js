@@ -168,6 +168,12 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
    }
  }
  const users=Object.fromEntries(requesterProfiles.map(x=>[x.user_id,x]));
+ // Informasi Lead Aktif hanya untuk pertimbangan Management; tidak memblokir pengajuan.
+ const normPhone=v=>String(v||'').replace(/\\D/g,'').replace(/^0/,'62');
+ const approvalPhones=[...new Set(rows.filter(x=>x.approval_kind==='STOCK').map(x=>normPhone(x.customer_phone)).filter(x=>x.length>=8))];
+ let matchedLeads=[];
+ if(approvalPhones.length){const since=new Date(Date.now()-7*24*60*60*1000).toISOString();const leadCheck=await sb.from('leads').select('lead_id,customer,whatsapp,outlet,cs,sales_pic,status_lead,source_platform,source_campaign,created_at,archived_at,sales_result').gte('created_at',since).is('archived_at',null).limit(1500);if(!leadCheck.error)matchedLeads=(leadCheck.data||[]).filter(l=>approvalPhones.includes(normPhone(l.whatsapp)));}
+ const leadMatchesByPhone={};matchedLeads.forEach(l=>{const k=normPhone(l.whatsapp);(leadMatchesByPhone[k]||(leadMatchesByPhone[k]=[])).push(l);});
 
  const title=document.getElementById('hmMenuPanelTitle'), panel=document.getElementById('hmMenuPanel'), body=document.getElementById('hmMenuPanelBody');
  const mt=document.getElementById('mt'),mb=document.getElementById('mb'),modal=document.getElementById('modal');
@@ -184,6 +190,11 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
  const html=rows.map((a,i)=>{
    const st=stocks.find(x=>x.id===a.stock_unit_id)||{}, p=products[st.product_id]||{}, rq=users[a.requested_by]||{};
    const isStock=a.approval_kind==='STOCK';
+   const phoneKey=normPhone(a.customer_phone);
+   const leadHits=isStock?(leadMatchesByPhone[phoneKey]||[]):[];
+   const leadStatus=!phoneKey?'BELUM TERVERIFIKASI':(leadHits.length?'LEAD AKTIF DITEMUKAN':'TIDAK DITEMUKAN DI LEADS 7 HARI');
+   const leadInfo=leadHits.map(l=>{const src=[l.source_platform,l.source_campaign].filter(Boolean).join(' / ')||'Sumber tidak tercatat';return '<div class="small" style="margin-top:5px;padding:7px;border-left:3px solid #d97706;background:rgba(217,119,6,.08)"><b>'+esc(l.customer||'Customer')+'</b> • '+esc(l.status_lead||'-')+'<br>CS: '+esc(l.cs||'-')+' • Sales PIC: '+esc(l.sales_pic||'-')+'<br>Sumber: '+esc(src)+' • Outlet: '+esc(l.outlet||'-')+'<br>Lead: '+esc(l.lead_id||'-')+'</div>';}).join('');
+   const customerBlock=isStock?'<div class="small">📱 Customer: <b>'+esc(a.customer_phone||'Belum diisi')+'</b></div><div class="small" style="margin-top:8px;padding:9px;border-radius:8px;background:'+(leadHits.length?'rgba(217,119,6,.12)':'rgba(22,163,74,.08)')+'"><b>🔎 Pemeriksaan Lead: '+esc(leadStatus)+'</b><br>'+leadInfo+(leadInfo?'':'<br>Tidak ada kecocokan pada data Leads 7 hari terakhir atau perlu verifikasi manual.')+'<div style="margin-top:5px">Indikator ini bukan penolakan otomatis. Keputusan tetap oleh Management.</div></div>':'';
    const isAdmin=hmInventoryActiveRoles().some(r=>r.startsWith('ADMIN '));
    const stockOutlet=String(st.outlet||'').trim().toUpperCase();
    const adminHasStockOutlet=isAdmin&&(Array.isArray(inventoryReceiveAllowedOutlets)&&inventoryReceiveAllowedOutlets.some(o=>String(o||'').trim().toUpperCase()===stockOutlet));
@@ -198,7 +209,7 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
    const action=isStock
      ? `<button class="success" onclick="reviewUnifiedWalkin('${a.id}','STOCK','APPROVE')">✓ Setujui & SOLD</button><button class="danger" onclick="reviewUnifiedWalkin('${a.id}','STOCK','REJECT')">✕ Tolak</button>`
      : `<button class="success" onclick="reviewUnifiedWalkin('${a.id}','WALKIN','APPROVE')">✓ Setujui & SOLD</button><button class="danger" onclick="reviewUnifiedWalkin('${a.id}','WALKIN','REJECT')">✕ Tolak</button>`;
-   return '<div class="lead" data-walkin-stock-id="'+esc(a.stock_unit_id||'')+'" style="'+(targetStockUnitId&&String(a.stock_unit_id)===String(targetStockUnitId)?'border:2px solid #16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.14);':'')+'"><div class="small" style="font-weight:800;margin-bottom:4px">'+(targetStockUnitId&&String(a.stock_unit_id)===String(targetStockUnitId)?'🎯 TRANSAKSI DARI LINK WHATSAPP · ':'')+sourceLabel+'</div><b>'+String(i+1).padStart(2,'0')+'. '+esc(p.product||'Produk')+(p.variant?' — '+esc(p.variant):'')+'</b><div class="small">📍 Outlet: <b>'+esc(st.outlet||'-')+'</b><br>🕒 Diajukan: <b>'+new Date(a.requested_at).toLocaleString('id-ID')+'</b><br>👤 Sales Utama: <b>'+esc(rq.name||'User')+'</b><br>🤝 Sales Pendamping: <b>'+esc(memberNames.join(', ')||'Tidak ada')+'</b></div><div>'+priceLabel+': <b>Rp'+Number(a.sale_price||0).toLocaleString('id-ID')+'</b> • Modal: Rp'+Number(st.cost||0).toLocaleString('id-ID')+'</div><div class="small">Status: MENUNGGU VERIFIKASI</div>'+(canReview?'<div class="row" style="margin-top:8px">'+action+'</div>':'<div class="small" style="margin-top:8px">⏳ Menunggu verifikasi pihak yang berwenang.</div>')+'</div>';
+   return '<div class="lead" data-walkin-stock-id="'+esc(a.stock_unit_id||'')+'" style="'+(targetStockUnitId&&String(a.stock_unit_id)===String(targetStockUnitId)?'border:2px solid #16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.14);':'')+'"><div class="small" style="font-weight:800;margin-bottom:4px">'+(targetStockUnitId&&String(a.stock_unit_id)===String(targetStockUnitId)?'🎯 TRANSAKSI DARI LINK WHATSAPP · ':'')+sourceLabel+'</div><b>'+String(i+1).padStart(2,'0')+'. '+esc(p.product||'Produk')+(p.variant?' — '+esc(p.variant):'')+'</b><div class="small">📍 Outlet: <b>'+esc(st.outlet||'-')+'</b><br>🕒 Diajukan: <b>'+new Date(a.requested_at).toLocaleString('id-ID')+'</b><br>👤 Sales Utama: <b>'+esc(rq.name||'User')+'</b><br>🤝 Sales Pendamping: <b>'+esc(memberNames.join(', ')||'Tidak ada')+'</b></div>'+customerBlock+'<div>'+priceLabel+': <b>Rp'+Number(a.sale_price||0).toLocaleString('id-ID')+'</b> • Modal: Rp'+Number(st.cost||0).toLocaleString('id-ID')+'</div><div class="small">Status: MENUNGGU VERIFIKASI</div>'+(canReview?'<div class="row" style="margin-top:8px">'+action+'</div>':'<div class="small" style="margin-top:8px">⏳ Menunggu verifikasi pihak yang berwenang.</div>')+'</div>';
  }).join('');
 
  if(mt)mt.textContent=heading;

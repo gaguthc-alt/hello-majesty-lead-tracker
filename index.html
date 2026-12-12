@@ -4743,6 +4743,7 @@ function renderRoleHome(){
    const target=document.getElementById('hmStockistProfileLive');if(!target)return;
    const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
    const money=v=>'Rp '+Number(v||0).toLocaleString('id-ID');
+  const normSettleFilter=v=>String(v??'').trim().replace(/\\s+/g,' ').toLocaleLowerCase('id-ID');
    try{
     if(!window.sb)throw new Error('Koneksi database belum siap.');
     const [supRes,unitRes,histRes,settleRes]=await Promise.all([
@@ -4965,7 +4966,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
   historicalUnits.forEach(x=>{x._financeGross=0;x._financeCashout=0;x._financeReceived=0;x._financeApplied=0;x._settlementCost=Number(x.cost||0);});
   const settlementById=new Map(settles.map(x=>[String(x.id),x]));
   const allocated=new Set();
-  items.forEach(it=>{const st=settlementById.get(String(it.settlement_id));if(st&&['DRAFT','PENDING','AWAITING_PARTNER_CONFIRMATION','PARTNER_CONFIRMED','TRANSFER_SENT','RECEIVED','PAID','SETTLED','COMPLETED','LUNAS'].includes(String(st.status||'').toUpperCase())){if(it.stock_unit_id)allocated.add('live:'+it.stock_unit_id);if(it.historical_stock_detail_id)allocated.add('hist:'+it.historical_stock_detail_id);}});
+  items.forEach(it=>{const st=settlementById.get(String(it.settlement_id));if(st&&String(st.settlement_type||'').toUpperCase()==='CAPITAL'&&['DRAFT','PENDING','AWAITING_PARTNER_CONFIRMATION','PARTNER_CONFIRMED','TRANSFER_SENT','RECEIVED','PAID','SETTLED','COMPLETED','LUNAS'].includes(String(st.status||'').trim().toUpperCase())){if(it.stock_unit_id)allocated.add('live:'+it.stock_unit_id);if(it.historical_stock_detail_id)allocated.add('hist:'+it.historical_stock_detail_id);}});
   (hRes.data||[]).forEach(x=>{if(x.settlement_id||x.settled_at)allocated.add('hist:'+x.id);});
   const units=[...liveUnits,...historicalUnits];
   const available=units.filter(x=>!allocated.has(x._key));
@@ -5044,7 +5045,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
    b.querySelectorAll('[data-settle-unit]').forEach(row=>{
     const partner=row.getAttribute('data-partner'),outlet=row.getAttribute('data-outlet');
     const selectedOutlet=outletSel.value,selectedPartner=partnerSel.value;
-    const visible=(selectedPartner==='ALL'||partner.toLowerCase()===selectedPartner.toLowerCase())&&(selectedOutlet==='ALL'||outlet.toLowerCase()===selectedOutlet.toLowerCase());
+    const visible=(selectedPartner==='ALL'||normSettleFilter(partner)===normSettleFilter(selectedPartner))&&(selectedOutlet==='ALL'||normSettleFilter(outlet)===normSettleFilter(selectedOutlet));
     row.style.display=visible?'':'none';
     const cb=row.querySelector('.hmSettleUnitCheck');
     if(cb?.checked){count++;total+=Number(row.getAttribute('data-cost')||0);}
@@ -5057,8 +5058,8 @@ window.hmOpenPartnerSettlementManagement=async function(){
   outletSel.addEventListener('change',()=>{b.querySelectorAll('.hmSettleUnitCheck').forEach(cb=>cb.checked=false);hmAdjustmentKey='';hmPendingAdjustments=[];updateSelection();hmLoadAdjustments();});
   b.querySelectorAll('.hmSettleUnitCheck').forEach(cb=>cb.addEventListener('change',()=>{
    const row=cb.closest('[data-settle-unit]');
-   if(cb.checked&&partnerSel.value!=='ALL'&&row.getAttribute('data-partner').toLowerCase()!==partnerSel.value.toLowerCase()){cb.checked=false;alert('Pilih unit dari stockist yang sedang diproses.');}
-   if(cb.checked&&outletSel.value!=='ALL'&&row.getAttribute('data-outlet').toLowerCase()!==outletSel.value.toLowerCase()){cb.checked=false;alert('Unit ini bukan dari outlet yang sedang diproses.');}
+   if(cb.checked&&partnerSel.value!=='ALL'&&normSettleFilter(row.getAttribute('data-partner'))!==normSettleFilter(partnerSel.value)){cb.checked=false;alert('Pilih unit dari stockist yang sedang diproses.');}
+   if(cb.checked&&outletSel.value!=='ALL'&&normSettleFilter(row.getAttribute('data-outlet'))!==normSettleFilter(outletSel.value)){cb.checked=false;alert('Unit ini bukan dari outlet yang sedang diproses.');}
    updateSelection();
   }));
   hmLoadAdjustments();
@@ -5074,7 +5075,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
     const os=[...new Set(selectedUnits.map(x=>String(x._outlet||x.outlet||'')))];
     if(ps.length!==1||os.length!==1){alert('Settlement harus dibuat untuk satu stockist dan satu outlet saja.');return;}
     partner=ps[0];outlet=os[0];
-    if((partnerSel.value!=='ALL'&&partnerSel.value!==partner)||(outletSel.value!=='ALL'&&outletSel.value!==outlet)){alert('Pilihan unit tidak sesuai filter.');return;}
+    if((partnerSel.value!=='ALL'&&normSettleFilter(partnerSel.value)!==normSettleFilter(partner))||(outletSel.value!=='ALL'&&normSettleFilter(outletSel.value)!==normSettleFilter(outlet))){alert('Pilihan unit tidak sesuai filter. Filter: '+partnerSel.value+' • '+outletSel.value+'. Data unit: '+partner+' • '+outlet+'.');return;}
    }else if(partner==='ALL'||outlet==='ALL'){alert('Pilih satu stockist dan satu outlet untuk membuat draft koreksi.');return;}
    const adjustmentRes=await window.sb.rpc('get_pending_partner_settlement_adjustments',{p_partner:partner,p_outlet:outlet});
    if(adjustmentRes.error){alert('Gagal memeriksa koreksi settlement: '+adjustmentRes.error.message);return;}

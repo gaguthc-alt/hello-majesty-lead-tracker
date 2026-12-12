@@ -515,7 +515,7 @@ public class MainActivity extends Activity {
         if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
             new AlertDialog.Builder(this)
                 .setTitle("Izin Notifikasi Hello Majesty")
-                .setMessage("Izinkan notifikasi agar CS menerima pemberitahuan Leads baru dan Sales menerima Handover, termasuk saat aplikasi tidak sedang dibuka. Notifikasi dapat disertai suara sesuai pengaturan perangkat.")
+                .setMessage("Izinkan notifikasi agar CS menerima pesan WhatsApp baru sesuai area dan Sales menerima pesan baru setelah berhasil claim lead, termasuk saat aplikasi tidak sedang dibuka. Handover CS ke antrean Sales tidak mengirim notifikasi.")
                 .setNegativeButton("Nanti", (dialog, which) -> dialog.dismiss())
                 .setPositiveButton("Izinkan", (dialog, which) ->
                     requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST))

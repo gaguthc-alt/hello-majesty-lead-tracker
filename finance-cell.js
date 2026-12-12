@@ -189,7 +189,10 @@ window.openPartnerSettlementWorkflow=async function(){
  if(!mg&&!admin&&!fac&&!si&&!outletAdmin){alert('Akses tidak diizinkan.');return;}
  const x=panel('Settlement Mitra');x.b.innerHTML='<div class="small">Memuat settlement...</div>';
  const esc=v=>e(String(v??'')),money=v=>'Rp '+Number(v||0).toLocaleString('id-ID');
- const outletOptions=outletAdmin?[scopedOutlet]:(fac?[outlet]:[outlet||'Majesty Plaza iPhone','Majesty Plaza iPhone','Majesty Refill Phone']);
+ const outletQuery=mg?await window.sb.from('outlets').select('name,internal_label').eq('active',true):null;
+ if(mg&&outletQuery.error)throw outletQuery.error;
+ const managementOutlets=mg?(outletQuery.data||[]).map(v=>String(v.internal_label||v.name||'').trim()).filter(v=>v&&norm(v)!=='CENTRAL STOCK'):[];
+ const outletOptions=outletAdmin?[scopedOutlet]:(fac?[outlet]:[...managementOutlets,'__ALL_OUTLETS__']);
  const uniq=a=>[...new Set(a.filter(Boolean))];
  const partnerOptions=['Majesty Cell','Majesty Gadget','Majesty Store'];
  const waCopy=async text=>{try{await navigator.clipboard.writeText(text);alert('Ringkasan draft disalin. Tempelkan ke grup WhatsApp settlement.');}catch(_){prompt('Salin pesan ini ke grup WhatsApp:',text);}};
@@ -211,7 +214,7 @@ window.openPartnerSettlementWorkflow=async function(){
   const cashOptions='<option value="">Pilih akun kas/bank sumber dana</option>'+cashAccounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.code)+' — '+esc(a.name)+'</option>').join('');
   let createHtml='';
   if(fac||mg||outletAdmin){
-   createHtml='<div class="box"><h3>1. Buat draft pengajuan</h3><p class="small">Pilih barang SOLD yang belum masuk settlement. Barang boleh berasal dari tanggal penjualan berbeda.</p><label>Outlet</label><select id="hmSetOutlet" style="display:block!important;width:100%;min-height:54px;position:relative!important;z-index:22!important;pointer-events:auto!important;touch-action:manipulation!important;opacity:1!important;-webkit-appearance:menulist!important;appearance:auto!important">'+uniq(outletOptions).map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('')+'</select><label>Mitra Stockist</label><select id="hmSetPartner" aria-label="Pilih stockist" style="display:block!important;visibility:visible!important;width:100%!important;min-width:100%!important;min-height:58px!important;padding:12px 42px 12px 14px!important;margin:8px 0 14px!important;position:relative!important;z-index:99999!important;isolation:isolate!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;opacity:1!important;color:#111827!important;background:#ffffff!important;border:2px solid #087f5b!important;border-radius:12px!important;-webkit-appearance:menulist!important;appearance:auto!important">'+'<option value="__ALL__" selected>Semua Stockist</option>'+partnerOptions.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select><label>Metode Pembayaran Settlement</label><select id="hmSetPaymentMethod" style="display:block!important;width:100%;min-height:54px"><option value="BANK_TRANSFER" selected>Transfer Bank</option></select><button type="button" id="hmLoadSetItems">Muat barang SOLD</button><div id="hmSetEligible" style="margin-top:10px"></div><div id="hmSetTotal" class="box" style="margin-top:10px">Belum ada barang dipilih.</div><button type="button" id="hmCreateSetDraft" disabled>Buat draft & salin pesan WhatsApp</button></div>';
+   createHtml='<div class="box"><h3>1. Buat draft pengajuan</h3><p class="small">Pilih barang SOLD yang belum masuk settlement. Barang boleh berasal dari tanggal penjualan berbeda.</p><label>Outlet</label><select id="hmSetOutlet" style="display:block!important;width:100%;min-height:54px;position:relative!important;z-index:22!important;pointer-events:auto!important;touch-action:manipulation!important;opacity:1!important;-webkit-appearance:menulist!important;appearance:auto!important">'+uniq(outletOptions).map(o=>'<option value="'+esc(o)+'">'+(o==='__ALL_OUTLETS__'?'Semua Outlet (Management)':esc(o))+'</option>').join('')+'</select><label>Mitra Stockist</label><select id="hmSetPartner" aria-label="Pilih stockist" style="display:block!important;visibility:visible!important;width:100%!important;min-width:100%!important;min-height:58px!important;padding:12px 42px 12px 14px!important;margin:8px 0 14px!important;position:relative!important;z-index:99999!important;isolation:isolate!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;opacity:1!important;color:#111827!important;background:#ffffff!important;border:2px solid #087f5b!important;border-radius:12px!important;-webkit-appearance:menulist!important;appearance:auto!important">'+'<option value="__ALL__" selected>Semua Stockist</option>'+partnerOptions.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select><label>Metode Pembayaran Settlement</label><select id="hmSetPaymentMethod" style="display:block!important;width:100%;min-height:54px"><option value="BANK_TRANSFER" selected>Transfer Bank</option></select><button type="button" id="hmLoadSetItems">Muat barang SOLD</button><div id="hmSetEligible" style="margin-top:10px"></div><div id="hmSetTotal" class="box" style="margin-top:10px">Belum ada barang dipilih.</div><button type="button" id="hmCreateSetDraft" disabled>Buat draft & salin pesan WhatsApp</button></div>';
   }
   const historyHtml=cards.map(v=>{
    let action='';
@@ -235,12 +238,16 @@ window.openPartnerSettlementWorkflow=async function(){
    const o=document.getElementById('hmSetOutlet').value,selectedPartner=document.getElementById('hmSetPartner').value,allSelected=selectedPartner==='__ALL__',host=document.getElementById('hmSetEligible');if(outletAdmin&&norm(o)!==norm(scopedOutlet))return alert('Admin hanya dapat mengajukan settlement untuk '+scopedOutlet+'.');
    host.innerHTML='<div class="small">Memuat barang SOLD...</div>';
    try{
-    const q=await window.sb.rpc('partner_capital_due_detail',{p_outlet:o,p_partner:allSelected?null:selectedPartner});if(q.error)throw q.error;
-    let items=(q.data||[]).filter(v=>v.stock_unit_id&&String(v.partner_name||'').trim()&&Number(v.capital_due||0)>0);
-    if(o==='Majesty Plaza iPhone'){
-     const h=await window.sb.from('partner_historical_stock_details').select('id,partner_name,outlet,product_name,condition,grade,color,storage_gb,cost,imei_1,sale_price,sold_at,settlement_id').eq('outlet',o).eq('sold_status','SOLD').is('settlement_id',null).order('sold_at',{ascending:true});
-     if(h.error)throw h.error;
-     items=items.concat((h.data||[]).filter(v=>allSelected||String(v.partner_name||'').toLowerCase()===selectedPartner.toLowerCase()).map(v=>({...v,historical_stock_detail_id:v.id,capital_due:v.cost,product_name:v.product_name,variant:v.storage_gb?String(v.storage_gb)+'GB':'',stock_unit_id:null})));
+    const selectedOutlets=o==='__ALL_OUTLETS__'?managementOutlets:[o];
+    let items=[];
+    for(const outletName of selectedOutlets){
+     const q=await window.sb.rpc('partner_capital_due_detail',{p_outlet:outletName,p_partner:allSelected?null:selectedPartner});if(q.error)throw q.error;
+     items=items.concat((q.data||[]).filter(v=>v.stock_unit_id&&String(v.partner_name||'').trim()&&Number(v.capital_due||0)>0));
+     if(o!=='__ALL_OUTLETS__'&&outletName==='Majesty Plaza iPhone'){
+      const h=await window.sb.from('partner_historical_stock_details').select('id,partner_name,outlet,product_name,condition,grade,color,storage_gb,cost,imei_1,sale_price,sold_at,settlement_id').eq('outlet',outletName).eq('sold_status','SOLD').is('settlement_id',null).order('sold_at',{ascending:true});
+      if(h.error)throw h.error;
+      items=items.concat((h.data||[]).filter(v=>allSelected||String(v.partner_name||'').toLowerCase()===selectedPartner.toLowerCase()).map(v=>({...v,historical_stock_detail_id:v.id,capital_due:v.cost,product_name:v.product_name,variant:v.storage_gb?String(v.storage_gb)+'GB':'',stock_unit_id:null})));
+     }
     }
     const existing=await window.sb.from('partner_settlement_items').select('stock_unit_id,historical_stock_detail_id,settlement_id');
     if(existing.error)throw existing.error;
@@ -250,7 +257,7 @@ window.openPartnerSettlementWorkflow=async function(){
     const activeSettlementIds=new Set((linked.data||[]).filter(v=>!['CANCELLED','REJECTED','VOID'].includes(String(v.status||'').toUpperCase())).map(v=>String(v.id)));
     const used=new Set((existing.data||[]).filter(v=>activeSettlementIds.has(String(v.settlement_id))).flatMap(v=>[v.stock_unit_id,v.historical_stock_detail_id]).filter(Boolean).map(String));
     const eligible=items.filter(v=>!used.has(String(v.stock_unit_id||v.historical_stock_detail_id))&&Number(v.capital_due||v.cost||0)>0&&(allSelected?partnerOptions.some(p=>p.toLowerCase()===String(v.partner_name||'').toLowerCase()):String(v.partner_name||'').toLowerCase()===selectedPartner.toLowerCase()));
-    const adjustmentResults=await Promise.all((allSelected?partnerOptions:[selectedPartner]).map(async partnerName=>{const z=await window.sb.rpc('get_pending_partner_settlement_adjustments',{p_partner:partnerName,p_outlet:o});if(z.error)throw z.error;return (z.data||[]).map(v=>({...v,partner_name:partnerName}));}));
+    const adjustmentResults=o==='__ALL_OUTLETS__'?[]:await Promise.all((allSelected?partnerOptions:[selectedPartner]).map(async partnerName=>{const z=await window.sb.rpc('get_pending_partner_settlement_adjustments',{p_partner:partnerName,p_outlet:o});if(z.error)throw z.error;return (z.data||[]).map(v=>({...v,partner_name:partnerName}));}));
     window.__hmSettlementEligible=eligible;window.__hmSettlementAdjustments=adjustmentResults.flat();
     const adjustmentTotal=window.__hmSettlementAdjustments.reduce((n,v)=>n+Number(v.amount||0),0);
     host.innerHTML=(eligible.length?eligible.map((v,i)=>'<label style="display:block;padding:12px;border-bottom:1px solid #ddd;cursor:pointer;touch-action:manipulation;position:relative"><input type="checkbox" class="hm-set-item" data-index="'+i+'" style="width:24px;height:24px;min-width:24px;min-height:24px;display:inline-block!important;opacity:1!important;pointer-events:auto!important;position:relative;z-index:5;cursor:pointer;touch-action:manipulation;margin:2px 10px 2px 0;accent-color:#087f5b"> <b>'+esc(v.product_name||'Produk')+(v.variant?' — '+esc(v.variant):'')+'</b><br><span class="small">'+(allSelected?'<b>Stockist: '+esc(v.partner_name||'Tidak terpetakan')+'</b> • ':'')+esc(v.color||'')+' • Modal '+money(v.capital_due||v.cost)+(v.battery_health!=null?' • BH '+Number(v.battery_health)+'%':'')+(v.imei_1?' • IMEI '+esc(v.imei_1):'')+(v.sold_at?' • '+new Date(v.sold_at).toLocaleDateString('id-ID'):'')+'</span></label>').join(''):'<div class="small">Tidak ada barang SOLD baru yang eligible.</div>')+(window.__hmSettlementAdjustments.length?'<div class="box" style="margin-top:10px;border:1px solid #d6a84b"><b>Penyesuaian settlement tertunda</b>'+window.__hmSettlementAdjustments.map(v=>'<div class="small" style="margin-top:6px">'+esc(v.partner_name)+' • + '+money(v.amount)+' — '+esc(v.reason)+(v.reference_number?' • Ref: '+esc(v.reference_number):'')+'</div>').join('')+'<div><b>Total penyesuaian: '+money(adjustmentTotal)+'</b></div></div>':'<div class="small" style="margin-top:8px">Tidak ada penyesuaian tertunda untuk mitra/outlet ini.</div>');
@@ -262,6 +269,22 @@ window.openPartnerSettlementWorkflow=async function(){
   if(create)create.onclick=async()=>{
    const host=document.getElementById('hmSetEligible'),eligible=window.__hmSettlementEligible||[],chosen=[...host.querySelectorAll('.hm-set-item:checked')].map(el=>eligible[Number(el.dataset.index)]);
    const o=document.getElementById('hmSetOutlet').value,selectedPartner=document.getElementById('hmSetPartner').value,paymentMethod=document.getElementById('hmSetPaymentMethod').value,pending=window.__hmSettlementAdjustments||[];
+   if(o==='__ALL_OUTLETS__'){
+    if(!mg)return alert('Mode semua outlet hanya untuk Management.');
+    if(!chosen.length)return alert('Pilih minimal satu unit SOLD.');
+    if(chosen.some(v=>!v.stock_unit_id||v.historical_stock_detail_id))return alert('Mode semua outlet hanya mendukung stok aktif. Data historis diproses melalui pilihan outlet tersendiri.');
+    if(pending.length)return alert('Selesaikan penyesuaian settlement per outlet terlebih dahulu.');
+    const date=new Date().toISOString().slice(0,10);
+    if(!confirm('Buat satu draft batch untuk '+chosen.length+' unit dari beberapa outlet/stockist? Belum ada transfer atau jurnal yang dibuat.'))return;
+    create.disabled=true;
+    try{
+     const result=await window.sb.rpc('create_partner_stock_obligation_settlement_batch',{p_stock_unit_ids:chosen.map(v=>v.stock_unit_id),p_settlement_date:date,p_note:'Draft satu transfer gabungan lintas stockist dan outlet; rincian kewajiban dipisahkan per mitra dan outlet.'});
+     if(result.error)throw result.error;
+     alert('Draft batch berhasil dibuat. '+Number(result.data?.units||chosen.length)+' unit, '+Number(result.data?.details||0)+' rincian, total '+money(result.data?.amount||0)+'. Status: DRAFT. Belum ada transfer atau jurnal.');
+     await window.openPartnerSettlementWorkflow();
+    }catch(err){alert('Draft batch gagal dibuat: '+String(err?.message||err));create.disabled=false;}
+    return;
+   }
    const groups=new Map();
    for(const v of chosen){const partnerName=String(v.partner_name||'').trim();if(!partnerName)return alert('Ada barang SOLD tanpa data stockist. Draft dihentikan agar kewajiban tidak salah mitra.');if(!groups.has(partnerName))groups.set(partnerName,{items:[],adjustments:[]});groups.get(partnerName).items.push(v);}
    pending.forEach(v=>{const partnerName=String(v.partner_name||'').trim();if(partnerName&&Number(v.amount||0)!==0){if(!groups.has(partnerName))groups.set(partnerName,{items:[],adjustments:[]});groups.get(partnerName).adjustments.push(v);}});

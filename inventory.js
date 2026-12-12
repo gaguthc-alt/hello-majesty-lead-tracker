@@ -116,6 +116,15 @@ async function loadWalkinApprovalCount(){
  if(!w.error&&!s.error)btn.textContent='🚶 Persetujuan Walk-In'+(count?' ('+count+')':'');
 }
 window.openWalkinApprovals=async function(targetStockUnitId=''){
+ // Refresh role dan outlet scope agar Admin langsung mendapat antrean outlet yang menjadi tanggung jawabnya.
+ try{
+   await window.hmLoadActiveRoleAssignments?.();
+   const allowed=await sb.rpc('get_inventory_receive_allowed_outlets');
+   if(!allowed.error){
+     inventoryReceiveAllowedOutlets=(allowed.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean);
+     inventoryCanOutletAdmin=inventoryReceiveAllowedOutlets.length>0;
+   }
+ }catch(e){console.warn('[HM] Refresh cakupan Admin Walk-In gagal:',e);}
  // Walk-In selalu memakai satu panel inline; jangan buka modal lama bersamaan.
  const legacyModal=document.getElementById('modal');
  if(legacyModal)legacyModal.classList.add('hidden');

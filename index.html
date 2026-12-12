@@ -4617,6 +4617,11 @@ function renderRoleHome(){
    add('🧑‍💼','Stock Hunter & Checker','Pantau unit READY dengan penugasan Hunter dan Checker','openHunterStock()');
  }
  if(!mg && !stockistUser && technician){
+   // Teknisi mendapat ruang pantau terbatas pada lead SERVICE yang sudah di-claim.
+   // Menu Lead Aktif/Handover menggunakan viewerLead() dan scope area, bukan antrean lead pembelian.
+   add('👥','Lead Aktif','Pantau lead SERVICE yang sudah Anda claim','hmOpenLeadTracker()');
+   add('🤝','Lead Handover','Pantau lead SERVICE yang diserahkan ke Teknisi dan sudah Anda claim','hmOpenLeadHandover()');
+   add('💬','Lead Chatting','Baca riwayat dan follow-up chat Lead SERVICE yang Anda claim','hmOpenHelloMajestyChat()');
    add('🔧','Service Saya','Antrian service dan pekerjaan yang ditangani Teknisi','hmOpenTechnicianService()');
  }
  if(!mg && !stockistUser && sales && !cs && !facilitator && hmHasOperatingOrg('0860761c-5b54-45c5-8b91-03db151b1a5c')){

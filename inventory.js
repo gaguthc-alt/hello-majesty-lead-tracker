@@ -169,10 +169,10 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
  }
  const users=Object.fromEntries(requesterProfiles.map(x=>[x.user_id,x]));
  // Informasi Lead Aktif hanya untuk pertimbangan Management; tidak memblokir pengajuan.
- const normPhone=v=>String(v||'').replace(/\\D/g,'').replace(/^0/,'62');
+ const normPhone=v=>String(v||'').replace(/\D/g,'').replace(/^0/,'62');
  const approvalPhones=[...new Set(rows.filter(x=>x.approval_kind==='STOCK').map(x=>normPhone(x.customer_phone)).filter(x=>x.length>=8))];
  let matchedLeads=[];
- if(approvalPhones.length){const since=new Date(Date.now()-7*24*60*60*1000).toISOString();const leadCheck=await sb.from('leads').select('lead_id,customer,whatsapp,outlet,cs,sales_pic,status_lead,source_platform,source_campaign,created_at,archived_at,sales_result').gte('created_at',since).is('archived_at',null).limit(1500);if(!leadCheck.error)matchedLeads=(leadCheck.data||[]).filter(l=>approvalPhones.includes(normPhone(l.whatsapp)));}
+ if(approvalPhones.length){const since=new Date(Date.now()-7*24*60*60*1000).toISOString();const leadCheck=await sb.from('leads').select('lead_id,customer,whatsapp,outlet,cs,sales_pic,status_lead,source_platform,source_campaign,created_at,archived_at,sales_result').gte('created_at',since).is('archived_at',null).not('status_lead','in','(HASIL,CLOSED,CLOSING,GAGAL,LOST)').not('sales_result','in','(CLOSING,GAGAL,LOST)').limit(1500);if(!leadCheck.error)matchedLeads=(leadCheck.data||[]).filter(l=>approvalPhones.includes(normPhone(l.whatsapp)));}
  const leadMatchesByPhone={};matchedLeads.forEach(l=>{const k=normPhone(l.whatsapp);(leadMatchesByPhone[k]||(leadMatchesByPhone[k]=[])).push(l);});
 
  const title=document.getElementById('hmMenuPanelTitle'), panel=document.getElementById('hmMenuPanel'), body=document.getElementById('hmMenuPanelBody');

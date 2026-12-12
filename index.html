@@ -7554,23 +7554,21 @@ async function handoverService(id){
  if(l){navigator.clipboard?.writeText(serviceHandoverMessage(l)).catch(()=>{});waShare(serviceHandoverMessage(l));}
 }
 async function hmLeadFacilitatorName(l){
- let name=String(l?.facilitator_name||'').trim();
- const facilitatorId=String(l?.facilitator_user_id||'').trim();
- if(facilitatorId){
-  const {data,error}=await sb.from('team_profiles').select('name').eq('user_id',facilitatorId).maybeSingle();
-  if(!error&&data?.name)name=String(data.name).trim();
- }
- if(!name&&l?.content_creator){
-  const {data:assignment,error}=await sb.from('content_creator_facilitator_assignments')
-   .select('facilitator_user_id').eq('active',true)
-   .ilike('content_creator_name',String(l.content_creator).trim())
-   .order('updated_at',{ascending:false}).limit(1).maybeSingle();
-  if(!error&&assignment?.facilitator_user_id){
-   const {data}=await sb.from('team_profiles').select('name').eq('user_id',assignment.facilitator_user_id).maybeSingle();
-   if(data?.name)name=String(data.name).trim();
+ const leadId=String(l?.lead_id||'').trim();
+ if(!leadId)return '-';
+ try{
+  // Resolve di server agar CS/Sales tidak bergantung pada SELECT langsung
+  // ke profil fasilitator atau tabel mapping yang dibatasi RLS.
+  const {data,error}=await sb.rpc('hm_resolve_lead_facilitator_name',{p_lead_id:leadId});
+  if(error){
+   console.warn('[HM] Gagal mengambil fasilitator lead:',error.message);
+   return '-';
   }
+  return String(data||'').trim()||'-';
+ }catch(e){
+  console.warn('[HM] Resolver fasilitator tidak tersedia:',e?.message||e);
+  return '-';
  }
- return name||'-';
 }
 async function share(id){
  const l=leads.find(x=>x.lead_id===id);

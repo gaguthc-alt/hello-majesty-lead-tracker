@@ -21,7 +21,7 @@
       const {data,error}=await window.sb.functions.invoke('accurate-oauth-start',{method:'POST'});
       if(error) throw error;
       const url=data?.authorize_url;
-      if(!url||!/^https:\\/\\/account\\.accurate\\.id\\/oauth\\/authorize/.test(url)) throw new Error(data?.error||'Alamat otorisasi Accurate tidak valid.');
+      if(!url||!/^https:\/\/account\.accurate\.id\/oauth\/authorize/.test(url)) throw new Error(data?.error||'Alamat otorisasi Accurate tidak valid.');
       window.location.assign(url);
     }catch(e){
       alert('Gagal memulai koneksi Accurate: '+(e?.message||'Kesalahan tidak diketahui'));

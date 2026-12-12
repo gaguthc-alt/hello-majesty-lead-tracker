@@ -107,28 +107,50 @@ function openBrochureUpload(defaultBrand){
   if(!inlineActive){$('modal').classList.remove('hidden');hmFocusBrochurePanel();}
   else requestAnimationFrame(()=>inlinePanel.scrollIntoView({behavior:'smooth',block:'start'}));
 }
-async function saveBrochure(){
-  if(!(await hmEnsureBrochureAccess()))return alert('Hanya Management atau Facilitator yang dapat upload brosur.');
-  if(!sb?.storage)return alert('Layanan storage belum siap. Silakan refresh aplikasi.');
-  const brand=String($('brochureBrand')?.value||'').trim();
-  const title=String($('brochureTitle')?.value||'').trim();
-  const file=$('brochureFile')?.files?.[0];
-  if(!brand)return alert('Merk wajib diisi.');
-  if(!file)return alert('Foto brosur wajib dipilih.');
-  if(!['image/jpeg','image/png','image/webp'].includes(String(file.type||'').toLowerCase()))return alert('Foto harus JPG, PNG atau WebP.');
-  if(file.size>8*1024*1024)return alert('Foto brosur maksimal 8 MB.');
-  const ext=String(file.type).split('/')[1].replace('jpeg','jpg');
-  const id=crypto.randomUUID();
-  const path=hmBrochureSlug(brand)+'/'+id+'.'+ext;
-  const up=await sb.storage.from('brochures').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
-  if(up.error)return alert('Upload foto gagal: '+up.error.message);
-  const ins=await sb.from('brochures').insert({brand,title:title||null,storage_path:path,created_by:profile.user_id});
-  if(ins.error){
-    await sb.storage.from('brochures').remove([path]);
-    return alert('Data brosur gagal disimpan: '+ins.error.message);
+async function saveBrochure(button){
+  const btn=button||document.querySelector('#hmMenuPanelBody button[onclick*="saveBrochure"],#mb button[onclick*="saveBrochure"]');
+  const status=document.getElementById('hmBrochureUploadStatus');
+  const report=(message,isError=false)=>{if(status){status.textContent=message;status.style.color=isError?'#b42318':'#067647';}else alert(message);};
+  if(btn){btn.disabled=true;btn.textContent='Mengunggah…';}
+  try{
+    if(!(await hmEnsureBrochureAccess()))throw new Error('Hanya Management atau Facilitator yang dapat upload brosur.');
+    if(!window.sb?.storage)throw new Error('Layanan storage belum siap. Silakan refresh aplikasi.');
+    const brand=String($('brochureBrand')?.value||'').trim();
+    const title=String($('brochureTitle')?.value||'').trim();
+    const file=$('brochureFile')?.files?.[0];
+    if(!brand)throw new Error('Merk belum terbaca. Pilih ulang tombol merk.');
+    if(!file)throw new Error('Foto brosur wajib dipilih.');
+    if(!['image/jpeg','image/png','image/webp'].includes(String(file.type||'').toLowerCase()))throw new Error('Foto harus JPG, PNG atau WebP.');
+    if(file.size>8*1024*1024)throw new Error('Foto brosur maksimal 8 MB.');
+    report('Mengunggah foto brosur…');
+    const ext=String(file.type).split('/')[1].replace('jpeg','jpg');
+    const id=crypto.randomUUID();
+    const path=hmBrochureSlug(brand)+'/'+id+'.'+ext;
+    const up=await window.sb.storage.from('brochures').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
+    if(up.error)throw new Error('Upload foto gagal: '+up.error.message);
+    report('Menyimpan data brosur…');
+    const ins=await window.sb.from('brochures').insert({brand,title:title||null,storage_path:path,created_by:profile.user_id});
+    if(ins.error){
+      await window.sb.storage.from('brochures').remove([path]);
+      throw new Error('Data brosur gagal disimpan: '+ins.error.message);
+    }
+    await loadBrochures();
+    const panel=document.getElementById('hmMenuPanel');
+    const body=document.getElementById('hmMenuPanelBody');
+    if(panel&&body&&!panel.classList.contains('hidden')){
+      const rows=hmBrochures.filter(x=>String(x.brand||'').trim().toLowerCase()===brand.toLowerCase());
+      const can=hmBrochureCanManage();
+      body.innerHTML='<div class="small" style="margin-bottom:10px">Brosur berhasil diunggah.</div><div class="row" id="brochureBrandMenu">'+hmBrochureBrands().map(b=>'<button class="secondary" type="button" onclick="showBrochureBrand('+JSON.stringify(b).replace(/"/g,'&quot;')+')">📱 '+esc(b)+'</button>').join('')+'</div><div id="brochureBrandBody" style="margin-top:14px"></div>';
+      showBrochureBrand(brand);
+    }else{
+      openBrochures();
+      setTimeout(()=>showBrochureBrand(brand),250);
+    }
+  }catch(e){
+    console.error('[HM] Upload brosur gagal:',e);
+    report(String(e?.message||e||'Upload brosur gagal.'),true);
+    if(btn){btn.disabled=false;btn.textContent='Coba Upload Lagi';}
   }
-  await loadBrochures();
-  showBrochureBrand(brand);
 }
 async function shareBrochure(id){
   const b=hmBrochures.find(x=>x.id===id);if(!b)return;

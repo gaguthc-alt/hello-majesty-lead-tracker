@@ -7504,7 +7504,7 @@ async function hmSalesClaimMessage(l){
  }
  return salesClaimMessage(l,facilitatorName||'-');
 }
-function shareSalesClaim(id){const l=leads.find(x=>x.lead_id===id);if(!l)return alert('Lead tidak ditemukan. Silakan refresh terlebih dahulu.');waShare(salesClaimMessage(l));}
+async function shareSalesClaim(id){const l=leads.find(x=>x.lead_id===id);if(!l)return alert('Lead tidak ditemukan. Silakan refresh terlebih dahulu.');waShare(await hmSalesClaimMessage(l));}
 async function handoverSales(id){
  const leadId=String(id||'').trim();
  const before=leads.find(v=>String(v.lead_id)===leadId);

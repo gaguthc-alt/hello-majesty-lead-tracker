@@ -4941,7 +4941,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
   const financeByUnit=new Map();
   financeRows.forEach(tx=>{
    const key=String(tx.stock_unit_id),prev=financeByUnit.get(key)||{financeAmount:0,transactions:[],salePrice:0,cashout:0,cashPayment:0};
-   const receivedBy=String(tx.payment_received_by_outlet||'').trim().toLowerCase();const payoutToCell=receivedBy==='majesty cell';const financeValue=payoutToCell?Number(tx.sale_price||0):Number(tx.finance_requested_amount||0);prev.financeAmount=Math.max(Number(prev.financeAmount||0),financeValue);
+   const financeValue=String(tx.finance_status||'').toUpperCase()==='PAID'?Number(tx.finance_actual_disbursement||0):0;prev.financeAmount+=Math.max(financeValue,0);
    prev.salePrice=Math.max(prev.salePrice,Number(tx.sale_price||0));
    prev.cashPayment+=Number(tx.finance_cash_payment||0);
    prev.cashout+=Number(tx.finance_cashout_amount||0);
@@ -4956,11 +4956,11 @@ window.hmOpenPartnerSettlementManagement=async function(){
    x._financeCashout=Number(fin?.cashout||0);
    x._financeCashPayment=Number(fin?.cashPayment||0);
    x._akulakuPayout=Number(akulakuByUnit.get(String(x.id))||0);
-   x._financeApplied=Math.max(Number(fin?.financeAmount||0),Number(x._akulakuPayout||0));
+   x._financeApplied=Math.max(Number(fin?.financeAmount||0),0);
    x._financeReceived=x._financeApplied;
    x._financeGross=x._financeApplied;
    x._financeProvider='Finance / pengurang settlement';
-   x._settlementCost=Number(x.cost||0)-x._financeApplied;
+   x._settlementCost=Math.max(Number(x.cost||0)-x._financeApplied,0);
   });
   historicalUnits.forEach(x=>{x._financeGross=0;x._financeCashout=0;x._financeReceived=0;x._financeApplied=0;x._settlementCost=Number(x.cost||0);});
   const settlementById=new Map(settles.map(x=>[String(x.id),x]));
@@ -5090,24 +5090,16 @@ window.hmOpenPartnerSettlementManagement=async function(){
    if(!confirm('Simpan DRAFT settlement '+partner+' • '+outlet+'? Unit SOLD: '+selectedUnits.length+'. Modal bersih unit: '+money(total)+'. Penyesuaian tertunda: '+money(adjustmentTotal)+'. Total draft: '+money(preview)+'. Draft belum dianggap pembayaran.'))return;
    try{
     if(!window.sb)throw new Error('Koneksi database belum siap. Muat ulang halaman lalu coba lagi.');
-    const userId=profile?.user_id||window.hmProfile?.user_id||window.currentProfile?.user_id;
-    if(!userId)throw new Error('ID pengguna belum tersedia dari profil login.');
-    const {data:settlement,error:settleError}=await window.sb.from('partner_settlements').insert({partner_name:partner,outlet,settlement_type:'CAPITAL',settlement_date:date,amount:preview,note:[note||'Settlement unit SOLD / koreksi modal','Modal bersih unit '+money(total),'Pengurang settlement '+money(financeAppliedTotal),adjustmentTotal?'Penyesuaian koreksi '+money(adjustmentTotal):''].filter(Boolean).join(' | '),status:'DRAFT',created_by:userId}).select('id').single();
-    if(settleError)throw new Error('Gagal menyimpan draft: '+settleError.message);
-    if(!settlement?.id)throw new Error('Database tidak mengembalikan ID draft.');
-    if(selectedUnits.length){
-     const itemRows=selectedUnits.map(x=>({settlement_id:settlement.id,stock_unit_id:x._source==='LIVE'?x.id:null,historical_stock_detail_id:x._source==='HISTORICAL'?x.id:null,sales_transaction_id:x._source==='LIVE'?(x._salesTransactionId||null):null,capital_amount:Number(x._settlementCost??x.cost??0),profit_amount:0,partner_profit_share:0}));
-     const {error:itemError}=await window.sb.from('partner_settlement_items').insert(itemRows);
-     if(itemError){alert('Draft '+settlement.id+' tersimpan, tetapi rincian unit gagal: '+itemError.message+'. Jangan simpan ulang; perlu rekonsiliasi.');return;}
-    }
-    if(adjustmentRows.length){
-     const reserved=await window.sb.rpc('reserve_partner_settlement_adjustments',{p_settlement_id:settlement.id});
-     if(reserved.error)throw new Error('Draft tersimpan tetapi penguncian koreksi gagal: '+reserved.error.message+'. Jangan transfer sebelum diperiksa.');
-     const reservedAmount=Number(reserved.data||0);
-     const upd=await window.sb.from('partner_settlements').update({amount:total+reservedAmount,note:[note||'Settlement unit SOLD / koreksi modal','Modal bersih unit '+money(total),'Pengurang settlement '+money(financeAppliedTotal),'Penyesuaian koreksi '+money(reservedAmount)].join(' | ')}).eq('id',settlement.id);
-     if(upd.error)throw new Error('Koreksi sudah dikunci, tetapi nominal draft gagal diperbarui: '+upd.error.message);
-    }
-    alert('Draft settlement tersimpan. Penyesuaian koreksi: '+money(adjustmentTotal)+'. Total draft: '+money(preview)+'. Belum dianggap pembayaran dan belum membuat jurnal Accurate.');
+    const liveIds=selectedUnits.filter(x=>x._source==='LIVE').map(x=>x.id);
+    const historicalIds=selectedUnits.filter(x=>x._source==='HISTORICAL').map(x=>x.id);
+    const {data:draft,error:draftError}=await window.sb.rpc('create_partner_capital_settlement_draft',{
+     p_partner:partner,p_outlet:outlet,p_stock_unit_ids:liveIds,
+     p_historical_stock_detail_ids:historicalIds,p_settlement_date:date,
+     p_note:note||'Settlement unit SOLD / koreksi modal'
+    });
+    if(draftError)throw new Error('Gagal menyimpan draft: '+draftError.message);
+    if(!draft?.settlement_id)throw new Error('Database tidak mengembalikan ID draft settlement.');
+    alert('Draft settlement tersimpan. Unit: '+Number(draft.units||0)+'. Modal bersih unit: '+money(draft.unit_amount)+'. Penyesuaian koreksi: '+money(draft.adjustment_amount)+'. Total draft: '+money(draft.amount)+'. Status DRAFT; belum dianggap pembayaran dan belum membuat jurnal Accurate.');
     await window.hmOpenPartnerSettlementManagement();
    }catch(saveError){
     console.error('[HM] Gagal menyimpan draft settlement:',saveError);

@@ -241,7 +241,9 @@ public class MainActivity extends Activity {
                 String releaseHost = releaseUri.getHost() == null ? "" : releaseUri.getHost().toLowerCase(Locale.US);
                 String releasePath = releaseUri.getEncodedPath() == null ? "" : releaseUri.getEncodedPath();
                 boolean trustedReleaseUrl = "https".equals(releaseUri.getScheme()) &&
-                    (("github.com".equals(releaseHost) &&
+                    (("app.hello-majesty.com".equals(releaseHost) &&
+                      ("/download".equals(releasePath) || "/download/".equals(releasePath))) ||
+                     ("github.com".equals(releaseHost) &&
                       releasePath.startsWith("/gaguthc-alt/hello-majesty-lead-tracker/releases/download/")) ||
                      "objects.githubusercontent.com".equals(releaseHost));
                 if (trustedReleaseUrl) {

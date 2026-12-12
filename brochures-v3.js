@@ -111,6 +111,8 @@ async function saveBrochure(button){
   const btn=button||document.querySelector('#hmMenuPanelBody button[onclick*="saveBrochure"],#mb button[onclick*="saveBrochure"]');
   const status=document.getElementById('hmBrochureUploadStatus');
   const report=(message,isError=false)=>{if(status){status.textContent=message;status.style.color=isError?'#b42318':'#067647';}else alert(message);};
+  if(window.__hmBrochureUploadBusy){report('Upload sedang diproses. Tunggu sampai selesai.');return;}
+  window.__hmBrochureUploadBusy=true;
   if(btn){btn.disabled=true;btn.textContent='Mengunggah…';}
   try{
     if(!(await hmEnsureBrochureAccess()))throw new Error('Hanya Management atau Facilitator yang dapat upload brosur.');
@@ -150,6 +152,8 @@ async function saveBrochure(button){
     console.error('[HM] Upload brosur gagal:',e);
     report(String(e?.message||e||'Upload brosur gagal.'),true);
     if(btn){btn.disabled=false;btn.textContent='Coba Upload Lagi';}
+  }finally{
+    window.__hmBrochureUploadBusy=false;
   }
 }
 async function shareBrochure(id){

@@ -8338,11 +8338,36 @@ async function saveS(id){
      return alert('Unit tidak lagi tersedia. Pilih ulang stok READY dari outlet penjualan.');
    }
    if(String(freshStockCheck.data.status||'').toUpperCase()!=='READY'){
-     const staleOption=$('ss')?.querySelector('option:checked');
-     if(staleOption)staleOption.remove();
-     if($('ss'))$('ss').value='';
+     const selectedOutlet=String($('stockOutlet')?.value||'').trim();
+     // Refresh the live READY inventory for this outlet in the open form.
+     // Do not silently substitute another physical unit for the one selected.
+     const refreshed=await sb.from('stock_units')
+       .select('id,color,asking_price,status,outlet,product_master!inner(product,variant,category)')
+       .eq('status','READY').eq('outlet',selectedOutlet)
+       .order('product_id').order('color');
+     if(refreshed.error)return alert('Unit yang dipilih sudah '+String(freshStockCheck.data.status||'tidak tersedia')+'. Daftar stok READY gagal diperbarui: '+refreshed.error.message+'. Jangan lanjutkan closing sebelum stok dimuat ulang.');
+     const freshRows=refreshed.data||[];
+     const freshIds=freshRows.map(x=>x.id);
+     const detail= freshIds.length
+       ? await sb.from('stock_units').select('id,imei_1,grade,battery_health,partner_name').in('id',freshIds)
+       : {data:[],error:null};
+     if(detail.error)return alert('Daftar stok READY ditemukan, tetapi detail unit gagal dimuat: '+detail.error.message);
+     const detailMap=Object.fromEntries((detail.data||[]).map(x=>[String(x.id),x]));
+     const select=$('ss');
+     if(select){
+       const options=freshRows.map(x=>{
+         const d=detailMap[String(x.id)]||{};
+         const product=x.product_master?.product||'';
+         const variant=x.product_master?.variant||'';
+         const imei=String(d.imei_1||'').replace(/\\D/g,'').slice(-4);
+         const label=[product,variant,x.color].filter(Boolean).join(' — ')+' • '+[d.grade?'Grade '+d.grade:'',d.battery_health!=null?'BH '+d.battery_health+'%':'',imei?'IMEI ••••'+imei:'',d.partner_name?'Stok '+d.partner_name:''].filter(Boolean).join(' • ')+' • List Rp'+Number(x.asking_price||0).toLocaleString('id-ID');
+         return '<option value="'+esc(x.id)+'">'+esc(label)+'</option>';
+       }).join('');
+       select.innerHTML='<option value="">— Pilih Stock READY terbaru —</option>'+options;
+       select.value='';
+     }
      updatePriceHint();
-     return alert('Unit ini sudah berubah status menjadi '+String(freshStockCheck.data.status||'TIDAK TERSEDIA')+'. Unit tidak dapat di-closing ulang. Buka kembali Closing Leads untuk memuat daftar stok READY terbaru.');
+     return alert('Unit yang tadi dipilih sudah '+String(freshStockCheck.data.status||'tidak tersedia')+'. Saya sudah memuat ulang stok READY di '+selectedOutlet+'. Silakan pilih unit yang masih READY; unit tidak diganti otomatis.');
    }
    const selectedOutletForStock=String($('stockOutlet')?.value||'').trim();
    if(String(freshStockCheck.data.outlet||'').trim().toLowerCase()!==selectedOutletForStock.toLowerCase()){

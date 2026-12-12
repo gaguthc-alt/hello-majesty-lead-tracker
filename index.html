@@ -5098,7 +5098,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
     });
     if(draftError)throw new Error('Gagal menyimpan draft: '+draftError.message);
     if(!draft?.settlement_id)throw new Error('Database tidak mengembalikan ID draft settlement.');
-    alert('Draft settlement tersimpan. Unit: '+Number(draft.units||0)+'. Modal bersih unit: '+money(draft.unit_amount)+'. Penyesuaian koreksi: '+money(draft.adjustment_amount)+'. Total draft: '+money(draft.amount)+'. Status DRAFT; belum dianggap pembayaran dan belum membuat jurnal Accurate.');
+    const transferDirection=Number(draft.amount)<0?'Majesty Store transfer ke Majesty Refill Phone':'Majesty Refill Phone transfer ke Majesty Store';alert('Draft settlement tersimpan. Unit: '+Number(draft.units||0)+'. Modal bersih unit: '+money(draft.unit_amount)+'. Penyesuaian koreksi: '+money(draft.adjustment_amount)+'. Total draft: '+money(draft.amount)+'. Arah transfer: '+transferDirection+'. Nilai negatif adalah kewajiban transfer balik stockist ke outlet. Status DRAFT; belum dianggap pembayaran dan belum membuat jurnal Accurate.');
     await window.hmOpenPartnerSettlementManagement();
    }catch(saveError){
     console.error('[HM] Gagal menyimpan draft settlement:',saveError);

@@ -122,9 +122,49 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (uploadCallback != null) uploadCallback.onReceiveValue(null);
                 uploadCallback = callback;
-                try { startActivityForResult(params.createIntent(), FILE_CHOOSER_REQUEST); }
-                catch (ActivityNotFoundException e) { uploadCallback = null; return false; }
-                return true;
+                try {
+                    Intent picker;
+                    try {
+                        picker = params.createIntent();
+                    } catch (Exception createError) {
+                        Log.w("HelloMajestyUpload", "Default WebView picker unavailable; using document picker.", createError);
+                        picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        picker.addCategory(Intent.CATEGORY_OPENABLE);
+                        String[] accepted = params.getAcceptTypes();
+                        ArrayList<String> mimeTypes = new ArrayList<>();
+                        if (accepted != null) {
+                            for (String item : accepted) {
+                                if (item == null) continue;
+                                for (String type : item.split(",")) {
+                                    String normalized = type.trim();
+                                    if (normalized.startsWith(".")) {
+                                        if (normalized.matches("(?i)\\.(jpg|jpeg)$")) mimeTypes.add("image/jpeg");
+                                        else if (normalized.equalsIgnoreCase(".png")) mimeTypes.add("image/png");
+                                        else if (normalized.equalsIgnoreCase(".webp")) mimeTypes.add("image/webp");
+                                        else if (normalized.equalsIgnoreCase(".mp4")) mimeTypes.add("video/mp4");
+                                    } else if (normalized.contains("/")) mimeTypes.add(normalized);
+                                }
+                            }
+                        }
+                        if (mimeTypes.isEmpty()) picker.setType("*/*");
+                        else if (mimeTypes.size() == 1) picker.setType(mimeTypes.get(0));
+                        else {
+                            picker.setType("*/*");
+                            picker.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toArray(new String[0]));
+                        }
+                        if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                            picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        }
+                    }
+                    startActivityForResult(picker, FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (ActivityNotFoundException | SecurityException error) {
+                    Log.e("HelloMajestyUpload", "No Android media picker could be opened.", error);
+                    uploadCallback.onReceiveValue(null);
+                    uploadCallback = null;
+                    Toast.makeText(MainActivity.this, "Galeri tidak dapat dibuka. Periksa aplikasi Foto/Galeri di perangkat.", Toast.LENGTH_LONG).show();
+                    return true;
+                }
             }
         });
         if (savedInstanceState == null) {

@@ -3133,7 +3133,7 @@ function sendSellPhoneInlineToLeadChat(){
  const key='hm_trade_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
  try{sessionStorage.setItem(key,JSON.stringify({message,created_at:Date.now()}));}
  catch(e){alert('Tidak dapat menyiapkan pesan. Periksa izin penyimpanan browser.');return;}
- const w=window.open('whatsapp-inbox.html?v=20261210-stock-lead-draft-restore-3&trade_share='+encodeURIComponent(key),'_blank');
+ const w=window.open('whatsapp-inbox.html?v=20261212-technician-service-chat-1&trade_share='+encodeURIComponent(key),'_blank');
  if(!w){alert('Popup diblokir. Izinkan pop-up untuk app.hello-majesty.com lalu coba lagi.');sessionStorage.removeItem(key);}
 }
 function sendSellPhoneInlineWA(){

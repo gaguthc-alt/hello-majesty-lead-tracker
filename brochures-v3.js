@@ -18,6 +18,9 @@ async function loadBrochures(){
   if(r.error)throw r.error;
   hmBrochures=Array.isArray(r.data)?r.data:[];
 }
+function hmBrochureDisplayBrand(value){
+  return String(value||'').trim().toLocaleUpperCase('id-ID');
+}
 function hmBrochureBrands(){
   const all=[...HM_BROCHURE_BRANDS,...hmBrochures.map(x=>x.brand||'')].filter(Boolean);
   return [...new Map(all.map(x=>[String(x).trim().toLowerCase(),String(x).trim()])).values()].sort((a,b)=>a.localeCompare(b,'id'));
@@ -56,9 +59,9 @@ async function openBrochures(){
   }
   $('mt').textContent='📖 BROSUR';
   $('mb').innerHTML=
-    '<div class="small" style="margin-bottom:10px">Pilih merk untuk melihat brosur yang tersedia.</div>'+
+    '<div class="small" style="margin-bottom:10px">PILIH MERK UNTUK MELIHAT BROSUR YANG TERSEDIA.</div>'+
     (loadError?'<div class="small" style="margin-bottom:10px">⚠️ Data brosur belum dapat dimuat. Daftar merk tetap tersedia.</div>':'')+
-    '<div id="brochureBrandMenu" class="row">'+hmBrochureBrands().map(b=>'<button class="secondary" type="button" onclick="showBrochureBrand('+JSON.stringify(b).replace(/"/g,"&quot;")+')">📱 '+esc(b)+'</button>').join('')+'</div>'+
+    '<div id="brochureBrandMenu" class="row">'+hmBrochureBrands().map(b=>'<button class="secondary" type="button" onclick="showBrochureBrand('+JSON.stringify(b).replace(/"/g,"&quot;")+')">📱 '+esc(hmBrochureDisplayBrand(b))+'</button>').join('')+'</div>'+
     '<div id="brochureBrandBody" style="margin-top:14px"><div class="small">Pilih salah satu merk.</div></div>';
   $('modal').classList.remove('hidden');
   hmFocusBrochurePanel();
@@ -142,7 +145,7 @@ async function saveBrochure(button){
     if(panel&&body&&!panel.classList.contains('hidden')){
       const rows=hmBrochures.filter(x=>String(x.brand||'').trim().toLowerCase()===brand.toLowerCase());
       const can=hmBrochureCanManage();
-      body.innerHTML='<div class="small" style="margin-bottom:10px">Brosur berhasil diunggah.</div><div class="row" id="brochureBrandMenu">'+hmBrochureBrands().map(b=>'<button class="secondary" type="button" onclick="showBrochureBrand('+JSON.stringify(b).replace(/"/g,'&quot;')+')">📱 '+esc(b)+'</button>').join('')+'</div><div id="brochureBrandBody" style="margin-top:14px"></div>';
+      body.innerHTML='<div class="small" style="margin-bottom:10px">Brosur berhasil diunggah.</div><div class="row" id="brochureBrandMenu">'+hmBrochureBrands().map(b=>'<button class="secondary" type="button" onclick="showBrochureBrand('+JSON.stringify(b).replace(/"/g,'&quot;')+')">📱 '+esc(hmBrochureDisplayBrand(b))+'</button>').join('')+'</div><div id="brochureBrandBody" style="margin-top:14px"></div>';
       showBrochureBrand(brand);
     }else{
       openBrochures();

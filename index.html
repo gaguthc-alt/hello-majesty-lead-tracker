@@ -7976,7 +7976,7 @@ async function shareWalkinApprovalWA(stockId,salePrice,submittedApprovalId='',pa
  const nl=String.fromCharCode(10);
  const sel=document.getElementById('ss');
  const product=sel?.selectedOptions?.[0]?.textContent?.replace(/\s*•\s*List.*$/,'').trim()||'Stock Walk-In';
- const outlet=profile?.outlet||'-';
+ let outlet=profile?.outlet||'-';
  let salesNames=[], requesterName='', additionalSalesNames=[], approvalId='', approvalRow=null;
  try{
    // Utamakan ID yang dikembalikan RPC agar pesan selalu menunjuk transaksi
@@ -7996,6 +7996,7 @@ async function shareWalkinApprovalWA(stockId,salePrice,submittedApprovalId='',pa
      approvalRow=a?.data||null;
    }
    approvalId=approvalRow?.id||'';
+   outlet=String(approvalRow?.outlet||outlet||'-').trim()||'-';
    const ids=Array.isArray(approvalRow?.team_member_ids)?approvalRow.team_member_ids.filter(Boolean):[];
    const requestedBy=approvalRow?.requested_by;
    const lookupIds=[...new Set([...ids,...(requestedBy?[requestedBy]:[])])];
@@ -8014,7 +8015,7 @@ async function shareWalkinApprovalWA(stockId,salePrice,submittedApprovalId='',pa
  if(!requesterName)requesterName=profile?.name||'Sales';
  if(!salesNames.length)salesNames=[requesterName];
  const approvalLink='https://app.hello-majesty.com/?open=walkin&approval='+encodeURIComponent(approvalId||'');
- const msg=['🔔 *PERMOHONAN PERSETUJUAN CLOSING WALK-IN*','','Halo Tim Management,','','Mohon bantu periksa transaksi berikut dan berikan persetujuan melalui aplikasi Hello Majesty.','','📱 Produk: '+product,'💰 Harga Closing: Rp'+Number(salePrice||0).toLocaleString('id-ID'),'🏪 Outlet: '+outlet,'👤 *Sales Utama:* '+requesterName,'🤝 *Sales Pendamping:* '+(additionalSalesNames.join(', ')||'Tidak ada'),'💳 *Metode Pembayaran:* '+paymentLabel,'','👉 *BUKA DETAIL PERSETUJUAN*',approvalLink,'','Status: *MENUNGGU PERSETUJUAN*','','Terima kasih atas bantuannya.','','*HELLO MAJESTY*','_Built on Trust_'].join(nl);
+ const msg=['🔔 *PERMOHONAN PERSETUJUAN CLOSING WALK-IN*','','Halo Tim Management / Admin Outlet yang berwenang,','','Mohon bantu periksa transaksi berikut dan berikan persetujuan melalui aplikasi Hello Majesty.','','📱 Produk: '+product,'💰 Harga Closing: Rp'+Number(salePrice||0).toLocaleString('id-ID'),'🏪 Outlet: '+outlet,'👤 *Sales Utama:* '+requesterName,'🤝 *Sales Pendamping:* '+(additionalSalesNames.join(', ')||'Tidak ada'),'💳 *Metode Pembayaran:* '+paymentLabel,'','👉 *BUKA DETAIL PERSETUJUAN*',approvalLink,'','Status: *MENUNGGU PERSETUJUAN*','','Terima kasih atas bantuannya.','','*HELLO MAJESTY*','_Built on Trust_'].join(nl);
  if(!approvalId){alert('ID persetujuan Walk-In belum ditemukan. Pengajuan mungkin belum tersimpan pada daftar persetujuan. Silakan cek menu Persetujuan Walk-In.');return;}
  // APK Android: gunakan native share intent agar WhatsApp dibuka di luar WebView.
  if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.openWhatsAppMessage==='function'){

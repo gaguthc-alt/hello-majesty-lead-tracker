@@ -1954,7 +1954,8 @@ async function saveStock(){
    const nl=String.fromCharCode(10);
    const isMajestyCellSource=source==='STOCKIST'&&String(data.partner_name||'').trim().toUpperCase()==='MAJESTY CELL';
    const approvalTarget=isMajestyCellSource?'ADMIN MAJESTY CELL':'MANAGEMENT HELLO MAJESTY';
-   const waMessage=['🔔 *PENGAJUAN PERSETUJUAN BARANG MASUK*','*Tujuan persetujuan: '+approvalTarget+'*','','Penginput: '+(profile?.name||'-'),'Produk: '+productLabel,'IMEI: '+(data.imei_1||'-'),'IMEI 2/EID: '+(data.imei_2||'-'),'Modal: Rp '+Number(data.cost||0).toLocaleString('id-ID'),'Outlet tujuan: '+(data.outlet||'-'),'Sumber: '+(data.partner_name||data.received_source_note||data.source_type||'-'),'Status: *MENUNGGU PERSETUJUAN*','','Mohon '+(isMajestyCellSource?'Admin Majesty Cell':'Management Hello Majesty')+' memeriksa dan memproses melalui menu Persetujuan Barang Masuk di Hello Majesty.'].join(nl);
+   const approvalUrl='https://app.hello-majesty.com/?open=inventory-approvals&stock_id='+encodeURIComponent(stockId);
+   const waMessage=['🔔 *PENGAJUAN PERSETUJUAN BARANG MASUK*','*Tujuan persetujuan: '+approvalTarget+'*','','Penginput: '+(profile?.name||'-'),'Produk: '+productLabel,'IMEI: '+(data.imei_1||'-'),'IMEI 2/EID: '+(data.imei_2||'-'),'Modal: Rp '+Number(data.cost||0).toLocaleString('id-ID'),'Outlet tujuan: '+(data.outlet||'-'),'Sumber: '+(data.partner_name||data.received_source_note||data.source_type||'-'),'Status: *MENUNGGU PERSETUJUAN*','','🔗 *LINK PERSETUJUAN BARANG MASUK*',approvalUrl,'','Mohon '+(isMajestyCellSource?'Admin Majesty Cell':'Management Hello Majesty')+' membuka tautan di atas untuk memeriksa dan memproses pengajuan Barang Masuk.'].join(nl);
    // Setelah pengajuan tercatat di database, langsung arahkan ke WhatsApp
    // agar Admin Majesty Cell/Management dapat menerima permintaan persetujuan.
    alert('Barang Masuk berhasil diajukan. WhatsApp akan dibuka untuk meminta persetujuan.');

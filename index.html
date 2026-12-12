@@ -8100,16 +8100,45 @@ async function submitStockClosingApproval(id){
  try{localStorage.setItem(draftKey,JSON.stringify(draft));}catch(storageError){console.warn('[HM Walk-In] Draft lokal tidak dapat disimpan:',storageError);}
  const submitButton=document.getElementById('saveSBtn')||document.querySelector('button[onclick*="saveS("],button[onclick*="submitStockClosingApproval("]');
  if(submitButton){submitButton.disabled=true;submitButton.dataset.hmSaving='1';submitButton.textContent='Menyimpan Closing…';}
- let x;
+ let x, approvalId='', effectiveSalePrice=salePrice;
  try{
    x=await sb.rpc('submit_stock_sale_approval',{p_stock_id:stockId,p_sale_price:salePrice,p_team_member_ids:teamMemberIds,p_payment_account_id:paymentAccount,p_payment_method_id:paymentMethod,p_pay_now:payNow,p_finance_estimated_fee:fee,p_finance_notes:notes,p_finance_requested_amount:financeRequestedAmount,p_finance_cash_payment:cashPayment,p_finance_cashout_amount:cashoutAmount,p_customer_phone:customerPhone,p_closing_capacity:closingCapacity});
    if(x.error)throw x.error;
+   approvalId=String(x.data?.approval_id||'').trim();
  }catch(error){
-   console.error('[HM Walk-In] Closing submit failed; draft retained:',error);
-   if(submitButton){submitButton.disabled=false;submitButton.textContent='Simpan Closing';delete submitButton.dataset.hmSaving;}
    const detail=String(error?.message||error||'Kesalahan tidak diketahui');
-   alert('Closing belum dapat dikonfirmasi tersimpan. Data formulir tetap dipertahankan dan draft disimpan di perangkat ini. Jangan kirim transaksi baru dulu.\n\nDetail: '+detail);
-   return;
+   const alreadyPending=/sudah memiliki pengajuan.*menunggu persetujuan/i.test(detail)||/already.*pending/i.test(detail);
+   if(alreadyPending){
+     // Idempotent recovery: use the existing pending request instead of inserting a second one.
+     const existing=await sb.from('stock_sale_approvals')
+       .select('id,requested_by,sale_price')
+       .eq('stock_unit_id',stockId).eq('status','PENDING')
+       .order('requested_at',{ascending:false}).limit(1).maybeSingle();
+     if(existing.error){
+       console.error('[HM Walk-In] Existing approval lookup failed:',existing.error);
+       if(submitButton){submitButton.disabled=false;submitButton.textContent='Simpan Closing';delete submitButton.dataset.hmSaving;}
+       alert('Pengajuan lama terdeteksi, tetapi detailnya belum dapat dibaca. Jangan buat pengajuan baru dulu.\n\n'+String(existing.error.message||existing.error));
+       return;
+     }
+     if(!existing.data){
+       if(submitButton){submitButton.disabled=false;submitButton.textContent='Simpan Closing';delete submitButton.dataset.hmSaving;}
+       alert('Database menolak pengajuan duplikat, tetapi pengajuan PENDING yang lama tidak ditemukan. Data formulir tetap disimpan; silakan refresh sebelum mencoba lagi.');
+       return;
+     }
+     if(String(existing.data.requested_by||'')!==String(profile?.user_id||'')){
+       if(submitButton){submitButton.disabled=false;submitButton.textContent='Simpan Closing';delete submitButton.dataset.hmSaving;}
+       alert('Unit ini sudah memiliki pengajuan PENDING oleh akun lain. Pengajuan tersebut tidak diubah dan tidak dibuatkan transaksi baru. Silakan koordinasikan dengan pengaju atau Management.');
+       return;
+     }
+     approvalId=String(existing.data.id||'');
+     effectiveSalePrice=Number(existing.data.sale_price||salePrice);
+     console.info('[HM Walk-In] Reusing existing PENDING approval:',approvalId);
+   }else{
+     console.error('[HM Walk-In] Closing submit failed; draft retained:',error);
+     if(submitButton){submitButton.disabled=false;submitButton.textContent='Simpan Closing';delete submitButton.dataset.hmSaving;}
+     alert('Closing belum dapat dikonfirmasi tersimpan. Data formulir tetap dipertahankan dan draft disimpan di perangkat ini. Jangan kirim transaksi baru dulu.\n\nDetail: '+detail);
+     return;
+   }
  }
  try{localStorage.removeItem(draftKey);}catch(_e){}
  const temp=window.hmStockClosingTempLeadId;
@@ -8122,7 +8151,7 @@ async function submitStockClosingApproval(id){
  const paymentParts=[paymentLabel];
  if(isFinance&&cashPayment>0)paymentParts.push('Tunai Rp'+cashPayment.toLocaleString('id-ID'));
  if(isFinance&&financeRequestedAmount>0)paymentParts.push('Piutang Finance Rp'+financeRequestedAmount.toLocaleString('id-ID'));
- await shareWalkinApprovalWA(stockId,salePrice,x.data?.approval_id||'',[...new Set(paymentParts)].join(' + '));
+ await shareWalkinApprovalWA(stockId,effectiveSalePrice,approvalId||x?.data?.approval_id||'',[...new Set(paymentParts)].join(' + '));
  try{if(typeof renderInventory==='function')await renderInventory();}
  catch(refreshError){console.error('[HM Walk-In] Closing saved but inventory refresh failed:',refreshError);alert('Closing berhasil diajukan dan tersimpan. Tampilan stok belum berhasil diperbarui; silakan muat ulang aplikasi.');}
 }

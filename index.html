@@ -8322,6 +8322,34 @@ async function saveS(id){
  if(result==='CLOSING'){
    const stockId=$('ss')?.value;
    if(!stockId)return alert('Untuk CLOSING, wajib pilih produk/stock yang laku.');
+   // Revalidate immediately before closing: the form may have stayed open while
+   // another teammate sold or reserved the same unit.
+   let freshStockCheck;
+   try{
+     freshStockCheck=await sb.from('stock_units').select('id,status,outlet').eq('id',stockId).maybeSingle();
+   }catch(stockCheckError){
+     return alert('Status stok belum dapat diperiksa. Jangan lanjutkan closing dulu. Muat ulang form setelah koneksi pulih.');
+   }
+   if(freshStockCheck.error)return alert('Status stok gagal diperiksa: '+freshStockCheck.error.message);
+   if(!freshStockCheck.data){
+     $('ss')?.querySelector('option:checked')?.remove();
+     if($('ss'))$('ss').value='';
+     updatePriceHint();
+     return alert('Unit tidak lagi tersedia. Pilih ulang stok READY dari outlet penjualan.');
+   }
+   if(String(freshStockCheck.data.status||'').toUpperCase()!=='READY'){
+     const staleOption=$('ss')?.querySelector('option:checked');
+     if(staleOption)staleOption.remove();
+     if($('ss'))$('ss').value='';
+     updatePriceHint();
+     return alert('Unit ini sudah berubah status menjadi '+String(freshStockCheck.data.status||'TIDAK TERSEDIA')+'. Unit tidak dapat di-closing ulang. Buka kembali Closing Leads untuk memuat daftar stok READY terbaru.');
+   }
+   const selectedOutletForStock=String($('stockOutlet')?.value||'').trim();
+   if(String(freshStockCheck.data.outlet||'').trim().toLowerCase()!==selectedOutletForStock.toLowerCase()){
+     if($('ss'))$('ss').value='';
+     updatePriceHint();
+     return alert('Outlet unit berubah. Pilih ulang outlet dan stok yang sesuai.');
+   }
    const salePrice=Number($('sap')?.value||0);
    if(!salePrice)return alert('Untuk CLOSING, Harga Jual Aktual wajib diisi.');
    const teamMemberIds=[...document.querySelectorAll('.closingSalesMember:checked')].map(x=>x.value);

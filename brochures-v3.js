@@ -99,7 +99,7 @@ function openBrochureUpload(defaultBrand){
   if(inlineActive){const heading=document.getElementById('hmMenuPanelTitle');if(heading)heading.textContent='＋ Upload Brosur';}
   else $('mt').textContent='＋ Upload Brosur';
   target.innerHTML=
-    (isIphone?'<input id="brochureBrand" type="hidden" value="Iphone"><div class="small" style="margin-bottom:10px">Kategori: iPhone</div>':'<label>Merk</label><input id="brochureBrand" value="'+esc(brand)+'" placeholder="Contoh: Samsung">')+
+    '<label>Merk</label><input id="brochureBrand" value="'+esc(brand)+'" placeholder="Contoh: Samsung" autocomplete="off">'+
     '<label>Judul Brosur (opsional)</label><input id="brochureTitle" placeholder="'+(isIphone?'Contoh: iPhone 18 Desember 2026':'Contoh: Samsung Oktober 2026')+'">'+
     '<label>Foto Brosur</label><input id="brochureFile" type="file" accept="image/jpeg,image/png,image/webp">'+
     '<div class="small" style="margin-top:6px">Format JPG, PNG atau WebP • maksimal 8 MB.</div>'+

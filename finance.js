@@ -152,9 +152,9 @@ window.payPartnerCapitalSettlement=async function(){
   const ids=[...document.querySelectorAll('.partner-capital-check:checked')].map(x=>x.value);
   if(!ids.length){alert('Pilih minimal 1 unit.');return;}
   if(!confirm('Setor modal untuk '+ids.length+' unit terpilih sekarang?'))return;
-  const {data,error}=await sb.rpc('create_partner_stock_obligation_settlement',{p_stock_unit_ids:ids,p_settlement_date:new Date().toISOString().slice(0,10),p_note:'Pembayaran kewajiban stok Majesty Cell'});
-  if(error){alert(error.message);return;}
-  alert('Draft settlement kewajiban berhasil dibuat: '+hmRp(data?.amount||0)+'. Belum ada pembayaran yang dicatat. Lanjutkan proses konfirmasi mitra dan transfer melalui menu settlement.');
+  const {data,error}=await sb.rpc('create_partner_stock_obligation_settlement_batch',{p_stock_unit_ids:ids,p_settlement_date:new Date().toISOString().slice(0,10),p_note:'Pembayaran kewajiban stok Majesty Cell'});
+  if(error){alert('Batch settlement gagal dibuat: '+error.message);return;}
+  alert('Satu batch transfer gabungan berhasil dibuat: '+hmRp(data?.amount||0)+'. '+Number(data?.units||0)+' unit, '+Number(data?.details||0)+' rincian stockist/outlet. Belum ada pembayaran yang dicatat.');
   window.openPartnerSettlement();
 };
 window.loadPartnerProfitSettlement=async function(){

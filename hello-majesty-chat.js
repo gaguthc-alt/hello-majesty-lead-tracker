@@ -497,7 +497,7 @@ async function openCsConversation(cid){
       activeConversation=claim.data;
     }else activeConversation=data;
     const c=activeConversation;
-    el('hmInbox').classList.add('hm-hidden');el('hmCsConversation').classList.remove('hm-hidden');el('hmCsCustomerName').textContent=c.customer_name||'Customer';el('hmCsOwnership').textContent='🔒 PIC: '+(c.claimed_name||'CS');
+    el('hmInbox').classList.add('hm-hidden');el('hmCsConversation').classList.remove('hm-hidden');el('hmCsCustomerName').textContent=c.customer_name||'Customer';el('hmCsOwnership').textContent='🔒 CS Owner: '+(c.claimed_name||'CS');
     await loadActiveLeadPhone();
     const box=el('hmCsMessages');box.innerHTML='';
     const msgs=await sb.from('chat_messages').select('*').eq('conversation_id',cid).order('created_at',{ascending:true});
@@ -508,23 +508,37 @@ async function openCsConversation(cid){
   }catch(e){console.error(e);alert(e.message||'Chat gagal dibuka.');}
 }
 
+async function hmIsAssignedServiceTechnician(conversation,userData){
+  try{
+    if(!conversation?.lead_id||!userData?.id)return false;
+    const [{data:lead,error:leadError},{data:profile,error:profileError},{data:roles,error:roleError}]=await Promise.all([
+      sb.from('leads').select('need_type,service_pic,archived_at').eq('id',conversation.lead_id).maybeSingle(),
+      sb.from('team_profiles').select('name,active').eq('user_id',userData.id).maybeSingle(),
+      sb.from('team_role_assignments').select('role,active').eq('user_id',userData.id).eq('active',true)
+    ]);
+    if(leadError||profileError||roleError||!lead||!profile?.active)return false;
+    const roleOk=(roles||[]).some(r=>['TEKNISI','TECHNICIAN'].includes(String(r.role||'').trim().toUpperCase().replace(/[ -]+/g,'_')));
+    return !lead.archived_at&&String(lead.need_type||'').trim().toUpperCase()==='SERVICE'&&roleOk&&String(lead.service_pic||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase();
+  }catch(e){console.warn('[HM Chat technician access check]',e);return false;}
+}
+
 async function sendCs(){
   const input=el('hmCsInput');const text=input.value.trim();if(!text||!activeConversation)return;
-  input.value='';
   try{
     await ensureClient();
     const userData=await getMainUser();
-    if(activeConversation.claimed_by&&activeConversation.claimed_by!==userData.id){
-      throw new Error('Chat ini ditangani '+(activeConversation.claimed_name||'CS lain')+'. Hanya PIC yang claim chat ini yang dapat membalas.');
+    const isServiceTechnician=await hmIsAssignedServiceTechnician(activeConversation,userData);
+    const isChatOwner=!activeConversation.claimed_by||activeConversation.claimed_by===userData.id;
+    if(!isChatOwner&&!isServiceTechnician){
+      throw new Error('Chat ini ditangani '+(activeConversation.claimed_name||'CS lain')+'. Hanya PIC chat atau Teknisi PIC Service yang ditugaskan yang dapat membalas.');
     }
-    const {data:sent,error}=await sb.from('chat_messages').insert({conversation_id:activeConversation.id,sender_type:'CS',sender_user_id:userData.id,message:text}).select().single();
+    const senderType=isServiceTechnician&&!isChatOwner?'TECHNICIAN':'CS';
+    const {data:sent,error}=await sb.from('chat_messages').insert({conversation_id:activeConversation.id,sender_type:senderType,sender_user_id:userData.id,message:text}).select().single();
     if(error)throw error;
-    // Render immediately from the exact inserted row. Realtime will deliver
-    // the same row too, and addBubble deduplicates it by message id.
+    input.value='';
     addBubble(el('hmCsMessages'),sent);
-    // Keep Inbox ordering in sync with the latest activity.
     try{await sb.from('chat_conversations').update({updated_at:new Date().toISOString()}).eq('id',activeConversation.id);}catch(_e){}
-  }catch(e){console.error(e);alert(e.message||'Pesan CS gagal dikirim.');}
+  }catch(e){console.error(e);alert(e.message||'Pesan gagal dikirim.');}
 }
 
 async function switchMode(){

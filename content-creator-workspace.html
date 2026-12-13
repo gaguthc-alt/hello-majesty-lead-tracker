@@ -17,16 +17,19 @@ async function boot(u){user=u;msg('Memverifikasi role dan memuat data…');const
 async function fetchAllRows(makeQuery){let out=[],offset=0;for(;;){const {data,error}=await makeQuery().range(offset,offset+999);if(error)throw error;const batch=data||[];out.push(...batch);if(batch.length<1000)break;offset+=1000;}return out;}
 async function loadHistoricalCreatorRoster(){
  const reportNow=new Date(),reportMonthStart=new Date(reportNow.getFullYear(),reportNow.getMonth(),1),reportMonthEnd=new Date(reportNow.getFullYear(),reportNow.getMonth()+1,1),reportFrom=reportMonthStart.toISOString(),reportTo=reportMonthEnd.toISOString();
- const [leadRows,chatRows,postRows,profiles]=await Promise.all([
+ const [leadRows,chatRows,postRows,profiles,creatorRoles,buzzMembers]=await Promise.all([
   fetchAllRows(()=>sb.from('leads').select('content_creator,content_creator_user_id').order('created_at',{ascending:true})),
   fetchAllRows(()=>sb.from('chat_conversations').select('id,content_creator').order('created_at',{ascending:true})),
   fetchAllRows(()=>sb.from('content_posts').select('content_id,content_creator').eq('submission_source','CONTENT_CREATOR_PORTAL').gte('created_at',reportFrom).lt('created_at',reportTo).order('created_at',{ascending:true})),
-  fetchAllRows(()=>sb.from('team_profiles').select('user_id,name,role,active').order('name',{ascending:true})),
+  fetchAllRows(()=>sb.from('team_profiles').select('user_id,name,role,active').eq('active',true).order('name',{ascending:true})),
+  fetchAllRows(()=>sb.from('team_role_assignments').select('user_id').eq('active',true).in('role',['CONTENT CREATOR','CONTENT_CREATOR'])),
+  fetchAllRows(()=>sb.from('organization_members').select('user_id').eq('organization_id','2e0628f6-48a5-4d82-aaf9-471875ddb6f6').eq('active',true).eq('member_role','CONTENT_CREATOR')),
  ]);
  const norm=v=>String(v||'').trim().toLowerCase(),profileById=new Map(),profileByName=new Map(),members=new Map();
  (profiles||[]).forEach(p=>{profileById.set(p.user_id,p);if(norm(p.name))profileByName.set(norm(p.name),p)});
 
  const add=(rawName,rawId)=>{const name=String(rawName||'').trim(),p=(rawId&&profileById.get(rawId))||profileByName.get(norm(name)),display=String(p?.name||name).trim(),uid=rawId||p?.user_id;if(!display)return;const key=uid||norm(display);if(!members.has(key))members.set(key,{user_id:uid||null,name:display,profile:p||null});};
+ const creatorIds=new Set([...(creatorRoles||[]).map(x=>x.user_id),...(buzzMembers||[]).map(x=>x.user_id)]);creatorIds.forEach(uid=>{const p=profileById.get(uid);if(p)add(p.name,uid)});
  (leadRows||[]).forEach(x=>add(x.content_creator,x.content_creator_user_id));
  (chatRows||[]).forEach(x=>add(x.content_creator,null));
  (postRows||[]).forEach(x=>add(x.content_creator,null));

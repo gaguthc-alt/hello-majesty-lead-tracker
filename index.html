@@ -7578,7 +7578,8 @@ async function share(id){
  const link='https://app.hello-majesty.com/?claim='+encodeURIComponent(id);
  const d=l.initial_data||{};
  const nl=String.fromCharCode(10);
- const lines=['🚨 *LEAD QUALIFIED — SIAP DI-CLAIM SALES*','','*Lead ID:* '+l.lead_id,'*Kebutuhan:* '+(l.need_type||l.need||'-'),''];
+ const customerAddress=d.customer_address||d.address||d.alamat||d.customer_location||l.customer_address||l.address||l.alamat||'-';
+ const lines=['🚨 *LEAD QUALIFIED — SIAP DI-CLAIM SALES*','','*Lead ID:* '+l.lead_id,'*Kebutuhan:* '+(l.need_type||l.need||'-'),'📍 *Alamat Customer:* '+customerAddress,''];
  if(l.need_type==='SERVICE'){
   lines.push('📱 *DATA SERVICE*','Perangkat: '+(d.device||'-'),'Tipe / Model: '+(d.model||'-'),'Keluhan: '+(d.complaint||'-'),'Kondisi: '+(d.condition||'-'));
  }else if(l.need_type==='PEMBELIAN'){

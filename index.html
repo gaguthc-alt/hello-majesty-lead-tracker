@@ -7489,20 +7489,19 @@ Saya berkomitmen menjaga kualitas pelayanan, melakukan follow up secara konsiste
 }
 async function hmSalesClaimMessage(l){
  let facilitatorName=String(l?.facilitator_name||'').trim();
- const facilitatorId=String(l?.facilitator_user_id||'').trim();
- if(facilitatorId){
-  const {data}=await sb.from('team_profiles').select('name').eq('user_id',facilitatorId).maybeSingle();
-  if(data?.name)facilitatorName=data.name;
+ const creator=String(l?.content_creator||'').trim();
+ // Resolve the assigned facilitator from the canonical creator mapping.
+ // The RPC runs with a controlled SECURITY DEFINER lookup, so ordinary Sales
+ // users are not blocked by profile/mapping table RLS.
+ if(creator){
+  try{
+   const {data,error}=await sb.rpc('get_content_creator_facilitator_name',{p_content_creator_name:creator});
+   if(!error&&data)facilitatorName=String(data).trim();
+   else if(error)console.warn('[HM facilitator lookup]',error.message);
+  }catch(e){console.warn('[HM facilitator lookup]',e);}
  }
- if(!facilitatorName&&l?.content_creator){
-  const {data:assignment}=await sb.from('content_creator_facilitator_assignments')
-   .select('facilitator_user_id').eq('active',true).ilike('content_creator_name',String(l.content_creator).trim())
-   .order('updated_at',{ascending:false}).limit(1).maybeSingle();
-  if(assignment?.facilitator_user_id){
-   const {data}=await sb.from('team_profiles').select('name').eq('user_id',assignment.facilitator_user_id).maybeSingle();
-   if(data?.name)facilitatorName=data.name;
-  }
- }
+ // Keep the lead's stored facilitator only as a fallback if no active mapping exists.
+ if(!facilitatorName)facilitatorName=String(l?.facilitator_name||'').trim();
  return salesClaimMessage(l,facilitatorName||'-');
 }
 async function shareSalesClaim(id){const l=leads.find(x=>x.lead_id===id);if(!l)return alert('Lead tidak ditemukan. Silakan refresh terlebih dahulu.');waShare(await hmSalesClaimMessage(l));}

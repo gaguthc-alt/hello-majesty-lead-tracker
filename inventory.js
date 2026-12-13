@@ -270,10 +270,25 @@ async function reviewUnifiedWalkin(id,kind,action){
    const memberIds=Array.isArray(approval.data?.team_member_ids)?approval.data.team_member_ids:Array.isArray(approval.data?.sales_user_ids)?approval.data.sales_user_ids:[];
    const profileIds=[...new Set([approval.data?.requested_by,...memberIds].filter(Boolean))];
    let people=[];
-   if(profileIds.length){const person=await sb.rpc('get_team_profile_names',{p_user_ids:profileIds});if(!person.error&&Array.isArray(person.data))people=person.data;}
+   if(profileIds.length){
+     const person=await sb.rpc('get_team_profile_names',{p_user_ids:profileIds});
+     if(!person.error&&Array.isArray(person.data))people=person.data;
+     // Fallback langsung ke profil tim untuk semua ID yang belum terpetakan.
+     // RPC nama dapat mengembalikan hasil parsial (mis. role freelance/internal),
+     // tetapi pendamping tetap harus ditampilkan sesuai team_member_ids pengajuan.
+     const missingProfileIds=profileIds.filter(uid=>!people.some(p=>String(p.user_id)===String(uid)&&String(p.name||'').trim()));
+     if(missingProfileIds.length){
+       const directProfiles=await sb.from('team_profiles').select('user_id,name').in('user_id',missingProfileIds);
+       if(!directProfiles.error&&Array.isArray(directProfiles.data))people=people.concat(directProfiles.data);
+       else console.warn('[HM] Fallback nama Sales Walk-In gagal:',directProfiles.error);
+     }
+   }
    requesterName=people.find(x=>String(x.user_id)===String(approval.data?.requested_by))?.name||requesterName;
-   if(requesterName==='Sales'&&approval.data?.requested_by){const directRequester=await sb.from('team_profiles').select('name').eq('user_id',approval.data.requested_by).maybeSingle();if(!directRequester.error&&directRequester.data?.name)requesterName=directRequester.data.name;}
-   const companionNames=[...new Set(memberIds.filter(x=>String(x)!==String(approval.data?.requested_by)).map(x=>people.find(p=>String(p.user_id)===String(x))?.name).filter(Boolean))];
+   const companionNames=[...new Set(memberIds
+     .filter(x=>String(x)!==String(approval.data?.requested_by))
+     .map(x=>people.find(p=>String(p.user_id)===String(x))?.name)
+     .filter(name=>String(name||'').trim())
+     .map(name=>String(name).trim()))];
    if(companionNames.length)salesCompanion=companionNames.join(', ');
    if(stockId){
      const stockRes=await sb.from('stock_units').select('product_id,imei_1,outlet,cost,source_type,partner_name').eq('id',stockId).maybeSingle();

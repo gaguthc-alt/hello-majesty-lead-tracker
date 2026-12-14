@@ -140,7 +140,7 @@
     // RPC scoped sudah membatasi outlet berdasarkan profil utama + penugasan lintas unit.
     // Jangan filter ulang berdasarkan outlet utama, karena satu orang dapat memiliki role berbeda di unit tugas lain.
     const activePerfRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
-    const sourceScoped=activePerfRoles.includes('CONTENT CREATOR')||activePerfRoles.includes('FASILITATOR');
+    const sourceScoped=activePerfRoles.includes('CONTENT CREATOR'); // Facilitator dengan scope AREA melihat seluruh tim area, termasuk auxiliary dan walk-in.
     const auxResult=sourceScoped?{data:[],error:null}:await sb.rpc('team_performance_auxiliary_by_area',{p_start:start,p_end:end});
     if(auxResult.error)throw auxResult.error;
     const auxiliaryRows=(auxResult.data||[]).map(r=>({...r,outlet:organizationForOutlet(r.outlet)}));

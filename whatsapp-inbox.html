@@ -440,7 +440,7 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
     if(host)host.innerHTML='<div class="empty" style="color:#b42318">Diagnostik Inbox: '+String(message||'Kesalahan tidak diketahui').replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];})+'<br><br>Ambil screenshot pesan ini untuk pemeriksaan.</div>';
   }
   window.addEventListener('error',function(event){
-    report(event.message||event.error&&event.error.message||'JavaScript gagal dijalankan.');
+    report((event.message||event.error&&event.error.message||'JavaScript gagal dijalankan.')+' (baris '+(event.lineno||'?')+', kolom '+(event.colno||'?')+')');
   },true);
   window.addEventListener('unhandledrejection',function(event){
     var reason=event.reason;

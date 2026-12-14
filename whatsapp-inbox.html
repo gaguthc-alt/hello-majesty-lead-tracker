@@ -571,6 +571,24 @@ function connectInboxRealtime(){
       if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')realtimeConnected=false;
     });
 }
+let inboxBootFinished=false;
+function showInboxBootError(error){
+  inboxBootFinished=true;
+  const message=String(error?.message||error||'Kesalahan tidak diketahui');
+  console.error('Inbox gagal diinisialisasi:',error);
+  const list=$('list');
+  if(list)list.innerHTML='<div class="empty">Inbox gagal dibuka: '+esc(message)+'<br><br><button type="button" class="btn" onclick="location.reload()">Muat ulang halaman</button></div>';
+}
+// Watchdog untuk mencegah layar "Memuat percakapan…" menggantung tanpa batas.
+const inboxBootWatchdog=setTimeout(()=>{
+  if(!inboxBootFinished)showInboxBootError(new Error('Proses awal Inbox melewati batas waktu 25 detik. Periksa koneksi, lalu muat ulang halaman.'));
+},25000);
+window.addEventListener('error',event=>{
+  if(!inboxBootFinished)showInboxBootError(event.error||event.message||'Kesalahan JavaScript');
+});
+window.addEventListener('unhandledrejection',event=>{
+  if(!inboxBootFinished)showInboxBootError(event.reason||'Proses Inbox gagal');
+});
 async function init(){try{
   const raw=localStorage.getItem('hm_auth_session');const s=raw?JSON.parse(raw):null;
   if(!s?.access_token)throw Error('Sesi login tidak ditemukan. Silakan login dari dashboard.');
@@ -637,7 +655,7 @@ async function init(){try{
   setInterval(()=>{
     if(!document.hidden&&!realtimeConnected)load(true,false);
   },60000);
-}catch(e){$('list').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}}
+}catch(e){showInboxBootError(e);}finally{inboxBootFinished=true;clearTimeout(inboxBootWatchdog);}}
 let inboxLoadPromise=null;
 async function withInboxTimeout(promise,label,ms=12000){
   let timer;

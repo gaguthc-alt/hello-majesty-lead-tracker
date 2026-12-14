@@ -1555,7 +1555,7 @@ function getChatVideoFormat(file){
  const type=String(file?.type||'').toLowerCase().split(';')[0].trim();
  const match=name.match(/\.(mp4|mov|m4v|3gp|3gpp|webm|qt)$/i);
  const ext=match?match[1].toLowerCase():(type==='video/quicktime'?'mov':type==='video/x-m4v'?'m4v':type==='video/webm'?'webm':type==='video/3gpp'?'3gp':'mp4');
- const mime=type.startsWith('video/')?type:({mp4:'video/mp4',mov:'video/quicktime',m4v:'video/x-m4v',3gp:'video/3gpp',3gpp:'video/3gpp',webm:'video/webm',qt:'video/quicktime'}[ext]||'video/mp4');
+ const mime=type.startsWith('video/')?type:({mp4:'video/mp4',mov:'video/quicktime',m4v:'video/x-m4v','3gp':'video/3gpp','3gpp':'video/3gpp',webm:'video/webm',qt:'video/quicktime'}[ext]||'video/mp4');
  return {ext,mime};
 }
 function handleChatMediaSelection(event){

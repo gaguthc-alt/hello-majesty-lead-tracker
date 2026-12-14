@@ -445,7 +445,7 @@ function displayPhone(value){
   let index=0;
   return phone.replace(/\d/g,()=>{const current=index++;return current<keepStart||current>=digits.length-keepEnd?digits[current]:'x';});
 }
-async async function loadInboxProfile(){
+async function loadInboxProfile(){
   const {data,error}=await withInboxTimeout(sb.from('team_profiles').select('*').eq('user_id',me.id).maybeSingle(),'Memuat profil akun',10000);
   if(error)throw error;
   profile=data||{};

@@ -431,6 +431,33 @@ body.management-inbox-view .hm-ask-pic{align-self:center;white-space:nowrap;marg
 <header class="top"><div><b>Hello Majesty · Inbox</b><br><small>Lead Management Workspace</small></div><div class="top-actions"><button id="contactsLink" style="display:none" onclick="location.href='customer-contacts.html'">👥 Database Kontak</button><button type="button" id="backToDashboard">↩ Kembali ke Dashboard</button></div></header><main class="wrap"><section class="panel"><div class="toolbar"><input id="search" class="field" placeholder="Cari nomor / pesan"><button id="reload">↻</button></div><div id="list" class="items"><div class="empty">Memuat percakapan…</div></div></section><section class="panel detail"><div id="head" class="head"><b>Pilih percakapan</b></div><div id="leadReview" class="lead-review" style="display:none"></div><div id="msgs" class="msgs"><div class="empty">Pilih chat di sebelah kiri untuk melihat pesan.</div></div><div class="foot"><div id="footnote" class="muted">Hanya PIC chat yang dapat mengirim.</div><div id="compose"></div></div></section></main>
 <div id="apiCoidAccountsModal" style="display:none;position:fixed;inset:0;z-index:100;background:#0b1f2b88;padding:18px;overflow:auto"><section style="max-width:760px;margin:5vh auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 18px 60px #0003"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b style="font-size:18px">Nomor WhatsApp API.co.id</b><div class="muted">Sinkronkan nomor terhubung dan atribusi pemiliknya.</div></div><button type="button" onclick="closeApiCoidAccounts()">Tutup</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0"><button class="btn" id="apiCoidSyncBtn" type="button" onclick="syncApiCoidAccounts()">↻ Sinkronkan Nomor</button><span class="muted" id="apiCoidSyncStatus" style="align-self:center">Belum disinkronkan.</span></div><div id="apiCoidSyncResults"></div><p class="muted">Nomor hanya diaktifkan bila cocok tepat dengan satu profil tim aktif. Nomor yang belum cocok tidak akan diberi atribusi otomatis.</p></section></div>
 <script>
+/* Independent boot diagnostic: runs even if the main Inbox script has a syntax error. */
+(function(){
+  var finished=false;
+  function report(message){
+    if(finished)return;
+    var host=document.getElementById('list');
+    if(host)host.innerHTML='<div class="empty" style="color:#b42318">Diagnostik Inbox: '+String(message||'Kesalahan tidak diketahui').replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch];})+'<br><br>Ambil screenshot pesan ini untuk pemeriksaan.</div>';
+  }
+  window.addEventListener('error',function(event){
+    report(event.message||event.error&&event.error.message||'JavaScript gagal dijalankan.');
+  },true);
+  window.addEventListener('unhandledrejection',function(event){
+    var reason=event.reason;
+    report(reason&&reason.message||String(reason||'Proses JavaScript gagal.'));
+  });
+  window.hmInboxBootDiagnosticDone=function(){finished=true;};
+  window.setTimeout(function(){
+    if(!finished){
+      var host=document.getElementById('list');
+      if(host&&host.textContent.indexOf('Memuat percakapan')!==-1){
+        report('Skrip utama tidak menyelesaikan proses awal dalam 20 detik. Periksa error JavaScript atau pemanggilan autentikasi.');
+      }
+    }
+  },20000);
+})();
+</script>
+<script>
 const SUPABASE_URL='https://ksowzhhmzrumyciehuyv.supabase.co',SUPABASE_KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
 let sb,me,profile=null,maskPhoneNumbers=true,isInboxManagement=false,isInboxFacilitator=false,canInboxCS=false,canInboxSales=false,canInboxTechnician=false,rows=[],active=null,realtimeChannel=null,realtimeConnected=false,realtimeRefreshTimer=null,messageRefreshTimers=new Map(),unreadRefreshPromise=null,lastUnreadRefreshAt=0;
 const $=id=>document.getElementById(id);

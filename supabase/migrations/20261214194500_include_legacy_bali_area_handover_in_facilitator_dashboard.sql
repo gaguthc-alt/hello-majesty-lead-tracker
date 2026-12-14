@@ -1,0 +1,6 @@
+-- Include legacy Hello Majesty Bali event rows in the Bali AREA facilitator dashboard.
+-- Management dashboard already aggregates both Majesty Plaza iPhone and the legacy
+-- Hello Majesty Bali outlet label. This keeps the facilitator's regional total aligned.
+-- The active outlet and its current stock ownership are not modified.
+-- The function body is deployed in Supabase migration
+-- include_legacy_bali_area_handover_in_facilitator_dashboard.

@@ -40,17 +40,14 @@
   };
 
   async function openMutasi(){
-    const isSugikCellAdmin=!window.profile?.is_management&&String(window.profile?.name||'').trim().toLowerCase()==='sugik';
-    if(!(await canMoveStock()))return alert('Mutasi stok hanya dapat diajukan oleh Management atau Fasilitator yang diberi izin Mutasi Stock.');
+    if(!(await canMoveStock()))return alert('Mutasi stok hanya dapat diajukan oleh Admin lokasi asal atau tujuan.');
     const r=await sb.from('stock_units').select('outlet').not('outlet','is',null);
     if(r.error)throw r.error;
-    const allLocations=[...new Set(['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store',...(r.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean)])];const locations=allLocations.filter(Boolean).sort((x,y)=>x.localeCompare(y,'id'));
-    const fromLocations=isSugikCellAdmin?['Majesty Cell']:locations;
-    const toLocations=isSugikCellAdmin?['Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space']:locations;
-    const fromOptions=fromLocations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
-    const toOptions=toLocations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
-    const html=(isSugikCellAdmin?'<div class="small" style="margin-bottom:10px">Izin khusus Sugik: hanya memindahkan stok dari Majesty Cell ke Majesty Plaza iPhone, Majesty Refill Phone, atau Majesty Space. Kepemilikan stok tetap Majesty Cell dan setiap mutasi menunggu persetujuan Management.</div>':'<div class="small" style="margin-bottom:10px">Tentukan apakah stok hanya berpindah lokasi atau kepemilikannya juga dialihkan. Pengalihan kepemilikan akan membuat kewajiban settlement modal kepada pemilik sebelumnya setelah disetujui.</div>')+
-      '<div class="box"><label>Lokasi Asal</label><select id="hmMutasiFrom" onchange="hmReloadMutasi()"><option value="">— pilih lokasi asal —</option>'+fromOptions+'</select><label>Lokasi Tujuan</label><select id="hmMutasiDefault" onchange="hmReloadMutasi()"><option value="">— pilih lokasi tujuan —</option>'+toOptions+'</select>'+(isSugikCellAdmin?'':'<label>Jenis Mutasi</label><select id="hmMutasiType"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select>')+'<div id="hmMutasiSourceHint" class="small" style="margin-top:7px"></div></div>'+
+    const allLocations=[...new Set(['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store',...(r.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean)])];
+    const locations=allLocations.filter(Boolean).sort((x,y)=>x.localeCompare(y,'id'));
+    const options=locations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
+    const html='<div class="small" style="margin-bottom:10px">Admin lokasi asal maupun tujuan boleh mengajukan mutasi. Persetujuan dilakukan oleh Admin lokasi asal stok. Mutasi lokasi tidak mengubah pemilik/stockist barang.</div>'+
+      '<div class="box"><label>Lokasi Asal</label><select id="hmMutasiFrom" onchange="hmReloadMutasi()"><option value="">— pilih lokasi asal —</option>'+options+'</select><label>Lokasi Tujuan</label><select id="hmMutasiDefault" onchange="hmReloadMutasi()"><option value="">— pilih lokasi tujuan —</option>'+options+'</select><div id="hmMutasiSourceHint" class="small" style="margin-top:7px"></div></div>'+
       '<div id="hmMutasiList"><div class="box">Pilih lokasi asal dan tujuan terlebih dahulu.</div></div>';
     panel('🔄 Mutasi Stok',html);
   }
@@ -77,13 +74,13 @@
     if(!from||!to||from===to)return;
     const btn=[...document.querySelectorAll('#hmMenuPanelBody button')].find(b=>String(b.getAttribute('onclick')||'').includes("hmDoMutasi('"+id+"'"));
     if(btn?.disabled)return;
-    const transferType=(!window.profile?.is_management&&String(window.profile?.name||'').trim().toLowerCase()==='sugik')?'LOCATION_ONLY':(document.getElementById('hmMutasiType')?.value||'LOCATION_ONLY');
+    const transferType='LOCATION_ONLY';
     if(transferType==='OWNERSHIP_TRANSFER'&&!confirm('Alihkan kepemilikan stok kepada '+to+'? Setelah disetujui, sistem akan membuat kewajiban settlement modal kepada pemilik sebelumnya.'))return;
     if(btn){btn.disabled=true;btn.textContent='⏳ Memproses mutasi...';}
     try{
       const r=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:id,p_to_outlet:to.trim(),p_transfer_type:transferType});
       if(r.error)throw r.error;
-      alert((transferType==='OWNERSHIP_TRANSFER'?'Permintaan pengalihan kepemilikan':'Permintaan pindah lokasi')+' terkirim dan menunggu persetujuan penerima / Management: '+(r.data?.transfer_no||'OK'));
+      alert('Permintaan mutasi terkirim dan menunggu persetujuan Admin lokasi asal: '+(r.data?.transfer_no||'OK'));
       await window.hmReloadMutasi();
     }catch(e){
       alert('Mutasi gagal: '+(e?.message||e));
@@ -93,8 +90,7 @@
 
 
   async function openPersetujuanMutasi(){
-    if(!window.profile?.is_management && !['DEVELOPER','DEVELOPER APLIKASI','DIVISI'].includes(role()))
-      return alert('Persetujuan mutasi stok hanya tersedia untuk Management.');
+    if(!(await canMoveStock()))return alert('Persetujuan mutasi hanya tersedia bagi Admin lokasi asal stok atau Management.');
     const r=await sb.rpc('hm_list_pending_stock_transfers');
     if(r.error)throw r.error;
     const rows=Array.isArray(r.data)?r.data:[];
@@ -107,7 +103,7 @@
     panel('✅ Persetujuan Mutasi Stok',html);
   }
   window.hmDecideStockTransfer=async function(id,approve){
-    if(!window.profile?.is_management && !['DEVELOPER','DEVELOPER APLIKASI','DIVISI'].includes(role()))return alert('Hanya Management yang dapat menyetujui mutasi.');
+    if(!(await canMoveStock()))return alert('Hanya Admin lokasi asal stok atau Management yang dapat menyetujui mutasi.');
     const msg=approve?'Setujui mutasi ini? Lokasi stok akan dipindahkan ke outlet tujuan.':'Tolak mutasi ini? Stok akan tetap di lokasi asal.';
     if(!confirm(msg))return;
     const buttons=[...document.querySelectorAll('#hmMenuPanelBody button')].filter(x=>(x.getAttribute('onclick')||'').includes("hmDecideStockTransfer('"+id+"'"));

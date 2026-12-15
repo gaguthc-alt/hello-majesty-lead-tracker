@@ -1045,7 +1045,7 @@ function renderLeadReview(){
       '<label><span class="field-label">Nama Customer *</span><input id="lrName" maxlength="120" value="'+esc(inboxCustomerName(active))+'" placeholder="Nama customer"></label>'+
 
       '<label><span class="field-label">Lokasi Customer</span><input id="lrLocation" maxlength="180" placeholder="Desa / kelurahan, kecamatan"></label>'+
-      '<label><span class="field-label">Kebutuhan *</span><select id="lrNeedType" onchange="renderInboxNeedFields()"><option value="">— Pilih Kebutuhan —</option><option value="PEMBELIAN">PEMBELIAN</option><option value="SERVICE">SERVICE</option><option value="TUKAR TAMBAH">TUKAR TAMBAH</option><option value="KREDIT/CICILAN">KREDIT/CICILAN</option></select></label>'+
+      '<label><span class="field-label">Kebutuhan *</span><select id="lrNeedType" onchange="renderInboxNeedFields()"><option value="">— Pilih Kebutuhan —</option><option value="PEMBELIAN">PEMBELIAN</option><option value="JUAL HP">JUAL HP</option><option value="SERVICE">SERVICE</option><option value="TUKAR TAMBAH">TUKAR TAMBAH</option></select></label>'+
     '</div><div id="lrNeedFields"></div>'+
     '<label style="display:block;margin-top:10px"><span class="field-label">Catatan Awal</span><textarea id="lrNotes" maxlength="1000" placeholder="Ringkasan percakapan / kebutuhan customer"></textarea></label>'+
     '<div class="review-actions"><button id="makeLead" class="btn">Simpan Lead</button><button id="notLead">Tandai Bukan Lead</button><button id="closeLeadForm" type="button">Tutup</button></div>'+
@@ -1066,8 +1066,30 @@ function renderInboxNeedFields(){
   if(type==='PEMBELIAN')host.innerHTML='<div class="lead-review-grid">'+
     '<label><span class="field-label">Produk yang Dicari</span><input id="lrProduct" placeholder="Contoh: iPhone 17 Pro Max"></label>'+
     '<label><span class="field-label">Budget</span><input id="lrBudget" placeholder="Contoh: 20 juta"></label>'+
-    '<label><span class="field-label">Preferensi</span><select id="lrPreference"><option>Baru</option><option>Second</option><option>Bebas</option></select></label>'+
-    '<label><span class="field-label">Kebutuhan Khusus</span><input id="lrSpecial" placeholder="Kapasitas / warna / kondisi / lainnya"></label></div>';
+    '<label><span class="field-label">Kondisi Produk</span><select id="lrPreference"><option value="">— Belum ditentukan —</option><option>Baru</option><option>Second</option><option>Bebas</option></select></label>'+
+    '<label><span class="field-label">Kebutuhan Khusus</span><input id="lrSpecial" placeholder="Kapasitas / warna / kondisi / lainnya"></label>'+
+    '<label><span class="field-label">Metode Pembayaran</span><select id="lrPaymentMethod"><option value="">— Belum ditentukan —</option><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit / Cicilan</option></select></label>'+
+    '<label><span class="field-label">Penyedia Kredit</span><select id="lrCreditProvider"><option value="">— Belum ditentukan —</option><option>Akulaku</option><option>SPayLater</option><option>Lainnya</option></select></label>'+
+    '<label><span class="field-label">Tenor</span><select id="lrTenor"><option value="">— Belum ditentukan —</option><option>3 bulan</option><option>6 bulan</option><option>9 bulan</option><option>12 bulan</option><option>18 bulan</option><option>24 bulan</option></select></label>'+
+    '<label><span class="field-label">DP / Uang Muka</span><input id="lrDP" placeholder="Contoh: Rp2.000.000"></label>'+
+    '<label><span class="field-label">Status Pengajuan Kredit</span><select id="lrCreditStatus"><option value="">— Belum diketahui —</option><option>Belum mengajukan</option><option>Sedang diproses</option><option>Disetujui</option><option>Ditolak</option></select></label>'+
+    '<label><span class="field-label">Target Pembelian</span><select id="lrPurchaseTime"><option value="">— Belum ditentukan —</option><option>Hari ini</option><option>1–3 hari</option><option>Minggu ini</option><option>Bulan ini</option><option>Belum tahu</option></select></label>'+
+    '<label><span class="field-label">Jumlah Unit</span><input id="lrQuantity" type="number" min="1" step="1" placeholder="1"></label>'+
+    '<label><span class="field-label">Tujuan Pembelian</span><select id="lrPurchasePurpose"><option value="">— Belum ditentukan —</option><option>Pemakaian pribadi</option><option>Hadiah</option><option>Kebutuhan kerja</option><option>Usaha</option><option>Lainnya</option></select></label></div>';
+  else if(type==='JUAL HP')host.innerHTML='<div class="lead-review-grid">'+
+    '<label><span class="field-label">Merek / Perangkat</span><select id="lrSellBrand"><option value="">— Pilih jika diketahui —</option><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>vivo</option><option>Realme</option><option>Lainnya</option></select></label>'+
+    '<label><span class="field-label">Model HP</span><input id="lrSellModel" placeholder="Contoh: iPhone 13 Pro"></label>'+
+    '<label><span class="field-label">Kapasitas</span><input id="lrSellCapacity" placeholder="Contoh: 256 GB"></label>'+
+    '<label><span class="field-label">Warna</span><input id="lrSellColor"></label>'+
+    '<label><span class="field-label">Kondisi Fisik</span><select id="lrSellCondition"><option value="">— Belum diketahui —</option><option>Mulus</option><option>Normal</option><option>Ada minus</option><option>Rusak</option></select></label>'+
+    '<label><span class="field-label">Battery Health</span><input id="lrSellBH" placeholder="Khusus iPhone, contoh 85%"></label>'+
+    '<label><span class="field-label">Garansi</span><select id="lrSellWarranty"><option value="">— Belum diketahui —</option><option>iBox</option><option>Inter</option><option>Distributor</option><option>Garansi Toko</option><option>Tidak Ada</option><option>Tidak Tahu</option></select></label>'+
+    '<label><span class="field-label">Kelengkapan</span><input id="lrSellCompleteness" placeholder="Unit, box, kabel, charger, nota"></label>'+
+    '<label><span class="field-label">Fungsi Perangkat</span><input id="lrSellFunction" placeholder="Face ID, kamera, speaker, sinyal, charging, dll."></label>'+
+    '<label><span class="field-label">Minus / Kerusakan</span><textarea id="lrSellMinus"></textarea></label>'+
+    '<label><span class="field-label">Lama Pemakaian</span><input id="lrSellUsage" placeholder="Contoh: 2 tahun"></label>'+
+    '<label><span class="field-label">Harga yang Diharapkan</span><input id="lrSellPrice" placeholder="Contoh: Rp5.000.000"></label>'+
+    '<label><span class="field-label">Lokasi HP</span><input id="lrSellLocation" placeholder="Kota / kecamatan"></label></div>';
   else if(type==='SERVICE')host.innerHTML='<div class="lead-review-grid">'+
     '<label><span class="field-label">Perangkat</span><select id="lrDevice"><option>iPhone</option><option>Android</option><option>iPad</option><option>MacBook</option><option>Apple Watch</option><option>Lainnya</option></select></label>'+
     '<label><span class="field-label">Tipe / Model</span><input id="lrModel" placeholder="Contoh: iPhone 13"></label>'+
@@ -1098,17 +1120,18 @@ function renderInboxNeedFields(){
 function inboxValue(id){return $(id)?.value?.trim()||'';}
 function buildInboxInitialData(){
   const type=$('lrNeedType')?.value||'',d={};
-  if(type==='PEMBELIAN')Object.assign(d,{product:inboxValue('lrProduct'),budget:inboxValue('lrBudget'),preference:inboxValue('lrPreference'),special:inboxValue('lrSpecial')});
+  if(type==='PEMBELIAN')Object.assign(d,{product:inboxValue('lrProduct'),budget:inboxValue('lrBudget'),preference:inboxValue('lrPreference'),special:inboxValue('lrSpecial'),payment_method:inboxValue('lrPaymentMethod'),credit_provider:inboxValue('lrCreditProvider'),tenor:inboxValue('lrTenor'),dp_budget:inboxValue('lrDP'),credit_status:inboxValue('lrCreditStatus'),purchase_timeline:inboxValue('lrPurchaseTime'),quantity:inboxValue('lrQuantity'),purchase_purpose:inboxValue('lrPurchasePurpose')});
+  if(type==='JUAL HP')Object.assign(d,{brand:inboxValue('lrSellBrand'),device_model:inboxValue('lrSellModel'),capacity:inboxValue('lrSellCapacity'),color:inboxValue('lrSellColor'),condition:inboxValue('lrSellCondition'),battery_health:inboxValue('lrSellBH'),warranty:inboxValue('lrSellWarranty'),completeness:inboxValue('lrSellCompleteness'),function_check:inboxValue('lrSellFunction'),minus:inboxValue('lrSellMinus'),usage_duration:inboxValue('lrSellUsage'),expected_price:inboxValue('lrSellPrice'),device_location:inboxValue('lrSellLocation')});
   if(type==='SERVICE')Object.assign(d,{device:inboxValue('lrDevice'),model:inboxValue('lrModel'),complaint:inboxValue('lrComplaint'),condition:inboxValue('lrCondition')});
   if(type==='TUKAR TAMBAH')Object.assign(d,{device:inboxValue('lrTradeDevice'),capacity:inboxValue('lrTradeCapacity'),condition:inboxValue('lrTradeCondition'),completeness:inboxValue('lrTradeCompleteness'),warranty:inboxValue('lrTradeWarranty'),function_check:inboxValue('lrTradeFunction'),signal:inboxValue('lrTradeSignal'),battery_health:inboxValue('lrTradeBH'),minus:inboxValue('lrTradeMinus'),usage_duration:inboxValue('lrTradeUsage'),wanted_product:inboxValue('lrWanted'),budget:inboxValue('lrTradeBudget')});
-  if(type==='KREDIT/CICILAN')Object.assign(d,{product:inboxValue('lrCreditProduct'),price:inboxValue('lrCreditPrice'),tenor:inboxValue('lrTenor'),dp_budget:inboxValue('lrDP'),credit_history:inboxValue('lrCreditHistory')});
   return d;
 }
 function buildInboxLeadSummary(type,d){
   if(type==='PEMBELIAN')return d.product||'';
   if(type==='SERVICE')return [d.device,d.model,d.complaint].filter(Boolean).join(' — ');
   if(type==='TUKAR TAMBAH')return [d.device,d.capacity].filter(Boolean).join(' ')+' → '+(d.wanted_product||'');
-  if(type==='KREDIT/CICILAN')return d.product||'';
+  if(type==='JUAL HP')return [d.brand,d.device_model,d.capacity].filter(Boolean).join(' ');
+
   return '';
 }
 async function createLeadFromChat(){
@@ -1121,8 +1144,8 @@ async function createLeadFromChat(){
   try{
     const {data,error}=await sb.rpc('hm_review_whatsapp_conversation',{
       p_conversation_id:active.id,p_decision:'NEW_LEAD',p_customer_name:customer,p_need_type:type,
-      p_product:d.product||d.wanted_product||null,p_need:summary||type,
-      p_budget:d.budget||d.dp_budget||d.price||null,p_timeline:null,p_preference:d.preference||null,
+      p_product:d.product||d.wanted_product||d.device_model||null,p_need:summary||type,
+      p_budget:d.budget||d.dp_budget||d.price||d.expected_price||null,p_timeline:d.purchase_timeline||null,p_preference:d.preference||null,
       p_score:0,p_reason:inboxValue('lrNotes')||null,p_follow_up_date:null,p_next_action:null,p_initial_data:initialData
     });
     if(error)throw error;

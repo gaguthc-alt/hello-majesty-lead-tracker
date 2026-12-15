@@ -379,6 +379,83 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void downloadBrochureFile(String imageUrl, String fileName) {
+            try {
+                Uri uri = Uri.parse(imageUrl == null ? "" : imageUrl);
+                if (!"https".equals(uri.getScheme()) || !"ksowzhhmzrumyciehuyv.supabase.co".equalsIgnoreCase(uri.getHost()) ||
+                    uri.getPath() == null || !uri.getPath().startsWith("/storage/v1/object/public/brochures/")) {
+                    throw new IllegalArgumentException("Alamat brosur tidak valid.");
+                }
+                android.app.DownloadManager.Request request = new android.app.DownloadManager.Request(uri);
+                request.setTitle(fileName == null ? "Brosur Hello Majesty" : fileName);
+                request.setDescription("Mengunduh brosur Hello Majesty");
+                request.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS,
+                    fileName == null || fileName.isEmpty() ? "brosur-hello-majesty.jpg" : fileName.replaceAll("[^a-zA-Z0-9._-]", "_"));
+                android.app.DownloadManager manager = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (manager == null) throw new IllegalStateException("Layanan download Android tidak tersedia.");
+                manager.enqueue(request);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Brosur sedang diunduh. Periksa folder Download.", Toast.LENGTH_LONG).show());
+            } catch (Exception error) {
+                Log.e("HelloMajestyBrochure", "Download brosur gagal", error);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Download brosur gagal: " + error.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }
+
+        @JavascriptInterface
+        public void shareBrochureImage(String imageUrl, String caption, String fileName) {
+            new Thread(() -> {
+                HttpURLConnection connection = null;
+                try {
+                    Uri remote = Uri.parse(imageUrl == null ? "" : imageUrl);
+                    if (!"https".equals(remote.getScheme()) || !"ksowzhhmzrumyciehuyv.supabase.co".equalsIgnoreCase(remote.getHost()) ||
+                        remote.getPath() == null || !remote.getPath().startsWith("/storage/v1/object/public/brochures/")) {
+                        throw new IllegalArgumentException("Alamat brosur tidak valid.");
+                    }
+                    connection = (HttpURLConnection) new URL(imageUrl).openConnection();
+                    connection.setConnectTimeout(20000);
+                    connection.setReadTimeout(30000);
+                    connection.setInstanceFollowRedirects(true);
+                    int status = connection.getResponseCode();
+                    if (status < 200 || status >= 300) throw new Exception("Brosur gagal diambil (HTTP " + status + ").");
+                    String type = connection.getContentType();
+                    if (type == null || !type.toLowerCase(Locale.US).startsWith("image/")) throw new Exception("File brosur bukan gambar.");
+                    String ext = type.toLowerCase(Locale.US).contains("png") ? ".png" :
+                                 type.toLowerCase(Locale.US).contains("webp") ? ".webp" : ".jpg";
+                    File dir = new File(getCacheDir(), "shared-brochures");
+                    if (!dir.exists() && !dir.mkdirs()) throw new Exception("Folder sementara tidak dapat dibuat.");
+                    String safeName = (fileName == null ? "brosur-hello-majesty" : fileName).replaceAll("[^a-zA-Z0-9._-]", "_");
+                    if (!safeName.contains(".")) safeName += ext;
+                    File target = new File(dir, System.currentTimeMillis() + "-" + safeName);
+                    try (InputStream in = connection.getInputStream(); FileOutputStream out = new FileOutputStream(target)) {
+                        byte[] buffer = new byte[8192]; int count; long total = 0;
+                        while ((count = in.read(buffer)) != -1) {
+                            total += count;
+                            if (total > 20L * 1024 * 1024) throw new Exception("Ukuran brosur melebihi 20 MB.");
+                            out.write(buffer, 0, count);
+                        }
+                    } finally { connection.disconnect(); connection = null; }
+                    Uri contentUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", target);
+                    Intent share = new Intent(Intent.ACTION_SEND);
+                    share.setType(type);
+                    share.putExtra(Intent.EXTRA_STREAM, contentUri);
+                    share.putExtra(Intent.EXTRA_TEXT, caption == null ? "" : caption);
+                    share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    runOnUiThread(() -> {
+                        try { startActivity(Intent.createChooser(share, "Kirim brosur Hello Majesty")); }
+                        catch (ActivityNotFoundException error) {
+                            Toast.makeText(MainActivity.this, "Tidak ada aplikasi untuk membagikan brosur.", Toast.LENGTH_LONG).show();
+                        }
+                    });
+                } catch (Exception error) {
+                    if (connection != null) connection.disconnect();
+                    Log.e("HelloMajestyBrochure", "Share brosur gagal", error);
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal menyiapkan brosur: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void registerPushSession(String accessToken, String userId) {
             if (Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

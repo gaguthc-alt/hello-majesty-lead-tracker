@@ -4882,7 +4882,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
  const facilitatorOutlet=String(profile?.outlet||'').trim();
  const isAllowedFacilitatorOutlet=['MAJESTY PLAZA IPHONE','MAJESTY REFILL PHONE'].includes(facilitatorOutlet.toUpperCase());
  if(!(mg||developer||isStockistUser||isFinanceUser||isOutletAdmin||(isFacilitatorUser&&isAllowedFacilitatorOutlet))){alert('Menu Pembayaran Settlement tidak tersedia untuk role ini.');return;}
- const stockistName=isStockistUser?(allowedStockistOutlets.find(n=>n===String(stockistAdminAssignment?.scope_value||stockistAssignment?.scope_value||profile?.outlet||'').trim().toUpperCase())||String(stockistAdminAssignment?.scope_value||stockistAssignment?.scope_value||profile?.outlet||'').trim()):null;
+ const stockistName=isStockistUser?(({ 'MAJESTY CELL':'Majesty Cell','MAJESTY GADGET':'Majesty Gadget','MAJESTY STORE':'Majesty Store' })[String(stockistAdminAssignment?.scope_value||stockistAssignment?.scope_value||profile?.outlet||'').trim().toUpperCase()]||String(stockistAdminAssignment?.scope_value||stockistAssignment?.scope_value||profile?.outlet||'').trim()):null;
  const outletScope=isOutletAdmin?adminOutlet:(isFacilitatorUser?facilitatorOutlet:null);
  const p=document.getElementById('hmMenuPanel'),b=document.getElementById('hmMenuPanelBody'),t=document.getElementById('hmMenuPanelTitle');
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

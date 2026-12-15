@@ -1060,6 +1060,7 @@ function renderLeadReview(){
     renderInboxNeedFields();
   }
   Object.entries(draft).forEach(([id,value])=>{const node=$(id);if(node)node.value=value;});
+  toggleInboxCreditFields();
 }
 function renderInboxNeedFields(){
   const type=$('lrNeedType')?.value,host=$('lrNeedFields');if(!host)return;
@@ -1068,11 +1069,13 @@ function renderInboxNeedFields(){
     '<label><span class="field-label">Budget</span><input id="lrBudget" placeholder="Contoh: 20 juta"></label>'+
     '<label><span class="field-label">Kondisi Produk</span><select id="lrPreference"><option value="">— Belum ditentukan —</option><option>Baru</option><option>Second</option><option>Bebas</option></select></label>'+
     '<label><span class="field-label">Kebutuhan Khusus</span><input id="lrSpecial" placeholder="Kapasitas / warna / kondisi / lainnya"></label>'+
-    '<label><span class="field-label">Metode Pembayaran</span><select id="lrPaymentMethod"><option value="">— Belum ditentukan —</option><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit / Cicilan</option></select></label>'+
+    '<label><span class="field-label">Metode Pembayaran</span><select id="lrPaymentMethod" onchange="toggleInboxCreditFields()"><option value="">— Belum ditentukan —</option><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit / Cicilan</option></select></label>'+
+    '<div id="lrCreditFields" style="display:none;grid-column:1/-1"><div class="lead-review-grid">'+
     '<label><span class="field-label">Penyedia Kredit</span><select id="lrCreditProvider"><option value="">— Belum ditentukan —</option><option>Akulaku</option><option>SPayLater</option><option>Lainnya</option></select></label>'+
     '<label><span class="field-label">Tenor</span><select id="lrTenor"><option value="">— Belum ditentukan —</option><option>3 bulan</option><option>6 bulan</option><option>9 bulan</option><option>12 bulan</option><option>18 bulan</option><option>24 bulan</option></select></label>'+
     '<label><span class="field-label">DP / Uang Muka</span><input id="lrDP" placeholder="Contoh: Rp2.000.000"></label>'+
     '<label><span class="field-label">Status Pengajuan Kredit</span><select id="lrCreditStatus"><option value="">— Belum diketahui —</option><option>Belum mengajukan</option><option>Sedang diproses</option><option>Disetujui</option><option>Ditolak</option></select></label>'+
+    '</div></div>'+
     '<label><span class="field-label">Target Pembelian</span><select id="lrPurchaseTime"><option value="">— Belum ditentukan —</option><option>Hari ini</option><option>1–3 hari</option><option>Minggu ini</option><option>Bulan ini</option><option>Belum tahu</option></select></label>'+
     '<label><span class="field-label">Jumlah Unit</span><input id="lrQuantity" type="number" min="1" step="1" placeholder="1"></label>'+
     '<label><span class="field-label">Tujuan Pembelian</span><select id="lrPurchasePurpose"><option value="">— Belum ditentukan —</option><option>Pemakaian pribadi</option><option>Hadiah</option><option>Kebutuhan kerja</option><option>Usaha</option><option>Lainnya</option></select></label></div>';
@@ -1112,9 +1115,16 @@ function renderInboxNeedFields(){
 }
 
 function inboxValue(id){return $(id)?.value?.trim()||'';}
+function toggleInboxCreditFields(){
+  const wrap=$('lrCreditFields'),method=inboxValue('lrPaymentMethod');
+  if(wrap)wrap.style.display=method==='KREDIT'?'block':'none';
+}
 function buildInboxInitialData(){
   const type=$('lrNeedType')?.value||'',d={};
-  if(type==='PEMBELIAN')Object.assign(d,{product:inboxValue('lrProduct'),budget:inboxValue('lrBudget'),preference:inboxValue('lrPreference'),special:inboxValue('lrSpecial'),payment_method:inboxValue('lrPaymentMethod'),credit_provider:inboxValue('lrCreditProvider'),tenor:inboxValue('lrTenor'),dp_budget:inboxValue('lrDP'),credit_status:inboxValue('lrCreditStatus'),purchase_timeline:inboxValue('lrPurchaseTime'),quantity:inboxValue('lrQuantity'),purchase_purpose:inboxValue('lrPurchasePurpose')});
+  if(type==='PEMBELIAN'){
+    const paymentMethod=inboxValue('lrPaymentMethod');
+    Object.assign(d,{product:inboxValue('lrProduct'),budget:inboxValue('lrBudget'),preference:inboxValue('lrPreference'),special:inboxValue('lrSpecial'),payment_method:paymentMethod,credit_provider:paymentMethod==='KREDIT'?inboxValue('lrCreditProvider'):'',tenor:paymentMethod==='KREDIT'?inboxValue('lrTenor'):'',dp_budget:paymentMethod==='KREDIT'?inboxValue('lrDP'):'',credit_status:paymentMethod==='KREDIT'?inboxValue('lrCreditStatus'):'',purchase_timeline:inboxValue('lrPurchaseTime'),quantity:inboxValue('lrQuantity'),purchase_purpose:inboxValue('lrPurchasePurpose')});
+  }
   if(type==='JUAL HP')Object.assign(d,{brand:inboxValue('lrSellBrand'),device_model:inboxValue('lrSellModel'),capacity:inboxValue('lrSellCapacity'),color:inboxValue('lrSellColor'),condition:inboxValue('lrSellCondition'),battery_health:inboxValue('lrSellBH'),warranty:inboxValue('lrSellWarranty'),completeness:inboxValue('lrSellCompleteness'),function_check:inboxValue('lrSellFunction'),minus:inboxValue('lrSellMinus'),usage_duration:inboxValue('lrSellUsage'),expected_price:inboxValue('lrSellPrice'),device_location:inboxValue('lrSellLocation')});
   if(type==='SERVICE')Object.assign(d,{device:inboxValue('lrDevice'),model:inboxValue('lrModel'),complaint:inboxValue('lrComplaint'),condition:inboxValue('lrCondition')});
   if(type==='TUKAR TAMBAH')Object.assign(d,{device:inboxValue('lrTradeDevice'),capacity:inboxValue('lrTradeCapacity'),condition:inboxValue('lrTradeCondition'),completeness:inboxValue('lrTradeCompleteness'),warranty:inboxValue('lrTradeWarranty'),function_check:inboxValue('lrTradeFunction'),signal:inboxValue('lrTradeSignal'),battery_health:inboxValue('lrTradeBH'),minus:inboxValue('lrTradeMinus'),usage_duration:inboxValue('lrTradeUsage'),wanted_product:inboxValue('lrWanted'),budget:inboxValue('lrTradeBudget')});

@@ -8933,39 +8933,27 @@ async function showNeedsAttention(){
   items.push({key,conversation,reason,when:when?new Date(when).getTime():0,lead});
  };
  let chatMonitorWarning='';
- try{
-  // Batasi waktu pemeriksaan chat agar daftar handover tetap tampil jika query chat lambat.
-  const chatTask=(async()=>{
-   const cr=await Promise.race([sb.from('chat_conversations')
-    .select('id,customer_name,source,content_creator,source_owner,whatsapp_account_name,status,claimed_name,sales_claimed_name,sales_response_state,sales_sla_overdue_at,last_inbound_at,updated_at,lead_id')
-    .eq('status','HANDLING').order('last_inbound_at',{ascending:false}).limit(300),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pemeriksaan chat timeout')),12000))]);
-   if(cr.error)throw cr.error;
-   const convs=cr.data||[];
-   const ids=convs.map(x=>x.id).filter(Boolean);
-   let latestByConversation={};
-   if(ids.length){
-    const mr=await Promise.race([sb.from('chat_messages').select('conversation_id,direction,sender_type,created_at')
-     .in('conversation_id',ids).order('created_at',{ascending:false}).limit(1500),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pemeriksaan pesan timeout')),12000))]);
-    if(mr.error)throw mr.error;
-    for(const m of (mr.data||[]))if(!latestByConversation[m.conversation_id])latestByConversation[m.conversation_id]=m;
-   }
-   for(const conv of convs){
-    const last=latestByConversation[conv.id];
-    const inbound=conv.last_inbound_at?new Date(conv.last_inbound_at).getTime():0;
-    const age=inbound?now-inbound:0;
-    if(last?.direction==='INBOUND')add('chat',conv,'🔴 Pesan pelanggan belum dibalas',last.created_at,null);
-    if(conv.sales_sla_overdue_at||String(conv.sales_response_state||'').toUpperCase()==='OVERDUE')
-     add('sla',conv,'⏱️ Respons Sales melewati SLA',conv.sales_sla_overdue_at||conv.updated_at,null);
-    if(inbound&&age>=6*day&&age<7*day)add('expiry',conv,'⌛ Mendekati batas 7 hari tanpa pesan baru',conv.last_inbound_at,null);
-   }
-  })();
-  let timeoutId;
-  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Pemeriksaan chat melewati 8 detik')),8000);});
-  try{await Promise.race([chatTask,timeout]);}finally{clearTimeout(timeoutId);}
- }catch(e){
-  chatMonitorWarning='Sebagian data chat belum termuat: '+(e?.message||'gangguan koneksi');
-  console.warn('[HM] Perlu Perhatian chat monitor:',e?.message||e);
- }
+ const renderAttention=()=>{
+  const unique=new Map();
+  for(const x of items){
+   const k=x.key+':'+(x.conversation?.id||x.lead?.id||'');
+   if(!unique.has(k))unique.set(k,x);
+  }
+  const rows=[...unique.values()].sort((a,b)=>b.when-a.when);
+  const label=x=>x.conversation?.customer_name||x.lead?.customer||'Lead';
+  const source=x=>x.conversation?.whatsapp_account_name||x.conversation?.source||x.lead?.outlet||'-';
+  const pic=x=>x.conversation?.claimed_name||x.lead?.sales_claimed_by||x.lead?.cs_claimed_by||'-';
+  const cards=rows.map(x=>{
+   const id=x.conversation?.id||x.lead?.initial_data?.conversation_id||'';
+   const leadId=x.lead?.id||x.conversation?.lead_id||'';
+   const btn=id?'<button class="secondary" type="button" onclick="window.hmOpenLeadWhatsAppInbox(\\''+encodeURIComponent(id)+'\\')">💬 Buka Leads Chat</button>':(leadId?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\\''+String(leadId).replace(/'/g,'')+'\\')">💬 Histori Leads Chat</button>':'');
+   const stamp=x.when?new Date(x.when).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
+   return '<div class="lead" style="border-left:4px solid #dc2626"><h3>'+esc(label(x))+'</h3><div class="small" style="margin:6px 0"><b>'+esc(x.reason)+'</b></div><div class="small">Sumber: '+esc(source(x))+' • PIC: '+esc(pic(x))+'</div><div class="small">Waktu kejadian: '+esc(stamp)+'</div><div class="row" style="margin-top:9px">'+btn+'</div></div>';
+  }).join('');
+  const counts={chat:rows.filter(x=>x.key==='chat').length,sla:rows.filter(x=>x.key==='sla').length,handover:rows.filter(x=>x.key==='handover').length,expiry:rows.filter(x=>x.key==='expiry').length};
+  root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">🔴 Perlu Perhatian</h3><div class="small" style="margin-top:5px">Berdasarkan kejadian aktual, bukan tanggal follow-up.</div></div><button class="secondary" type="button" onclick="hmCloseMainMenu()">← Kembali</button></div><div class="stats" style="margin-top:12px"><div class="stat"><div class="small">Chat belum dibalas</div><div class="num">'+counts.chat+'</div></div><div class="stat"><div class="small">SLA Sales</div><div class="num">'+counts.sla+'</div></div><div class="stat"><div class="small">Handover belum di-claim</div><div class="num">'+counts.handover+'</div></div><div class="stat"><div class="small">Hampir 7 hari</div><div class="num">'+counts.expiry+'</div></div></div></div>'+
+  (chatMonitorWarning?'<p class="small" style="color:#b45309">⚠️ '+esc(chatMonitorWarning)+'. Hasil lain tetap ditampilkan.</p>':'')+(cards||'<p class="small">Tidak ada kejadian yang perlu perhatian saat ini. 👍</p>');
+ };
  // Handover CS yang belum di-claim Sales, dari data lead aktif.
  for(const l of (leads||[]).filter(viewerLead)){
   const result=String(l.sales_result||'').toUpperCase();
@@ -8976,25 +8964,30 @@ async function showNeedsAttention(){
    add('handover',null,'🤝 Handover menunggu di-claim Sales',l.sales_handover_at,l);
   }
  }
- const unique=new Map();
- for(const x of items){
-  const k=x.key+':'+(x.conversation?.id||x.lead?.id||'');
-  if(!unique.has(k))unique.set(k,x);
- }
- const rows=[...unique.values()].sort((a,b)=>b.when-a.when);
- const label=x=>x.conversation?.customer_name||x.lead?.customer||'Lead';
- const source=x=>x.conversation?.whatsapp_account_name||x.conversation?.source||x.lead?.outlet||'-';
- const pic=x=>x.conversation?.claimed_name||x.lead?.sales_claimed_by||x.lead?.cs_claimed_by||'-';
- const cards=rows.map(x=>{
-  const id=x.conversation?.id||x.lead?.initial_data?.conversation_id||'';
-  const leadId=x.lead?.id||x.conversation?.lead_id||'';
-  const btn=id?'<button class="secondary" type="button" onclick="window.hmOpenLeadWhatsAppInbox(\''+encodeURIComponent(id)+'\')">💬 Buka Leads Chat</button>':(leadId?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\''+String(leadId).replace(/'/g,'')+'\')">💬 Histori Leads Chat</button>':'');
-  const stamp=x.when?new Date(x.when).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
-  return '<div class="lead" style="border-left:4px solid #dc2626"><h3>'+esc(label(x))+'</h3><div class="small" style="margin:6px 0"><b>'+esc(x.reason)+'</b></div><div class="small">Sumber: '+esc(source(x))+' • PIC: '+esc(pic(x))+'</div><div class="small">Waktu kejadian: '+esc(stamp)+'</div><div class="row" style="margin-top:9px">'+btn+'</div></div>';
- }).join('');
- const counts={chat:rows.filter(x=>x.key==='chat').length,sla:rows.filter(x=>x.key==='sla').length,handover:rows.filter(x=>x.key==='handover').length,expiry:rows.filter(x=>x.key==='expiry').length};
- root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">🔴 Perlu Perhatian</h3><div class="small" style="margin-top:5px">Berdasarkan kejadian aktual, bukan tanggal follow-up.</div></div><button class="secondary" onclick="render()">← Kembali</button></div><div class="stats" style="margin-top:12px"><div class="stat"><div class="small">Chat belum dibalas</div><div class="num">'+counts.chat+'</div></div><div class="stat"><div class="small">SLA Sales</div><div class="num">'+counts.sla+'</div></div><div class="stat"><div class="small">Handover belum di-claim</div><div class="num">'+counts.handover+'</div></div><div class="stat"><div class="small">Hampir 7 hari</div><div class="num">'+counts.expiry+'</div></div></div></div>'+
- (chatMonitorWarning?'<p class="small" style="color:#b45309">⚠️ '+esc(chatMonitorWarning)+'. Data handover tetap ditampilkan.</p>':'')+(cards||'<p class="small">Tidak ada kejadian yang perlu perhatian saat ini. 👍</p>');
+ // Tampilkan hasil handover terlebih dahulu, jangan menunggu query chat.
+ renderAttention();
+ try{
+  const chatTask=(async()=>{
+   const cr=await sb.from('chat_conversations').select('id,customer_name,source,content_creator,source_owner,whatsapp_account_name,status,claimed_name,sales_claimed_name,sales_response_state,sales_sla_overdue_at,last_inbound_at,updated_at,lead_id').eq('status','HANDLING').order('last_inbound_at',{ascending:false}).limit(300);
+   if(cr.error)throw cr.error;
+   const convs=cr.data||[], ids=convs.map(x=>x.id).filter(Boolean), latest={};
+   if(ids.length){
+    const mr=await sb.from('chat_messages').select('conversation_id,direction,sender_type,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1500);
+    if(mr.error)throw mr.error;
+    for(const m of mr.data||[])if(!latest[m.conversation_id])latest[m.conversation_id]=m;
+   }
+   for(const c of convs){
+    const last=latest[c.id], inbound=c.last_inbound_at?new Date(c.last_inbound_at).getTime():0, age=inbound?now-inbound:0;
+    if(last?.direction==='INBOUND')add('chat',c,'🔴 Pesan pelanggan belum dibalas',last.created_at,null);
+    if(c.sales_sla_overdue_at||String(c.sales_response_state||'').toUpperCase()==='OVERDUE')add('sla',c,'⏱️ Respons Sales melewati SLA',c.sales_sla_overdue_at||c.updated_at,null);
+    if(inbound&&age>=6*day&&age<7*day)add('expiry',c,'⌛ Mendekati batas 7 hari tanpa pesan baru',c.last_inbound_at,null);
+   }
+  })();
+  let timeoutId;
+  try{await Promise.race([chatTask,new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Pemeriksaan chat timeout 8 detik')),8000);})]);}
+  finally{clearTimeout(timeoutId);}
+ }catch(e){chatMonitorWarning=e?.message||'Gangguan koneksi saat memeriksa chat';console.warn('[HM] Perlu Perhatian:',chatMonitorWarning);}
+ renderAttention();
 }
 function getActiveLeadBucket(l){
  const status=String(l.status_lead||'').toUpperCase();

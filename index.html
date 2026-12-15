@@ -4448,7 +4448,7 @@ function renderRoleHome(){
   const financeHiddenTitles=['Finance','Laporan Finance','Hutang & Piutang','Accounting','Konfirmasi Pencairan Finance'];
   if(financeHiddenTitles.includes(title))return;
   const financeKeepTitles=['Kas & Bank','Komisi Tim'];
-  if(stockistUser && !financeKeepTitles.includes(title) && !(title==='Lead Chatting' && (cs||sales)))return;
+  if(stockistUser && !mg && !developer && !financeKeepTitles.includes(title) && !(title==='Lead Chatting' && (cs||sales)))return;
   if(!cards.some(x=>x[1]===title))cards.push([icon,title,desc,fn]);
  };
  // Lima menu kerja Lead Tracker tersedia bagi seluruh anggota tim aktif.
@@ -5392,7 +5392,7 @@ window.hmRunStockistJournalReclass = async function(){
  // Kebijakan tetap: seluruh anggota tim non-Mitra Stockist wajib melihat lima menu inti Lead Tracker,
  // tanpa bergantung pada role utama/tambahan (termasuk Admin Stockist, Hunter, Checker, dan Fasilitator).
  // Mitra Stockist adalah satu-satunya kelompok yang dikecualikan dari lima menu ini.
- if(!stockistUser){
+ if(!stockistUser || mg || developer){
    const requiredLeadMenus=[
      ['💬','Lead Chatting','Percakapan pelanggan • claim & kelola chat','hmOpenHelloMajestyChat()'],
      ['👥','Lead Aktif','Leads aktif sesuai tanggung jawab dan hak akses','hmOpenLeadTracker()'],

@@ -1091,7 +1091,7 @@ function renderInboxNeedFields(){
     '<label><span class="field-label">Harga yang Diharapkan</span><input id="lrSellPrice" placeholder="Contoh: Rp5.000.000"></label>'+
     '<label><span class="field-label">Lokasi HP</span><input id="lrSellLocation" placeholder="Kota / kecamatan"></label></div>';
   else if(type==='SERVICE')host.innerHTML='<div class="lead-review-grid">'+
-    '<label><span class="field-label">Perangkat</span><select id="lrDevice"><option>iPhone</option><option>Android</option><option>iPad</option><option>MacBook</option><option>Apple Watch</option><option>Lainnya</option></select></label>'+
+    '<label><span class="field-label">Perangkat</span><select id="lrDevice"><option value="">— Belum diketahui —</option><option>iPhone</option><option>Android</option><option>iPad</option><option>MacBook</option><option>Apple Watch</option><option>Lainnya</option></select></label>'+
     '<label><span class="field-label">Tipe / Model</span><input id="lrModel" placeholder="Contoh: iPhone 13"></label>'+
     '<label><span class="field-label">Keluhan</span><textarea id="lrComplaint" placeholder="Contoh: layar bergaris hijau"></textarea></label>'+
     '<label><span class="field-label">Kondisi yang Diketahui</span><input id="lrCondition" placeholder="Kondisi perangkat saat datang / informasi customer"></label></div>';
@@ -1108,12 +1108,6 @@ function renderInboxNeedFields(){
     '<label><span class="field-label">Estimasi Lama Pemakaian</span><input id="lrTradeUsage" placeholder="Contoh: ±2 tahun"></label>'+
     '<label><span class="field-label">HP yang Diinginkan</span><input id="lrWanted" placeholder="Unit yang ingin dibeli"></label>'+
     '<label><span class="field-label">Estimasi Budget / Tambah Dana</span><input id="lrTradeBudget" placeholder="Contoh: tambah 5 juta"></label></div>';
-  else if(type==='KREDIT/CICILAN')host.innerHTML='<div class="lead-review-grid">'+
-    '<label><span class="field-label">Produk yang Diminati</span><input id="lrCreditProduct"></label>'+
-    '<label><span class="field-label">Harga / Estimasi</span><input id="lrCreditPrice"></label>'+
-    '<label><span class="field-label">Tenor</span><select id="lrTenor"><option value="">— Pilih —</option><option>3 bulan</option><option>6 bulan</option><option>9 bulan</option><option>12 bulan</option><option>18 bulan</option><option>24 bulan</option></select></label>'+
-    '<label><span class="field-label">DP / Budget</span><input id="lrDP"></label>'+
-    '<label><span class="field-label">Pernah Ajukan Kredit?</span><select id="lrCreditHistory"><option>Tidak</option><option>Ya</option></select></label></div>';
   else host.innerHTML='<div class="review-note">Pilih kebutuhan untuk menampilkan data yang perlu diisi.</div>';
 }
 

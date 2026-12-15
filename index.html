@@ -1923,12 +1923,16 @@ window.addEventListener('error',function(e){
 
 async function hmGetStockListAccess(){
  if(profile?.is_management)return {allowed:true,management:true,outlets:[]};
- const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;if(!db)return {allowed:false,management:false,outlets:[]};
- const auth=await db.auth.getUser();const uid=String(auth?.data?.user?.id||profile?.user_id||'');
- if(!uid)return {allowed:false,management:false,outlets:[]};
- const r=await db.from('team_role_assignments').select('role,scope_type,scope_value,active').eq('user_id',uid).eq('active',true);
- if(r.error)throw r.error;
- const adminRows=(r.data||[]).filter(x=>x.active===true&&String(x.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN ')&&String(x.scope_value||'').trim());
+ // Login flow already loads active assignments for the authenticated account.
+ let assignments=Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:null;
+ if(!assignments){
+  const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;if(!db)throw new Error('Koneksi database belum siap.');
+  const auth=await db.auth.getSession();const uid=String(auth?.data?.session?.user?.id||profile?.user_id||profile?.id||'');
+  if(!uid)throw new Error('Identitas sesi login tidak ditemukan.');
+  const r=await db.from('team_role_assignments').select('role,scope_type,scope_value,active').eq('user_id',uid).eq('active',true);
+  if(r.error)throw r.error;assignments=r.data||[];
+ }
+ const adminRows=assignments.filter(x=>x.active!==false&&String(x.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN ')&&String(x.scope_value||'').trim());
  const outlets=[...new Set(adminRows.map(x=>String(x.scope_value).trim()))];
  return {allowed:outlets.length>0,management:false,outlets};
 }

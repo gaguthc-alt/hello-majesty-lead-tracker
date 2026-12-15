@@ -8958,7 +8958,9 @@ async function showNeedsAttention(){
  for(const l of (leads||[]).filter(viewerLead)){
   const result=String(l.sales_result||'').toUpperCase();
   const csResult=String(l.qualification_result||'').toUpperCase();
-  if(l.sales_handover_at&&!l.sales_claimed_by&&!['CLOSING','GAGAL','LOST'].includes(result)&&!['CLOSING','GAGAL','LOST'].includes(csResult)){
+  const handoverAt=l.sales_handover_at?new Date(l.sales_handover_at).getTime():0;
+  // Handover yang belum di-claim hanya menjadi perhatian selama masa aktif 7 hari.
+  if(handoverAt>0&&handoverAt<=now&&handoverAt>=now-7*day&&!l.sales_claimed_by&&!['CLOSING','GAGAL','LOST'].includes(result)&&!['CLOSING','GAGAL','LOST'].includes(csResult)){
    add('handover',null,'🤝 Handover menunggu di-claim Sales',l.sales_handover_at,l);
   }
  }

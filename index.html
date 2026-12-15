@@ -997,8 +997,7 @@ main{
   }
   .modal .lead .row{
     align-items:flex-start!important;
-  }
-  .modal .lead .row>b{
+  }  .modal .lead .row>b{
     max-width:100%!important;
   }
 }
@@ -3555,21 +3554,11 @@ async function hmOpenLeadTracker(){
  t.textContent='👥 Lead Tracker — Data Lead';
  b.innerHTML='<div class="box">Memuat lead yang masih dalam masa aktif 7 hari…</div>';
  try{
-  const {data:conversations,error}=await sb.from('chat_conversations')
-   .select('lead_id,status,last_inbound_at,first_inbound_at,created_at')
-   .not('lead_id','is',null).limit(5000);
-  if(error)throw error;
   const cutoff=Date.now()-7*24*60*60*1000;
-  const archivedLeadIds=new Set((leads||[]).filter(l=>!!l.archived_at).map(l=>String(l.id)));
-  const activeIds=new Set((conversations||[]).filter(x=>{
-   if(String(x.status||'').toUpperCase()==='CLOSED')return false;
-   // Lead yang sudah diarsipkan/kedaluwarsa tidak boleh muncul lagi,
-   // meskipun percakapan WhatsApp masih memiliki aktivitas terbaru.
-   if(archivedLeadIds.has(String(x.lead_id)))return false;
-   const stamp=x.last_inbound_at||x.first_inbound_at||x.created_at;
-   const time=stamp?new Date(stamp).getTime():NaN;
-   return Number.isFinite(time)&&time>cutoff;
-  }).map(x=>String(x.lead_id)));
+  const activeIds=new Set((leads||[]).filter(l=>{
+   const created=l.created_at?new Date(l.created_at).getTime():NaN;
+   return !l.archived_at&&Number.isFinite(created)&&created>cutoff;
+  }).map(l=>String(l.id)));
   window.hmLeadTrackerActiveIds7d=activeIds;
   const rows=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(hmLeadVisibleByMonth);
  const statuses=[['ALL','Semua'],['HANDOVER_QUEUE','Antrean Handover'],['AVAILABLE','Available'],['CS LOCK','CS Lock'],['HANDLE','Handle Sales'],['CLOSING','Closing'],['SERVICE','Service']];
@@ -3617,37 +3606,31 @@ async function hmOpenLeadHandover(){
  const sales=roles.includes('SALES')||roles.includes('SALES CORE');
  const facilitatorOnly=facilitator&&!sales;
  const technician=roles.includes('TEKNISI')||roles.includes('TECHNICIAN');
+ const management=!!profile?.is_management||roles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI','DIVISI'].includes(r));
  const myName=String(profile?.name||'').trim().toUpperCase();
  t.textContent='🤝 Lead Handover';
  b.innerHTML='<div class="box">Memuat antrean handover aktif…</div>';
  try{
-  const {data:conversations,error}=await sb.from('chat_conversations')
-   .select('lead_id,status,last_inbound_at,first_inbound_at,created_at')
-   .not('lead_id','is',null).limit(5000);
-  if(error)throw error;
   const cutoff=Date.now()-7*24*60*60*1000;
-  const archived=new Set((leads||[]).filter(l=>!!l.archived_at).map(l=>String(l.id)));
-  const active=new Set((conversations||[]).filter(x=>{
-   if(String(x.status||'').toUpperCase()==='CLOSED'||archived.has(String(x.lead_id)))return false;
-   const stamp=x.last_inbound_at||x.first_inbound_at||x.created_at;
-   const time=stamp?new Date(stamp).getTime():NaN;
-   return Number.isFinite(time)&&time>cutoff;
-  }).map(x=>String(x.lead_id)));
   const rows=(leads||[])
-   .filter(l=>hmLeadScopeAllows(l)&&active.has(String(l.id)))
+   .filter(hmLeadScopeAllows)
    .filter(l=>{
     const isService=String(l.need_type||'').trim().toUpperCase()==='SERVICE';
     if(isService){
-     // Teknisi hanya melihat Service yang sudah di-claim atas namanya sendiri.
-     return technician&&String(l.service_pic||'').trim().toUpperCase()===myName;
+     // Lead SERVICE memakai masa aktif dari tanggal lead dibuat.
+     const created=l.created_at?new Date(l.created_at).getTime():NaN;
+     return technician&&String(l.service_pic||'').trim().toUpperCase()===myName
+       &&Number.isFinite(created)&&created>cutoff;
     }
     if(!l.sales_handover_at)return false;
+    const handoverTime=new Date(l.sales_handover_at).getTime();
+    if(!Number.isFinite(handoverTime)||handoverTime<=cutoff)return false;
     const hasSales=!!String(l.sales_claimed_by||'').trim();
     const result=String(l.sales_result||'').trim().toUpperCase();
     if(['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(result))return false;
     const ownCS=String(l.cs_claimed_by||'').trim().toUpperCase()===myName;
     const ownSales=String(l.sales_claimed_by||'').trim().toUpperCase()===myName;
-    return facilitator||(sales&&!hasSales)||ownCS||ownSales;
+    return management||facilitator||(sales&&!hasSales)||ownCS||ownSales;
    })
    .filter(hmLeadVisibleByMonth);
   b.innerHTML='<div class="small" style="margin-bottom:10px">Antrean claim Sales menampilkan handover yang belum memiliki PIC Sales dalam area Anda. CS hanya memantau handover miliknya. Facilitator memantau seluruh handover area tanpa mengubah data.</div>'+
@@ -4997,8 +4980,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
   const allocated=new Set();
   items.forEach(it=>{const st=settlementById.get(String(it.settlement_id));if(st&&String(st.settlement_type||'').toUpperCase()==='CAPITAL'&&['DRAFT','PENDING','AWAITING_PARTNER_CONFIRMATION','PARTNER_CONFIRMED','TRANSFER_SENT','RECEIVED','PAID','SETTLED','COMPLETED','LUNAS'].includes(String(st.status||'').trim().toUpperCase())){if(it.stock_unit_id)allocated.add('live:'+it.stock_unit_id);if(it.historical_stock_detail_id)allocated.add('hist:'+it.historical_stock_detail_id);}});
   (hRes.data||[]).forEach(x=>{if(x.settlement_id||x.settled_at)allocated.add('hist:'+x.id);});
-  const units=[...liveUnits,...historicalUnits];
-  const available=units.filter(x=>!allocated.has(x._key));
+  const units=[...liveUnits,...historicalUnits];  const available=units.filter(x=>!allocated.has(x._key));
   const partnerOptions='<option value="ALL">Semua Stockist</option>'+partners.map(x=>'<option>'+x+'</option>').join('');
   const outletOptions='<option value="ALL">Semua Outlet</option>'+outlets.map(x=>'<option>'+x+'</option>').join('');
   const productName=x=>[x._product||x.product_master?.product||'Produk',x._variant||x.product_master?.variant].filter(Boolean).join(' — ');
@@ -9997,8 +9979,7 @@ async function showContentManagementDetail(){
  const posts=await loadContentPosts(), month=contentMonthStart(), groups={};
  posts.filter(p=>p.month_start===month).forEach(p=>{const k=p.outlet+' • '+p.content_creator;(groups[k]??=[]).push(p)});
  const locks=await sb.from('content_monthly_locks').select('outlet').eq('month_start',month);
- const locked=new Set((locks.data||[]).map(x=>x.outlet));
- const outlets=[...new Set(posts.filter(p=>p.month_start===month).map(p=>p.outlet))];
+ const locked=new Set((locks.data||[]).map(x=>x.outlet)); const outlets=[...new Set(posts.filter(p=>p.month_start===month).map(p=>p.outlet))];
  $('mt').textContent='🎬 Pencapaian Content Creator — '+month.slice(0,7);
  $('mb').innerHTML=outlets.sort().map(outlet=>{
    const people=Object.entries(groups).filter(([k])=>k.startsWith(outlet+' • '));

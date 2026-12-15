@@ -1051,10 +1051,10 @@ function renderLeadReview(){
     '<div class="statusline"><h3>Data Lead Awal</h3><span class="decision warn">BELUM DIDAFTARKAN</span></div>'+
     '<div class="review-note">Claim hanya mengambil alih percakapan dan belum dihitung sebagai Leads. Simpan customer sebagai Lead jika kebutuhan customer perlu ditindaklanjuti. Setelah disimpan, Lead masuk ke Lead Tracker dengan status awal CS LOCK. CS kemudian menangani Lead dan melakukan Handover kepada Sales sesuai kebutuhan.</div>'+
     '<div class="lead-review-grid">'+
-      '<label><span class="field-label">Nama Customer *</span><input id="lrName" maxlength="120" value="'+esc(inboxCustomerName(active))+'" placeholder="Nama customer"></label>'+
+      '<label><span class="field-label">Nama Customer (opsional, otomatis dari profil WhatsApp)</span><input id="lrName" maxlength="120" value="'+esc(inboxCustomerName(active))+'" placeholder="Nama customer"></label>'+
 
       '<label><span class="field-label">Lokasi Customer</span><input id="lrLocation" maxlength="180" placeholder="Desa / kelurahan, kecamatan"></label>'+
-      '<label><span class="field-label">Kebutuhan *</span><select id="lrNeedType" onchange="renderInboxNeedFields()"><option value="">— Pilih Kebutuhan —</option><option value="PEMBELIAN">PEMBELIAN</option><option value="JUAL HP">JUAL HP</option><option value="SERVICE">SERVICE</option><option value="TUKAR TAMBAH">TUKAR TAMBAH</option></select></label>'+
+      '<label><span class="field-label">Jenis Kebutuhan (opsional)</span><select id="lrNeedType" onchange="renderInboxNeedFields()"><option value="INFORMASI">INFORMASI / Belum ditentukan</option><option value="PEMBELIAN">PEMBELIAN</option><option value="JUAL HP">JUAL HP</option><option value="SERVICE">SERVICE</option><option value="TUKAR TAMBAH">TUKAR TAMBAH</option></select></label>'+
     '</div><div id="lrNeedFields"></div>'+
     '<label style="display:block;margin-top:10px"><span class="field-label">Catatan Awal</span><textarea id="lrNotes" maxlength="1000" placeholder="Ringkasan percakapan / kebutuhan customer"></textarea></label>'+
     '<div class="review-actions"><button id="makeLead" class="btn">Simpan Lead</button><button id="notLead">Tandai Bukan Lead</button><button id="closeLeadForm" type="button">Tutup</button></div>'+
@@ -1148,9 +1148,7 @@ function buildInboxLeadSummary(type,d){
   return '';
 }
 async function createLeadFromChat(){
-  const type=$('lrNeedType')?.value||'',customer=$('lrName')?.value.trim()||'';
-  if(!customer){alert('Nama customer wajib diisi.');return;}
-  if(!type){alert('Kebutuhan wajib dipilih.');return;}
+  const type=$('lrNeedType')?.value||'INFORMASI',customer=$('lrName')?.value.trim()||inboxCustomerName(active)||'';
   const d=buildInboxInitialData(),summary=buildInboxLeadSummary(type,d);
   const initialData={...d,customer_location:inboxValue('lrLocation'),origin:'WHATSAPP_INBOX',conversation_id:active.id};
   const button=$('makeLead');if(button){button.disabled=true;button.textContent='Menyimpan…';}

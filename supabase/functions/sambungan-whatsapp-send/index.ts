@@ -103,12 +103,22 @@ Deno.serve(async (req: Request) => {
     });
 
   const conversationResponse = await rest(
-    `/chat_conversations?select=id,lead_id,customer_phone,last_inbound_at,claimed_by,sales_claimed_by,whatsapp_account_id,whatsapp_account_name,whatsapp_business_phone&id=eq.${encodeURIComponent(conversationId)}`,
+    `/chat_conversations?select=id,lead_id,last_inbound_at,claimed_by,sales_claimed_by,whatsapp_account_id,whatsapp_account_name,whatsapp_business_phone&id=eq.${encodeURIComponent(conversationId)}`,
   );
   if (!conversationResponse.ok) return json({ error: "Tidak dapat memeriksa percakapan." }, 503);
   const conversations = await conversationResponse.json();
   const conversation = Array.isArray(conversations) ? conversations[0] : null;
   if (!conversation) return json({ error: "Percakapan tidak ditemukan." }, 404);
+
+  // Customer phone numbers are stored separately and never returned to team clients.
+  const privateContactResponse = await rest(
+    `/chat_private_contacts?select=customer_phone&conversation_id=eq.${encodeURIComponent(conversationId)}&limit=1`,
+  );
+  if (!privateContactResponse.ok) return json({ error: "Tidak dapat membaca kontak pelanggan dari penyimpanan privat." }, 503);
+  const privateContacts = await privateContactResponse.json();
+  const privateContact = Array.isArray(privateContacts) ? privateContacts[0] : null;
+  if (!privateContact?.customer_phone) return json({ error: "Nomor WhatsApp pelanggan belum tersedia dari integrasi." }, 409);
+
 
   // Resolve the provider from the registered WhatsApp account. Never infer it
   // from the UI label or fall back to another provider's primary number.
@@ -213,7 +223,7 @@ Deno.serve(async (req: Request) => {
   // WhatsApp Window Manager: no polling or scheduled jobs. Use the last inbound
   // timestamp already stored by the provider webhooks; API.co.id also exposes a
   // live window-status endpoint. The provider remains the final send-time authority.
-  const phone = normalizePhone(conversation.customer_phone);
+  const phone = normalizePhone(privateContact.customer_phone);
   if (!phone || phone.length < 8) return json({ error: "Nomor WhatsApp pelanggan tidak valid." }, 400);
 
   const lastInboundAt = conversation.last_inbound_at ? Date.parse(String(conversation.last_inbound_at)) : NaN;

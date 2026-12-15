@@ -3523,7 +3523,7 @@ function hmLeadTrackerApplyFilter(){
  const filtered=base.filter(l=>{
   if(status==='ACTIVE'&&!getActiveLeadBucket(l))return false;
   if(status==='RESULT'&&!['CLOSING','GAGAL'].includes(hmLeadTrackerBucket(l)))return false;
-  if(status==='HANDOVER_QUEUE'&&(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at||new Date(l.sales_handover_at).getTime()<=Date.now()-7*24*60*60*1000||!!String(l.sales_claimed_by||'').trim()))return false;
+  if(status==='HANDOVER_QUEUE'&&(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at||Math.max(new Date(l.sales_handover_at).getTime(),l.last_inbound_at?new Date(l.last_inbound_at).getTime():0)<=Date.now()-7*24*60*60*1000||!!String(l.sales_claimed_by||'').trim()))return false;
   if(!['ALL','ACTIVE','RESULT','HANDOVER_QUEUE'].includes(status)&&hmLeadTrackerBucket(l)!==status)return false;
   if(outlet!=='ALL'&&String(l.outlet||'').trim()!==outlet)return false;
   const owner=String(l.sales_claimed_by||'').trim()||String(l.cs_claimed_by||'').trim()||String(l.cs_owner||'').trim();
@@ -3554,8 +3554,9 @@ async function hmOpenLeadTracker(showHistory=false){
   const cutoff=Date.now()-7*24*60*60*1000;
   const activeIds=new Set((leads||[]).filter(l=>{
    if(showHistory)return true;
-   const created=l.created_at?new Date(l.created_at).getTime():NaN;
-   return !l.archived_at&&Number.isFinite(created)&&created>cutoff;
+   const activity=l.last_inbound_at||l.created_at;
+   const lastInbound=activity?new Date(activity).getTime():NaN;
+   return !l.archived_at&&Number.isFinite(lastInbound)&&lastInbound>cutoff;
   }).map(l=>String(l.id)));
   window.hmLeadTrackerActiveIds7d=activeIds;
   window.hmLeadTrackerShowHistory=!!showHistory;
@@ -3617,13 +3618,15 @@ async function hmOpenLeadHandover(){
     const isService=String(l.need_type||'').trim().toUpperCase()==='SERVICE';
     if(isService){
      // Lead SERVICE memakai masa aktif dari tanggal lead dibuat.
-     const created=l.created_at?new Date(l.created_at).getTime():NaN;
+     const activity=l.last_inbound_at||l.created_at;
+     const lastInbound=activity?new Date(activity).getTime():NaN;
      return technician&&String(l.service_pic||'').trim().toUpperCase()===myName
-       &&Number.isFinite(created)&&created>cutoff;
+       &&Number.isFinite(lastInbound)&&lastInbound>cutoff;
     }
     if(!l.sales_handover_at)return false;
     const handoverTime=new Date(l.sales_handover_at).getTime();
-    if(!Number.isFinite(handoverTime)||handoverTime<=cutoff)return false;
+    const lastInbound=l.last_inbound_at?new Date(l.last_inbound_at).getTime():0;
+    if(!Number.isFinite(handoverTime)||Math.max(handoverTime,lastInbound)<=cutoff)return false;
     const hasSales=!!String(l.sales_claimed_by||'').trim();
     const result=String(l.sales_result||'').trim().toUpperCase();
     if(['CLOSING','GAGAL','POTENSIAL','FOLLOW-UP','FOLLOW UP','LOST'].includes(result))return false;

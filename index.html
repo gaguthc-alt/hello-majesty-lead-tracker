@@ -4864,15 +4864,21 @@ window.hmOpenPartnerSettlementManagement=async function(){
  const canManageSettlementPayment=mg||developer||isFinanceUser;
  const isGlobalStockistAdmin=!mg&&!developer&&(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).some(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='ADMIN'&&String(a.scope_type||'').trim().toUpperCase()==='GLOBAL'&&['GLOBAL','ALL STOCKISTS'].includes(String(a.scope_value||'').trim().toUpperCase()));
  const stockistRole=roleKeys.some(r=>String(r).includes('STOCKIST'));
- const stockistAssignment=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').includes('STOCKIST')&&['STOCKIST','OUTLET'].includes(String(a.scope_type||'').toUpperCase()));
- const stockistOutlet=String(stockistAssignment?.scope_value||profile?.outlet||'').trim();
  const allowedStockistOutlets=['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'];
- const isStockistUser=!mg&&!developer&&stockistRole&&allowedStockistOutlets.includes(stockistOutlet.toUpperCase());
+ const activeAssignments=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).filter(a=>a&&a.active!==false);
+ const stockistAssignment=activeAssignments.find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').includes('STOCKIST')&&['STOCKIST','OUTLET'].includes(String(a.scope_type||'').toUpperCase()));
+ const stockistAdminAssignment=activeAssignments.find(a=>{
+  const role=String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+  const scope=String(a.scope_value||'').trim().toUpperCase();
+  return role==='ADMIN '+scope&&String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&allowedStockistOutlets.includes(scope);
+ });
+ const stockistOutlet=String(stockistAssignment?.scope_value||stockistAdminAssignment?.scope_value||profile?.outlet||'').trim();
+ const isStockistUser=!mg&&!developer&&((stockistRole&&allowedStockistOutlets.includes(stockistOutlet.toUpperCase()))||!!stockistAdminAssignment);
  const isFacilitatorUser=!mg&&!developer&&!isOutletAdmin&&roleKeys.includes('FASILITATOR');
  const facilitatorOutlet=String(profile?.outlet||'').trim();
  const isAllowedFacilitatorOutlet=['MAJESTY PLAZA IPHONE','MAJESTY REFILL PHONE'].includes(facilitatorOutlet.toUpperCase());
  if(!(mg||developer||isStockistUser||isFinanceUser||isOutletAdmin||(isFacilitatorUser&&isAllowedFacilitatorOutlet))){alert('Menu Pembayaran Settlement tidak tersedia untuk role ini.');return;}
- const stockistName=isStockistUser?String(profile.outlet).trim():null;
+ const stockistName=isStockistUser?String(stockistAssignment?.scope_value||stockistAdminAssignment?.scope_value||profile?.outlet||'').trim():null;
  const outletScope=isOutletAdmin?adminOutlet:(isFacilitatorUser?facilitatorOutlet:null);
  const p=document.getElementById('hmMenuPanel'),b=document.getElementById('hmMenuPanelBody'),t=document.getElementById('hmMenuPanelTitle');
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

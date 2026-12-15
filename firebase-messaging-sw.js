@@ -43,23 +43,34 @@ firebase.initializeApp({
   appId: '1:439732318734:web:8be113b44cffd3be37425f'
 });
 const messaging=firebase.messaging();
+
 messaging.onBackgroundMessage((payload)=>{
-  // FCM handles notification-payload display; custom click handler above
-  // routes it using fcm_options.link or the structured data fallback.
-  if(payload.notification) return;
-  const data=payload.data||{};
-  let url=data.url||'';
-  if(!url&&String(data.type||'').toUpperCase()==='NEW_INBOUND_MESSAGE'&&data.conversation_id)
+  // Always render a user-visible notification. Safari revokes Web Push
+  // permission when a push is received but no notification is presented.
+  // With a custom onBackgroundMessage handler, do not rely on FCM's automatic
+  // display path for notification payloads.
+  const notification=payload?.notification||{};
+  const data=payload?.data||{};
+  let url=data.url||data.link||'';
+  const type=String(data.type||data.notification_type||'').toUpperCase();
+
+  if(!url&&type==='NEW_INBOUND_MESSAGE'&&data.conversation_id)
     url='/whatsapp-inbox.html?conversation='+encodeURIComponent(data.conversation_id);
-  else if(!url&&String(data.type||'').toUpperCase()==='SALES_HANDOVER'&&data.lead_id)
+  else if(!url&&type==='SALES_HANDOVER'&&data.lead_id)
     url='/?claim='+encodeURIComponent(data.lead_id);
   else if(!url)url=data.route||'/';
-  self.registration.showNotification(data.title||'Hello Majesty',{
-    body:data.body||'Ada aktivitas baru.',
-    icon:'/favicon.ico',
-    badge:'/favicon.ico',
-    tag:data.tag||data.message_id||data.conversation_id||data.lead_uuid||'hello-majesty-alert',
+
+  const title=notification.title||data.title||'Hello Majesty';
+  const body=notification.body||data.body||'Ada aktivitas baru.';
+  const tag=String(notification.tag||data.tag||data.message_id||data.conversation_id||data.lead_uuid||'hello-majesty-alert');
+
+  return self.registration.showNotification(title,{
+    body,
+    icon:notification.icon||data.icon||'/favicon.ico',
+    badge:notification.badge||data.badge||'/favicon.ico',
+    tag,
     renotify:true,
+    requireInteraction:true,
     data:{...data,url}
   });
 });

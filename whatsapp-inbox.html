@@ -709,7 +709,7 @@ async function load(quiet=false,force=false){
           ||String(x.service_claimed_by||'')===String(me.id))
         .map(x=>String(x.id)));
     }
-    let conversationQuery=sb.from('chat_conversations').select('id,customer_name,customer_phone,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,cs_claim_enabled');
+    let conversationQuery=sb.from('chat_conversations').select('id,customer_name,source,whatsapp_account_id,whatsapp_account_name,whatsapp_account_owner,content_creator,status,claimed_by,claimed_name,claimed_at,lead_id,created_at,updated_at,original_source,last_touch_source,source_code,source_owner,source_confidence,source_platform,source_campaign,first_inbound_at,last_inbound_at,claim_warning_at,claim_expires_at,first_response_at,customer_user_id,lead_decision,lead_decision_at,lead_decision_by,lead_decision_note,lead_qualification_score,lead_qualification,sales_claimed_by,sales_claimed_name,sales_claimed_at,cs_claim_enabled');
     if(!isInboxManagement&&!isInboxFacilitator){
       // Riwayat chat yang sudah dimiliki tetap terlihat walau role saat claim dinonaktifkan.
       // Role aktif hanya mengatur antrean/claim baru, bukan menghapus akses atas tanggung jawab lama.
@@ -721,7 +721,7 @@ async function load(quiet=false,force=false){
       // This is visibility only; reply permission still requires Sales claim.
       if(canInboxSales){
         const {data:pendingSalesLeads,error:pendingSalesError}=await withInboxTimeout(
-          sb.from('leads').select('id').not('sales_handover_at','is',null).is('sales_claimed_by',null).limit(500),
+          sb.from('leads').select('id').not('sales_handover_at','is',null).gte('sales_handover_at',new Date(Date.now()-7*24*60*60*1000).toISOString()).is('sales_claimed_by',null).limit(500),
           'Memuat antrean handover Sales',10000
         );
         if(pendingSalesError)throw pendingSalesError;
@@ -843,7 +843,7 @@ async function markConversationRead(conversationId){
     if(error)throw error;
   }catch(error){console.warn('Status baca belum tersimpan:',error);}
 }
-function inboxCustomerName(c){return String(c?.lead_customer_name||c?.customer_name||c?.customer_phone||'Nomor tidak tersedia').trim();}
+function inboxCustomerName(c){return String(c?.lead_customer_name||c?.customer_name||'Pelanggan WhatsApp').trim();}
 async function hydrateLeadCustomerNames(targetRows=rows){
  const ids=[...new Set((targetRows||[]).map(c=>c.lead_id).filter(Boolean))];
  if(!ids.length){(targetRows||[]).forEach(c=>{c.lead_customer_name=null;});return;}
@@ -856,7 +856,7 @@ async function hydrateLeadCustomerNames(targetRows=rows){
 }
 function renderList(){
  const q=$('search').value.toLowerCase();
- const filtered=rows.filter(c=>inboxCustomerName(c).toLowerCase().includes(q)||(c.customer_name||'').toLowerCase().includes(q)||(c.customer_phone||'').toLowerCase().includes(q));
+ const filtered=rows.filter(c=>inboxCustomerName(c).toLowerCase().includes(q)||(c.customer_name||'').toLowerCase().includes(q));
  $('list').innerHTML=filtered.map(c=>{
   const csName=c.claimed_by?esc(c.claimed_name||'CS'):'Belum ada';
   const salesName=c.sales_claimed_by?esc(c.sales_claimed_name||'Sales'):'Belum ada';
@@ -940,12 +940,21 @@ function renderHead(){
  const ownershipIndicator=isInboxManagement?'':mineTechnician?'<span class="tag">SERVICE PIC ANDA</span>':(free?(claimAllowed?(canInboxCS?'<button id="claim" class="btn" type="button">Claim Chat</button>':'<span class="tag lock">BELUM ADA PIC</span>'):'<span class="tag lock">CLAIM DITAHAN SEMENTARA</span>'):mine||salesMine?'<span class="tag">PIC ANDA</span>':'<span class="tag lock">Dipegang PIC lain</span>');
  const leadButton=canInboxCS&&mine?(active.lead_id?'<span class="tag lead-created">✓ Lead sudah dibuat</span>':active.lead_decision==='NOT_LEAD'?'<span class="tag lock">BUKAN LEAD</span>':'<button id="openLeadForm" class="btn" type="button">＋ Buat Lead</button>'):'';
  const isServiceLead=String(active._leadNeedType||'').trim().toUpperCase()==='SERVICE';
- const serviceTechnicianPhone=canInboxTechnician&&active._isAssignedService===true&&isServiceLead&&String(active.customer_phone||'').trim()
-  ? '<div class="chat-service-phone" style="margin-top:8px;padding:9px 12px;border:1px solid #a7d8c1;border-radius:10px;background:#effaf4;color:#145c3d"><b>📱 WhatsApp Pelanggan:</b> '+esc(active.customer_phone)+'</div>'
+ const serviceTechnicianPhone=canInboxTechnician&&active._isAssignedService===true&&isServiceLead
+  ? '<div id="chatServicePhone" class="chat-service-phone" style="margin-top:8px;padding:9px 12px;border:1px solid #a7d8c1;border-radius:10px;background:#effaf4;color:#145c3d">Memuat nomor untuk teknisi yang ditugaskan…</div>'
   : '';
  const handlerLabel=isServiceLead?'<span>Teknisi: '+esc(active._servicePic||'Belum di-claim')+'</span>':'<span>Sales: '+esc(active.sales_claimed_by?(active.sales_claimed_name||'Sales'):'Belum di-claim')+'</span>';
  const leadHandoverHost=canInboxCS&&mine&&active.lead_id&&!isServiceLead?'<div id="chatLeadHandover" style="margin-top:8px"></div>':'';
  $('head').innerHTML='<div class="chat-identity"><button type="button" class="chat-back" id="backToInboxList" aria-label="Kembali ke daftar chat">← Kembali</button><div class="chat-title"><b>'+esc(inboxCustomerName(active))+'</b><span class="tag">Sumber: '+esc(sourceLabel(active))+'</span></div></div><div class="chat-meta"><span>'+esc(active.status||'NEW')+'</span><span>CS: '+esc(active.claimed_by?(active.claimed_name||'CS'):'Belum ditetapkan')+'</span>'+handlerLabel+'</div>'+serviceTechnicianPhone+'<div class="actions">'+((isInboxManagement||isInboxFacilitator)?'<button id="askPicDetail" class="btn" type="button">💬 TANYA PIC</button>':'')+ownershipIndicator+leadButton+(isInboxManagement?'<button id="deleteConversation" class="danger" type="button">🗑 Hapus Percakapan</button>':'')+'</div>'+leadHandoverHost;
+ if(serviceTechnicianPhone){
+  const phoneHost=$('chatServicePhone');
+  const conversationId=active.id;
+  sb.rpc('hm_get_service_customer_phone',{p_conversation_id:conversationId}).then(({data,error})=>{
+   if(!phoneHost||active?.id!==conversationId)return;
+   if(error){phoneHost.textContent='Nomor pelanggan tidak tersedia untuk akun ini.';return;}
+   phoneHost.innerHTML='<b>📱 Nomor HP pelanggan (khusus teknisi PIC):</b> '+esc(data||'Tidak tersedia');
+  }).catch(()=>{if(phoneHost)phoneHost.textContent='Nomor pelanggan tidak tersedia untuk akun ini.';});
+ }
  if($('backToInboxList'))$('backToInboxList').onclick=returnToInboxList;
  if($('openLeadForm'))$('openLeadForm').onclick=()=>{leadReviewOpenFor=active.id;renderLeadReview();$('leadReview')?.scrollIntoView({behavior:'smooth',block:'start'});};
  if($('claim'))$('claim').onclick=claim;
@@ -962,7 +971,7 @@ function managementReminderText(c){
  // masih memakai nilai placeholder, jangan kirim nama profil sebagai identitas.
  const customer=!isPlaceholderName(leadCustomer)?leadCustomer:
    (c?.lead_id?'Nama belum diisi':(!isPlaceholderName(conversationCustomer)?conversationCustomer:'Nama belum diisi'));
- const phone=String(c?.customer_phone||'').trim();
+ const phone='';
  const source=sourceLabel(c);
  const status=String(c?.status||'NEW').trim();
  const cs=String(c?.claimed_name||'').trim();

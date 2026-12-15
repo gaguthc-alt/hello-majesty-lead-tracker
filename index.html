@@ -3236,7 +3236,8 @@ async function submitTradeInline(){
 async function hmMainMenuClick(title,fn,actionKey){
  const key=String(title||'');
  const route=String(actionKey||key);
- if(hmActiveMainMenu===key){
+ const activePanel=document.getElementById('hmMenuPanel');
+ if(hmActiveMainMenu===key && activePanel && !activePanel.classList.contains('hidden')){
   return;
  }
  // Tutup menu lama terlebih dahulu. hmCloseMainMenu() menaikkan sequence,
@@ -8910,10 +8911,15 @@ function showFollowupToday(mode){
 }
 async function showNeedsAttention(){
  // Perlu Perhatian berbasis kejadian operasional, bukan tanggal follow-up manual.
- const panel=document.getElementById('hmMenuPanel'); if(panel)panel.classList.add('hidden');
+ const panel=document.getElementById('hmMenuPanel');
+ const body=document.getElementById('hmMenuPanelBody');
+ const title=document.getElementById('hmMenuPanelTitle');
  const modal=document.getElementById('modal'); if(modal)modal.classList.add('hidden');
- const root=$('leads');
- root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between"><h3>🔴 Perlu Perhatian</h3><button class="secondary" onclick="render()">← Kembali</button></div><div class="small">Memeriksa chat, SLA Sales, handover, dan masa aktif percakapan…</div></div>';
+ if(!panel||!body)throw new Error('Panel Menu Utama belum siap.');
+ if(title)title.textContent='🔴 Perlu Perhatian';
+ const root=body;
+ panel.classList.remove('hidden');
+ root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between"><h3>🔴 Perlu Perhatian</h3><button class="secondary" type="button" onclick="hmCloseMainMenu()">← Kembali</button></div><div class="small">Memeriksa chat, SLA Sales, handover, dan masa aktif percakapan…</div></div>';
  const now=Date.now(), day=86400000, items=[];
  const add=(key,conversation,reason,when,lead)=>{
   items.push({key,conversation,reason,when:when?new Date(when).getTime():0,lead});

@@ -85,7 +85,7 @@ function brochureCard(b){
     '<div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(b.title||b.brand||'Brosur')+'</b><span class="badge">'+esc(hmBrochureDisplayBrand(b.brand||'-'))+'</span></div>'+
     '<img src="'+esc(url)+'" alt="'+esc(b.title||'Brosur')+'" style="width:100%;max-height:520px;object-fit:contain;border:1px solid #ddd;border-radius:10px;margin-top:8px;background:#f8f8f8">'+
     '<div class="row" style="margin-top:8px">'+
-      '<a class="secondary" style="display:inline-block;text-decoration:none;padding:10px;border-radius:8px;color:#111" href="'+esc(url+'?download='+encodeURIComponent((b.title||b.brand||'brosur').replace(/[^a-z0-9-_ ]/gi,'')+'.jpg'))+'" target="_blank" rel="noopener">⬇️ Download</a>'+
+      '<button class="secondary" type="button" onclick="downloadBrochure('+JSON.stringify(b.id).replace(/"/g,"&quot;")+')">⬇️ Download</button>'+
       '<button class="success" type="button" onclick="shareBrochure('+JSON.stringify(b.id).replace(/"/g,"&quot;")+')">📲 Kirim ke WA</button>'+
       '<button class="primary" type="button" onclick="openBrochureLeadChat('+JSON.stringify(b.id).replace(/"/g,"&quot;")+')">💬 Kirim ke Lead Chat</button>'+
       (can?'<button class="danger" type="button" onclick="deleteBrochure('+JSON.stringify(b.id).replace(/"/g,"&quot;")+')">🗑️ Hapus</button>':'')+
@@ -159,21 +159,64 @@ async function saveBrochure(button){
     window.__hmBrochureUploadBusy=false;
   }
 }
+function hmBrochureFileName(b,ext){
+  const base=String(b.title||b.brand||'brosur').trim().replace(/[^a-z0-9-_ ]/gi,'').replace(/\s+/g,'-')||'brosur';
+  return base+'.'+ext;
+}
+async function hmFetchBrochureFile(b){
+  const url=hmBrochureUrl(b.storage_path);
+  const response=await fetch(url,{mode:'cors',cache:'no-store'});
+  if(!response.ok)throw new Error('File brosur tidak dapat diambil ('+response.status+').');
+  const blob=await response.blob();
+  if(!blob.size)throw new Error('File brosur kosong.');
+  const mime=blob.type||(/\.png$/i.test(b.storage_path)?'image/png':/\.webp$/i.test(b.storage_path)?'image/webp':'image/jpeg');
+  const ext=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg';
+  return {blob:new Blob([blob],{type:mime}),mime,ext};
+}
+async function downloadBrochure(id){
+  const b=hmBrochures.find(x=>x.id===id);if(!b)return;
+  try{
+    const file=await hmFetchBrochureFile(b);
+    const objectUrl=URL.createObjectURL(file.blob);
+    const link=document.createElement('a');
+    link.href=objectUrl;
+    link.download=hmBrochureFileName(b,file.ext);
+    link.style.display='none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+  }catch(e){
+    console.error('[HM] Download brosur gagal:',e);
+    const fallback=hmBrochureUrl(b.storage_path)+'?download='+encodeURIComponent(hmBrochureFileName(b,'jpg'));
+    window.open(fallback,'_blank','noopener');
+    alert('Unduhan langsung tidak berhasil. Brosur dibuka melalui tautan unduh; gunakan menu browser untuk menyimpan gambar.');
+  }
+}
 async function shareBrochure(id){
   const b=hmBrochures.find(x=>x.id===id);if(!b)return;
-  const url=hmBrochureUrl(b.storage_path);
-  const text='📖 Brosur '+(b.brand||'')+(b.title?' — '+b.title:'')+'\\n\\nHello Majesty';
+  const nl=String.fromCharCode(10);
+  const caption='📖 Brosur '+(b.brand||'')+(b.title?' — '+b.title:'')+nl+nl+'Hello Majesty';
   try{
-    const r=await fetch(url);
-    if(r.ok){
-      const blob=await r.blob();
-      const ext=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';
-      const file=new File([blob],'brosur-'+hmBrochureSlug(b.brand)+'.'+ext,{type:blob.type||'image/jpeg'});
-      if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({text,files:[file]});return;}
+    const fileData=await hmFetchBrochureFile(b);
+    const file=new File([fileData.blob],hmBrochureFileName(b,fileData.ext),{type:fileData.mime});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({title:'Brosur '+(b.brand||''),text:caption,files:[file]});
+      return;
     }
-  }catch(e){if(e?.name==='AbortError')return;}
-  const wa='https://wa.me/?text='+encodeURIComponent(text+'\\n'+url);
-  window.open(wa,'_blank');
+    // Do not send a misleading image URL as though it were an attachment.
+    const objectUrl=URL.createObjectURL(fileData.blob);
+    const link=document.createElement('a');
+    link.href=objectUrl;link.download=hmBrochureFileName(b,fileData.ext);
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    window.open('https://wa.me/?text='+encodeURIComponent(caption),'_blank','noopener');
+    alert('Browser ini belum mendukung berbagi gambar langsung ke WhatsApp. File brosur sudah diunduh; lampirkan file tersebut di percakapan WhatsApp yang terbuka.');
+  }catch(e){
+    if(e?.name==='AbortError')return;
+    console.error('[HM] Kirim brosur ke WhatsApp gagal:',e);
+    alert('Gagal menyiapkan gambar brosur: '+(e?.message||e));
+  }
 }
 async function openBrochureLeadChat(id){
   const b=hmBrochures.find(x=>x.id===id);if(!b)return;
@@ -219,5 +262,6 @@ window.showBrochureBrand=showBrochureBrand;
 window.openBrochureUpload=openBrochureUpload;
 window.saveBrochure=saveBrochure;
 window.shareBrochure=shareBrochure;
+window.downloadBrochure=downloadBrochure;
 window.openBrochureLeadChat=openBrochureLeadChat;
 window.deleteBrochure=deleteBrochure;

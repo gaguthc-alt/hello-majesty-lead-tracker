@@ -3249,6 +3249,14 @@ async function hmMainMenuClick(title,fn,actionKey){
  try{
   await Promise.resolve(typeof fn==='function'?fn():null);
   if(menuSeq!==hmMenuActionSeq || hmActiveMainMenu!==key)return;
+  // Perlu Perhatian merender langsung ke panelnya sendiri; hindari pemindahan #leads generik.
+  if(route.toLowerCase().includes('showneedsattention()')){
+   const p=document.getElementById('hmMenuPanel');
+   const t=document.getElementById('hmMenuPanelTitle');
+   if(t)t.textContent='🔴 Perlu Perhatian';
+   if(p)p.classList.remove('hidden');
+   return;
+  }
   // Finance sections own their inline panel rendering. Do not run the generic
   // modal-to-panel transfer afterwards: it can overwrite the freshly rendered
   // Payroll body with an empty legacy modal body.
@@ -8928,16 +8936,16 @@ async function showNeedsAttention(){
  try{
   // Batasi waktu pemeriksaan chat agar daftar handover tetap tampil jika query chat lambat.
   const chatTask=(async()=>{
-   const cr=await sb.from('chat_conversations')
+   const cr=await Promise.race([sb.from('chat_conversations')
     .select('id,customer_name,source,content_creator,source_owner,whatsapp_account_name,status,claimed_name,sales_claimed_name,sales_response_state,sales_sla_overdue_at,last_inbound_at,updated_at,lead_id')
-    .eq('status','HANDLING').order('last_inbound_at',{ascending:false}).limit(300);
+    .eq('status','HANDLING').order('last_inbound_at',{ascending:false}).limit(300),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pemeriksaan chat timeout')),12000))]);
    if(cr.error)throw cr.error;
    const convs=cr.data||[];
    const ids=convs.map(x=>x.id).filter(Boolean);
    let latestByConversation={};
    if(ids.length){
-    const mr=await sb.from('chat_messages').select('conversation_id,direction,sender_type,created_at')
-     .in('conversation_id',ids).order('created_at',{ascending:false}).limit(1500);
+    const mr=await Promise.race([sb.from('chat_messages').select('conversation_id,direction,sender_type,created_at')
+     .in('conversation_id',ids).order('created_at',{ascending:false}).limit(1500),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pemeriksaan pesan timeout')),12000))]);
     if(mr.error)throw mr.error;
     for(const m of (mr.data||[]))if(!latestByConversation[m.conversation_id])latestByConversation[m.conversation_id]=m;
    }

@@ -60,10 +60,10 @@
  const api='https://api.github.com/repos/gaguthc-alt/hello-majesty-lead-tracker/releases?per_page=20';
  const dateText=value=>value?new Date(value).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'Tanggal belum tersedia';
  try{
-  const response=await fetch(api,{headers:{'Accept':'application/vnd.github+json'}});
+  const response=await fetch(api,{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
   if(!response.ok) throw new Error('Riwayat rilis belum dapat dimuat.');
   const releases=await response.json();
-  const published=releases.filter(r=>!r.draft&&!r.prerelease);
+  const published=releases.filter(r=>!r.draft&&!r.prerelease).sort((a,b)=>new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0));
   if(!published.length) throw new Error('Belum ada rilis APK yang dipublikasikan.');
   const latest=published[0];
   const latestApk=(latest.assets||[]).find(a=>a.name.toLowerCase().endsWith('.apk'));

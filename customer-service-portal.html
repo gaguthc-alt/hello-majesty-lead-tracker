@@ -54,9 +54,10 @@ async function loadProfile(){
  const [{data:a,error:ae},{data:o,error:oe}]=await Promise.all([sb.from('team_role_assignments').select('role,scope_type,scope_value,organization_id,active').eq('user_id',session.user.id).eq('active',true),sb.from('operating_org_members').select('organization_id,primary_role,active').eq('user_id',session.user.id).eq('active',true)]);
  if(ae)throw ae;if(oe)throw oe;assignments=a||[];
  const roles=new Set(assignments.map(x=>String(x.role||'').toUpperCase().replace(/[_-]/g,' ')));if(p.role)roles.add(String(p.role).toUpperCase().replace(/[_-]/g,' '));
+ const [{data:csActive,error:ce},{data:facActive,error:fe}]=await Promise.all([sb.rpc('has_active_role',{p_user_id:session.user.id,p_role:'CS'}),sb.rpc('has_active_role',{p_user_id:session.user.id,p_role:'FASILITATOR'})]);if(ce)throw ce;if(fe)throw fe;
  const isMgmt=p.is_management===true||roles.has('MANAGEMENT');
- const isCS=roles.has('CS')||roles.has('CUSTOMER SERVICE');
- const isFac=roles.has('FASILITATOR')||roles.has('FACILITATOR');
+ const isCS=csActive===true;
+ const isFac=facActive===true;
  if(!isMgmt&&!isCS&&!isFac)throw new Error('Akses Portal CS ditolak. Akun ini tidak memiliki role CS, Facilitator, atau Management aktif.');
  if(isCS&&!isMgmt&&!assignments.some(x=>['CS','CUSTOMER SERVICE'].includes(String(x.role||'').toUpperCase().replace(/[_-]/g,' '))&&String(x.scope_type||'').toUpperCase()==='AREA'&&x.organization_id))throw new Error('Role CS aktif belum memiliki penugasan area. Hubungi Management.');
  return {isMgmt,isCS,isFac,orgs:o||[]};

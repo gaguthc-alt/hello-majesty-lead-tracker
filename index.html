@@ -8946,7 +8946,7 @@ async function showNeedsAttention(){
   const cards=rows.map(x=>{
    const id=x.conversation?.id||x.lead?.initial_data?.conversation_id||'';
    const leadId=x.lead?.id||x.conversation?.lead_id||'';
-   const btn=id?'<button class="secondary" type="button" onclick="window.hmOpenLeadWhatsAppInbox(\\''+encodeURIComponent(id)+'\\')">💬 Buka Leads Chat</button>':(leadId?'<button class="secondary" type="button" onclick="window.hmOpenLeadChat(\\''+String(leadId).replace(/'/g,'')+'\\')">💬 Histori Leads Chat</button>':'');
+   const btn=id?`<button class="secondary" type="button" onclick="window.hmOpenLeadWhatsAppInbox('${encodeURIComponent(id)}')">💬 Buka Leads Chat</button>`:(leadId?`<button class="secondary" type="button" onclick="window.hmOpenLeadChat('${String(leadId).replace(/'/g,'')}')">💬 Histori Leads Chat</button>`:'');
    const stamp=x.when?new Date(x.when).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
    return '<div class="lead" style="border-left:4px solid #dc2626"><h3>'+esc(label(x))+'</h3><div class="small" style="margin:6px 0"><b>'+esc(x.reason)+'</b></div><div class="small">Sumber: '+esc(source(x))+' • PIC: '+esc(pic(x))+'</div><div class="small">Waktu kejadian: '+esc(stamp)+'</div><div class="row" style="margin-top:9px">'+btn+'</div></div>';
   }).join('');

@@ -972,7 +972,7 @@ function toggleHunterField(){
  updateReceiveHunterCount();updateReceiveCheckerCount();
  if(showAssignments)refreshCheckerOptions();
 }
-function togglePartnerFields(){const box=$('partnerBox'),source=$('stsource')?.value||'MANAGEMENT';const ownStockist=hmInventoryHasAnyRole('MITRA STOCKIST','ADMIN FINANCE MAJESTY CELL');const show=source==='STOCKIST'&&!ownStockist;if(box){box.classList.toggle('hidden',!show);box.style.display=show?'block':'none';}const sel=$('stpartner');if(sel&&hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')){sel.value='Majesty Cell';sel.disabled=true;}else if(sel)sel.disabled=false;}
+function togglePartnerFields(){const box=$('partnerBox'),source=$('stsource')?.value||'MANAGEMENT';const ownStockist=hmInventoryHasAnyRole('MITRA STOCKIST','ADMIN FINANCE MAJESTY CELL');const show=source==='STOCKIST'&&!ownStockist;if(box){box.classList.toggle('hidden',!show);box.style.display=show?'block':'none';}const supplier=$('hmManagementSupplierField');if(supplier){supplier.classList.toggle('hidden',source!=='MANAGEMENT');supplier.style.display=source==='MANAGEMENT'?'block':'none';}const sel=$('stpartner');if(sel&&hmInventoryHasRole('ADMIN FINANCE MAJESTY CELL')){sel.value='Majesty Cell';sel.disabled=true;}else if(sel)sel.disabled=false;}
 function inventoryReceiveOutlet(){
  const sel=$('stoutlet');
  const chosen=String(sel?.value||'').trim();

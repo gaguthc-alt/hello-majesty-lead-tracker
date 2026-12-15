@@ -40,8 +40,18 @@ public class HelloMajestyMessagingService extends FirebaseMessagingService {
     }
 
     @Override public void onNewToken(String token) {
+        // Persist the rotated FCM token. MainActivity re-reads Firebase's current
+        // token on launch/resume and re-registers it for the authenticated user.
+        // Clear the local registration cache so the next authenticated session
+        // cannot incorrectly treat the previous token as already registered.
         getSharedPreferences("hello_majesty_native", Context.MODE_PRIVATE)
-            .edit().putString("fcm_token", token).apply();
+            .edit()
+            .putString("fcm_token", token)
+            .remove("push_registered_user_id")
+            .remove("push_registered_endpoint_hash")
+            .apply();
+        android.util.Log.i("HelloMajestyPush",
+            "FCM token refreshed and saved; server registration will sync on next authenticated app session.");
     }
 
     public static void createNotificationChannel(Context context) {

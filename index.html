@@ -1921,13 +1921,23 @@ window.addEventListener('error',function(e){
 
 
 
+async function hmGetStockListAccess(){
+ if(profile?.is_management)return {allowed:true,management:true,outlets:[]};
+ const uid=String(profile?.user_id||'');if(!uid)return {allowed:false,management:false,outlets:[]};
+ const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;if(!db)return {allowed:false,management:false,outlets:[]};
+ const r=await db.from('team_role_assignments').select('role,scope_type,scope_value,active').eq('user_id',uid).eq('active',true);
+ if(r.error)throw r.error;
+ const adminRows=(r.data||[]).filter(x=>String(x.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(x.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN ')&&String(x.scope_value||'').trim());
+ const outlets=[...new Set(adminRows.map(x=>String(x.scope_value).trim()))];
+ return {allowed:outlets.length>0,management:false,outlets};
+}
 async function hmOpenOutgoingStockList(){
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
- if(!panel||!body)return;if(!profile?.is_management){alert('Daftar Barang Keluar hanya dapat diakses Management.');return;}
+ if(!panel||!body)return;let access;try{access=await hmGetStockListAccess();}catch(e){alert('Tidak dapat memeriksa hak akses Admin Outlet.');return;}if(!access.allowed){alert('Menu Daftar Barang Keluar hanya untuk Management dan Admin Outlet yang ditugaskan.');return;}
  title.textContent='📤 Daftar Barang Keluar';panel.classList.remove('hidden');body.innerHTML='<div class="box">Memuat barang keluar…</div>';panel.scrollIntoView({behavior:'smooth',block:'start'});
  try{
   const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;if(!db)throw new Error('Koneksi database belum siap.');
-  const sr=await db.from('stock_units').select('id,product_id,outlet,imei_1,color,cost,asking_price,status,sold_at,sold_price,partner_name,source_type').eq('status','SOLD').order('sold_at',{ascending:false,nullsFirst:false}).limit(500);
+  let sr=db.from('stock_units').select('id,product_id,outlet,imei_1,color,cost,asking_price,status,sold_at,sold_price,partner_name,source_type').eq('status','SOLD');if(!access.management)sr=sr.in('outlet',access.outlets);sr=await sr.order('sold_at',{ascending:false,nullsFirst:false}).limit(500);
   if(sr.error)throw sr.error;
   const rows=sr.data||[],ids=[...new Set(rows.map(r=>r.product_id).filter(Boolean))],pr=ids.length?await db.from('product_master').select('id,product,variant').in('id',ids):{data:[],error:null};
   if(pr.error)throw pr.error;
@@ -1951,11 +1961,11 @@ window.hmOpenReceivedStockList=hmOpenReceivedStockList;
 async function hmOpenReceivedStockList(){
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
  if(!panel||!body)return;
- if(!profile?.is_management){alert('Menu Daftar Barang Masuk hanya dapat diakses Management.');return;}
+ let access;try{access=await hmGetStockListAccess();}catch(e){alert('Tidak dapat memeriksa hak akses Admin Outlet.');return;}if(!access.allowed){alert('Menu Daftar Barang Masuk hanya untuk Management dan Admin Outlet yang ditugaskan.');return;}
  title.textContent='🗂️ Daftar Barang Masuk';panel.classList.remove('hidden');body.innerHTML='<div class="box">Memuat daftar barang masuk…</div>';panel.scrollIntoView({behavior:'smooth',block:'start'});
  try{
   const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;if(!db)throw new Error('Koneksi database belum siap.');
-  const sr=await db.from('stock_units').select('id,product_id,outlet,imei_1,color,grade,battery_health,supplier,source_type,cost,asking_price,status,received_at,received_source_note,partner_name').order('received_at',{ascending:false}).limit(500);
+  let sr=db.from('stock_units').select('id,product_id,outlet,imei_1,color,grade,battery_health,supplier,source_type,cost,asking_price,status,received_at,received_source_note,partner_name');if(!access.management)sr=sr.in('outlet',access.outlets);sr=await sr.order('received_at',{ascending:false}).limit(500);
   if(sr.error)throw sr.error;
   const rows=sr.data||[],productIds=[...new Set(rows.map(r=>r.product_id).filter(Boolean))];
   const pr=productIds.length?await db.from('product_master').select('id,product,variant').in('id',productIds):{data:[],error:null};

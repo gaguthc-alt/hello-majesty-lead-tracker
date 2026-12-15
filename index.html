@@ -997,8 +997,7 @@ main{
   }
   .modal .lead .row{
     align-items:flex-start!important;
-  }  .modal .lead .row>b{    max-width:100%!important;
-  }
+  }  .modal .lead .row>b{    max-width:100%!important;  }
 }
 @media(max-width:380px){
   .modal .stats{
@@ -3520,12 +3519,12 @@ function hmLeadTrackerApplyFilter(){
  const pic=root.querySelector('#hmLTPic')?.value||'ALL';
  const sort=root.querySelector('#hmLTSort')?.value||'NEWEST';
  const activeIds=window.hmLeadTrackerActiveIds7d instanceof Set?window.hmLeadTrackerActiveIds7d:new Set();
- const base=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(hmLeadVisibleByMonth);
+ const base=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(l=>window.hmLeadTrackerShowHistory||hmLeadVisibleByMonth(l));
  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  const filtered=base.filter(l=>{
   if(status==='ACTIVE'&&!getActiveLeadBucket(l))return false;
   if(status==='RESULT'&&!['CLOSING','GAGAL'].includes(hmLeadTrackerBucket(l)))return false;
-  if(status==='HANDOVER_QUEUE'&&(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at||!!String(l.sales_claimed_by||'').trim()))return false;
+  if(status==='HANDOVER_QUEUE'&&(String(l.need_type||'').trim().toUpperCase()==='SERVICE'||!l.sales_handover_at||new Date(l.sales_handover_at).getTime()<=Date.now()-7*24*60*60*1000||!!String(l.sales_claimed_by||'').trim()))return false;
   if(!['ALL','ACTIVE','RESULT','HANDOVER_QUEUE'].includes(status)&&hmLeadTrackerBucket(l)!==status)return false;
   if(outlet!=='ALL'&&String(l.outlet||'').trim()!==outlet)return false;
   const owner=String(l.sales_claimed_by||'').trim()||String(l.cs_claimed_by||'').trim()||String(l.cs_owner||'').trim();
@@ -3560,7 +3559,8 @@ async function hmOpenLeadTracker(showHistory=false){
    return !l.archived_at&&Number.isFinite(created)&&created>cutoff;
   }).map(l=>String(l.id)));
   window.hmLeadTrackerActiveIds7d=activeIds;
-  const rows=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(l=>showHistory||hmLeadVisibleByMonth(l));
+  window.hmLeadTrackerShowHistory=!!showHistory;
+  const rows=(leads||[]).filter(viewerLead).filter(l=>activeIds.has(String(l.id))).filter(l=>window.hmLeadTrackerShowHistory||hmLeadVisibleByMonth(l));
  const statuses=[['ALL','Semua'],['HANDOVER_QUEUE','Antrean Handover'],['AVAILABLE','Available'],['CS LOCK','CS Lock'],['HANDLE','Handle Sales'],['CLOSING','Closing'],['SERVICE','Service']];
  const outlets=[...new Set(rows.map(l=>String(l.outlet||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  // Daftar PIC berasal dari hak CS/SALES aktif pada area, bukan hanya nama yang sudah pernah memiliki lead.
@@ -3631,8 +3631,7 @@ async function hmOpenLeadHandover(){
     const ownCS=String(l.cs_claimed_by||'').trim().toUpperCase()===myName;
     const ownSales=String(l.sales_claimed_by||'').trim().toUpperCase()===myName;
     return management||facilitator||(sales&&!hasSales)||ownCS||ownSales;
-   })
-   .filter(hmLeadVisibleByMonth);
+   });
   b.innerHTML='<div class="small" style="margin-bottom:10px">Antrean claim Sales menampilkan handover yang belum memiliki PIC Sales dalam area Anda. CS hanya memantau handover miliknya. Facilitator memantau seluruh handover area tanpa mengubah data.</div>'+
    (rows.map(l=>card(l,{readOnly:facilitatorOnly})).join('')||'<div class="small">Tidak ada lead handover aktif dalam antrean atau tanggung jawab akun ini.</div>');
   $('modal').classList.remove('hidden');
@@ -4997,8 +4996,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
     :'RINGKASAN TOTAL\nTotal nilai modal wajib disetor: '+money(totalCapitalValue)+'\nTotal pengurang settlement (harga jual - tunai + tarik tunai): '+money(totalFinanceValue)+'\nTotal kewajiban settlement: '+money(x.amount||0)+'\n\nRINCIAN PRODUK\n'+productDetails;
    const st=String(x.status||'').toUpperCase();const displayStatus=st==='RECEIVED'?'LUNAS':st;let actions='—';
    // Nominal negatif mengubah arah transfer, bukan menghapus alur persetujuan.
-   // Semua nilai (positif, nol, maupun negatif) tetap mengikuti status settlement yang sama.   if(st==='AWAITING_PARTNER_CONFIRMATION'&&isStockistApprover) actions='<button type="button" data-obligation-confirm="'+safe(x.id)+'">Setujui nominal</button> <button type="button" class="secondary" data-obligation-reject="'+safe(x.id)+'">Minta koreksi</button>';
-   else if(st==='AWAITING_PARTNER_CONFIRMATION'&&canManageSettlementPayment) actions='<button type="button" data-send-confirm-wa="'+safe(x.id)+'">Minta Persetujuan via WhatsApp</button>';
+   // Semua nilai (positif, nol, maupun negatif) tetap mengikuti status settlement yang sama.   if(st==='AWAITING_PARTNER_CONFIRMATION'&&isStockistApprover) actions='<button type="button" data-obligation-confirm="'+safe(x.id)+'">Setujui nominal</button> <button type="button" class="secondary" data-obligation-reject="'+safe(x.id)+'">Minta koreksi</button>';   else if(st==='AWAITING_PARTNER_CONFIRMATION'&&canManageSettlementPayment) actions='<button type="button" data-send-confirm-wa="'+safe(x.id)+'">Minta Persetujuan via WhatsApp</button>';
    else if(st==='AWAITING_PARTNER_CONFIRMATION'&&(mg||developer)) actions='<span class="small">Menunggu pengiriman permintaan persetujuan kepada mitra.</span>';
    else if(isStockistApprover&&st==='TRANSFER_SENT') actions='<button type="button" data-received-confirm-wa="'+safe(x.id)+'">Konfirmasi uang diterima + WA</button> <button type="button" class="secondary" data-received-reject="'+safe(x.id)+'">Belum masuk</button>';
    else if((!isStockistUser||isFacilitatorUser)&&st==='DRAFT') actions='<button type="button" data-request-confirm="'+safe(x.id)+'">Minta konfirmasi</button>';
@@ -9997,8 +9995,7 @@ async function lockContentMonth(encodedOutlet){
 async function showContentListFor(encoded){
  const key=decodeURIComponent(encoded), posts=await loadContentPosts(), month=contentMonthStart(), mine=posts.filter(p=>(p.outlet+' • '+p.content_creator)===key&&p.month_start===month);
  $('mt').textContent='🎬 '+key;$('mb').innerHTML=(mine.map(contentDetailCard).join('')||'<p class="small">Belum ada content.</p>')+'<button class="secondary" onclick="showContentManagementDetail()">← Kembali</button>'; }
-function contentDetailCard(p){
- const canEdit=!!window.hmCanEditContent;
+function contentDetailCard(p){ const canEdit=!!window.hmCanEditContent;
  return '<div class="lead"><div class="row" style="justify-content:space-between"><b>'+esc(p.title||'Content '+p.content_id.slice(0,8))+'</b><span class="badge">'+esc(p.platform)+'</span></div><div class="small">'+new Date(p.posted_at).toLocaleString('id-ID')+'</div><div class="stats" style="margin-top:8px"><div class="stat"><div class="small">👁️ Views</div><div class="num">'+Number(p.views||0).toLocaleString('id-ID')+'</div></div><div class="stat"><div class="small">💬 Comments</div><div class="num">'+Number(p.comments||0).toLocaleString('id-ID')+'</div></div><div class="stat"><div class="small">📩 DM</div><div class="num">'+Number(p.dms||0).toLocaleString('id-ID')+'</div></div></div><div class="row" style="margin-top:8px"><a href="'+esc(p.post_url)+'" target="_blank">🔗 Buka Content</a>'+(canEdit?'<button class="secondary" type="button" onclick="editContentPost(\''+encodeURIComponent(p.content_id)+'\' )">✏️ Update Data</button>':'')+'</div></div>';
 }
 const oldRender=window.render;

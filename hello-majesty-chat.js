@@ -551,7 +551,7 @@ async function switchMode(){
 }
 
 el('hmCustomerSend').onclick=sendCustomer;el('hmCsSend').onclick=sendCs;
-el('hmLeadPhoneSave').onclick=saveActiveLeadPhone;
+
 if(customerOnly){
   el('hmModeBtn').classList.add('hm-hidden');
   el('hmCsView').classList.add('hm-hidden');

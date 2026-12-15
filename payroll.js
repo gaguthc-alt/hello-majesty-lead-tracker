@@ -289,8 +289,14 @@
         const summary=summaryNames.map(name=>{const list=filtered.filter(x=>x.partner_name===name),amount=list.reduce((a,x)=>a+Number(x.commission_amount||0),0),profit=list.reduce((a,x)=>a+Number(x.profit_basis||0),0);return '<div class="hm-partner-summary"><b>'+esc(name)+'</b><div>'+list.length+' transaksi • Laba '+rp(profit)+' • Sharing: <b>'+rp(amount)+'</b></div></div>';}).join('');
         const detail=filtered.map(x=>{const product=[x.product_name,x.product_variant,x.color,x.condition||x.grade,(x.battery_health!=null?'BH '+x.battery_health+'%':'')].filter(Boolean).join(' — ');return '<div class="hm-partner-detail"><b>'+esc(x.partner_name)+'</b><div class="hm-partner-muted">'+esc(x.outlet)+' • '+new Date(x.sold_at).toLocaleDateString('id-ID')+'</div><div style="margin:7px 0">'+esc(product||'Produk')+'</div><div>Harga modal: <b>'+rp(x.cost)+'</b> • Harga jual: <b>'+rp(x.sale_price)+'</b></div><div>Laba aktual: <b>'+rp(x.profit_basis)+'</b></div><div>Sharing profit ('+((Number(x.commission_rate||0)*100).toLocaleString('id-ID'))+'%): <b>'+rp(x.commission_amount)+'</b></div></div>';}).join('');
         const old=content.querySelector('[data-month-content]');if(old)old.remove();
+        const settlementPanel=content.querySelector('[data-hm-profit-settlement-wrap]');
+        if(!filtered.length){
+          if(settlementPanel)settlementPanel.hidden=true;
+          return;
+        }
+        if(settlementPanel)settlementPanel.hidden=false;
         const section=document.createElement('div');section.dataset.monthContent='1';
-        section.innerHTML='<div class="hm-partner-summary"><b>Sharing Profit '+esc(monthLabel(month))+(outlet?' • '+esc(outlet):' • Semua outlet')+'</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:10px"><div><small>Total laba aktual</small><h3 style="margin:4px 0">'+rp(totalProfit)+'</h3></div><div><small>Hak sharing mitra (10%)</small><h2 style="margin:4px 0">'+rp(total)+'</h2></div></div><div>'+filtered.length+' transaksi valid</div></div>'+summary+'<h3>Rincian transaksi</h3>'+(detail||'<p>Tidak ada transaksi valid untuk filter ini.</p>');
+        section.innerHTML='<div class="hm-partner-summary"><b>Sharing Profit '+esc(monthLabel(month))+(outlet?' • '+esc(outlet):' • Semua outlet')+'</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:10px"><div><small>Total laba aktual</small><h3 style="margin:4px 0">'+rp(totalProfit)+'</h3></div><div><small>Hak sharing mitra (10%)</small><h2 style="margin:4px 0">'+rp(total)+'</h2></div></div><div>'+filtered.length+' transaksi valid</div></div>'+summary+'<h3>Rincian transaksi</h3>'+detail;
         content.appendChild(section);
       };
       content.innerHTML='<label for="hmPartnerCommissionMonth"><b>Filter bulan transaksi</b></label><select id="hmPartnerCommissionMonth">'+months.map(m=>'<option value="'+m+'" '+(m===initialMonth?'selected':'')+'>'+esc(monthLabel(m))+'</option>').join('')+'</select><label for="hmPartnerCommissionOutlet"><b>Filter unit outlet</b></label><select id="hmPartnerCommissionOutlet"><option value="">Semua outlet</option>'+outlets.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('')+'</select>';
@@ -300,6 +306,8 @@
 
       const settlementWrap=document.createElement('section');
       settlementWrap.className='hm-partner-summary';
+      settlementWrap.dataset.hmProfitSettlementWrap='1';
+      settlementWrap.hidden=!rows.some(x=>witaMonthKey(x.sold_at)===content.querySelector('#hmPartnerCommissionMonth').value&&(!content.querySelector('#hmPartnerCommissionOutlet').value||String(x.outlet||'').trim()===content.querySelector('#hmPartnerCommissionOutlet').value));
       settlementWrap.innerHTML='<h3 style="margin-top:0">Settlement Sharing Profit</h3><p class="hm-partner-muted">Settlement dihitung dan dibayarkan terpisah untuk setiap stockist, berdasarkan persentase perjanjian dan transaksi milik stockist tersebut.</p><div id="hmProfitSettlementList">Memuat riwayat settlement...</div>';
       content.appendChild(settlementWrap);
       const isStockist=role==='MITRA STOCKIST';
@@ -342,7 +350,7 @@
             else if(canCreate&&st==='PARTNER_CONFIRMED')action='<button type="button" data-profit-transfer="'+x.id+'" style="padding:8px 10px">Catat transfer</button>';
             else if(isStockist&&st==='TRANSFER_SENT')action='<button type="button" data-profit-received="'+x.id+'" style="padding:8px 10px">Konfirmasi diterima</button>';
             return '<div class="hm-partner-detail"><b>'+esc(period)+' • '+esc(x.partner_name)+'</b><div class="hm-partner-muted">'+esc(x.outlet)+'</div><div>Nominal: <b>'+rp(x.amount)+'</b> • Status: <b>'+esc(st)+'</b></div>'+(x.transfer_reference?'<div>Referensi: '+esc(x.transfer_reference)+'</div>':'')+(x.note?'<div class="hm-partner-muted">'+esc(x.note)+'</div>':'')+'<div style="margin-top:8px">'+action+'</div></div>';
-          }).join(''):'<p class="hm-partner-muted">Belum ada settlement Sharing Profit untuk stockist ini.</p>');
+          }).join(''):'');
         const create=target.querySelector('#hmCreateProfitSettlement');
         if(create)create.onclick=async()=>{try{create.disabled=true;const month=content.querySelector('#hmPartnerCommissionMonth').value+'-01';const selectedPartner=currentProfitPartner();const selectedOutlet=outletSelect?.value||'';if(!selectedPartner||!selectedOutlet)throw new Error('Selecione outlet dan stockist terlebih dahulu');const res=await window.sb.rpc('create_partner_profit_settlement',{p_partner_name:selectedPartner,p_outlet:selectedOutlet,p_period_start:month,p_settlement_date:new Date().toISOString().slice(0,10),p_note:'Sharing Profit - '+selectedPartner+' - '+selectedOutlet});if(res.error)throw res.error;alert('Pengajuan '+selectedPartner+' dibuat: '+rp(res.data?.amount||0));await refreshProfitSettlements();}catch(e){alert(e.message||'Gagal membuat settlement');create.disabled=false;}};
         target.querySelectorAll('[data-profit-request]').forEach(b=>b.onclick=async()=>{try{b.disabled=true;const r=await window.sb.rpc('request_partner_settlement_confirmation',{p_settlement_id:b.dataset.profitRequest});if(r.error)throw r.error;await refreshProfitSettlements();}catch(e){alert(e.message);b.disabled=false;}});

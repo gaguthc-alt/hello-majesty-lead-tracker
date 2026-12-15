@@ -219,7 +219,7 @@ public class MainActivity extends Activity {
                 String title = release.optString("title", "Pembaruan Hello Majesty tersedia");
                 String message = release.optString("message", "Versi " + version + " tersedia. Silakan perbarui aplikasi.");
                 String downloadUrl = release.optString("download_url", "");
-                if (downloadUrl.isEmpty() || downloadUrl.equals("null")) message += " Hubungi Management untuk tautan APK terbaru.";
+                if (downloadUrl.isEmpty() || downloadUrl.equals("null")) downloadUrl = "https://app.hello-majesty.com/download/";
                 Intent open;
                 Uri releaseUri = Uri.parse(downloadUrl);
                 String releaseHost = releaseUri.getHost() == null ? "" : releaseUri.getHost().toLowerCase(Locale.US);

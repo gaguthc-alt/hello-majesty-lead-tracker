@@ -1221,7 +1221,7 @@ const chatMessageCache=new Map();
 const messageLoadPromises=new Map();
 function chatSenderLabel(message){
  const type=String(message?.sender_type||'').toUpperCase();
- if(type==='CUSTOMER')return String(active?.customer_name||displayPhone(active?.customer_phone)||'Pelanggan');
+ if(type==='CUSTOMER')return String(active?.customer_name||'Pelanggan');
  if(type==='CS')return 'Customer Service';
  if(type==='SALES')return 'Sales';
  if(type==='MANAGEMENT')return 'Management';

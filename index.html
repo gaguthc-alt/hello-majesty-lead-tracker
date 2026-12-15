@@ -8969,7 +8969,7 @@ async function showNeedsAttention(){
   const k=x.key+':'+(x.conversation?.id||x.lead?.id||'');
   if(!unique.has(k))unique.set(k,x);
  }
- const rows=[...unique.values()].sort((a,b)=>a.when-b.when);
+ const rows=[...unique.values()].sort((a,b)=>b.when-a.when);
  const label=x=>x.conversation?.customer_name||x.lead?.customer||'Lead';
  const source=x=>x.conversation?.whatsapp_account_name||x.conversation?.source||x.lead?.outlet||'-';
  const pic=x=>x.conversation?.claimed_name||x.lead?.sales_claimed_by||x.lead?.cs_claimed_by||'-';

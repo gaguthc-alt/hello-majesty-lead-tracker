@@ -176,6 +176,10 @@ async function hmFetchBrochureFile(b){
 async function downloadBrochure(id){
   const b=hmBrochures.find(x=>x.id===id);if(!b)return;
   try{
+    if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.downloadBrochureFile==='function'){
+      window.HelloMajestyNative.downloadBrochureFile(hmBrochureUrl(b.storage_path),hmBrochureFileName(b,'jpg'));
+      return;
+    }
     const file=await hmFetchBrochureFile(b);
     const objectUrl=URL.createObjectURL(file.blob);
     const link=document.createElement('a');
@@ -198,6 +202,11 @@ async function shareBrochure(id){
   const nl=String.fromCharCode(10);
   const caption='📖 Brosur '+(b.brand||'')+(b.title?' — '+b.title:'')+nl+nl+'Hello Majesty';
   try{
+    const url=hmBrochureUrl(b.storage_path);
+    if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.shareBrochureImage==='function'){
+      window.HelloMajestyNative.shareBrochureImage(url,caption,hmBrochureFileName(b,'jpg'));
+      return;
+    }
     const fileData=await hmFetchBrochureFile(b);
     const file=new File([fileData.blob],hmBrochureFileName(b,fileData.ext),{type:fileData.mime});
     if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){

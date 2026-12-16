@@ -16,6 +16,10 @@ button{border:1px solid var(--line);background:#263d5b;color:white;border-radius
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:16px 13px 36px}.hero{padding:19px}.top{align-items:flex-start}}
 @media(max-width:420px){.tiles{grid-template-columns:1fr}.metric strong{font-size:23px}}
 
+
+/* Kartu Aktivitas & Evaluasi CS dibuat selebar area dashboard */
+#homeTiles [data-view="history"]{grid-column:1/-1;width:100%;min-width:0}
+#homeTiles [data-view="history"] p{max-width:none}
 /* HELLO MAJESTY — premium CS portal refinement */
 :root{--gold:#d9c18a;--line:rgba(151,174,204,.22);--panel:#14243b;--panel2:#1a2e49}
 body{background:radial-gradient(ellipse at 50% -12%,rgba(54,83,122,.48),transparent 46%),linear-gradient(180deg,#0b1423 0%,#0a1321 100%)}

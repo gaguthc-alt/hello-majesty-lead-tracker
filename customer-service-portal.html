@@ -99,14 +99,18 @@ async function openPortal(){clientForSession();const access=await loadProfile();
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
 async function openCSView(key){
- if(accessCache?.isFac&&!accessCache?.isCS&&key!=='history'){alert('Akses Facilitator untuk Lead Quality dibatasi pada Riwayat Lead dan hanya sumber yang Anda kawal.');return;}
  if(key==='whatsapp'){try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}location.href='/whatsapp/?return=customer-service';return;}
  $('homeTiles').classList.add('hidden');$('metrics').classList.add('hidden');$('recentLeads').parentElement.classList.add('hidden');$('workspacePanel').classList.remove('hidden');
  const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS'};
  $('workspaceTitle').textContent=names[key]||'Workspace';
  const mine=portalRows.filter(x=>String(x.cs_claimed_by||x.cs||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase());
  const orgIds=assignments.map(x=>x.organization_id).filter(Boolean);
- const rows=accessCache.isMgmt?portalRows:accessCache.isFac?portalRows.filter(x=>orgIds.includes(x.operating_organization_id)):mine;
+ let rows=accessCache.isMgmt?portalRows:mine;
+ if(accessCache.isFac){
+  const {data:scoped,error:scopeError}=await sb.rpc('hm_lead_quality_history_portal_rows');
+  if(scopeError)throw scopeError;
+  rows=scoped||[];
+ }
  const host=$('workspaceContent');
  if(key==='active')host.innerHTML=rows.filter(x=>!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x)).join('')||'<div class="empty">Tidak ada lead aktif.</div>';
  else if(key==='handover')host.innerHTML=rows.filter(x=>!x.sales_handover_at&&!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x,true)).join('')||'<div class="empty">Tidak ada lead yang perlu di-handover.</div>';

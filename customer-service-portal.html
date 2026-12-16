@@ -235,27 +235,32 @@ async function openCSView(key){
   const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);
   const nextMonth=new Date(new Date().getFullYear(),new Date().getMonth()+1,1);
   const visible=(history||[]).filter(x=>{const d=x.created_at?new Date(x.created_at):null;const inCurrentMonth=!!d&&d>=monthStart&&d<nextMonth;const terminal=['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase());const stillActive=!terminal&&!expiredLead(x);return inCurrentMonth||stillActive;});
-  const pending=visible.filter(x=>new Date(x.created_at)>=monthStart&&new Date(x.created_at)<nextMonth&&x.sales_handover_at&&(x.total_score===null||x.total_score===undefined));
-  const adminTools=accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian otomatis Desember</b><p class="hint">Lead yang sudah handover dan belum memiliki score akan dinilai satu per satu. Proses dapat berjalan beberapa menit; biarkan halaman tetap terbuka.</p><button id="scoreAllPending" type="button" '+(pending.length?'':'disabled')+'>Nilai semua lead belum dinilai ('+pending.length+')</button><div id="scoreProgress" class="hint" style="margin-top:8px"></div></div>':'';
+  const inMonth=x=>{const d=x.created_at?new Date(x.created_at):null;return !!d&&d>=monthStart&&d<nextMonth;};
+  const pending=visible.filter(x=>inMonth(x)&&x.sales_handover_at&&(x.total_score===null||x.total_score===undefined));
+  const rescoreTargets=visible.filter(x=>inMonth(x)&&x.sales_handover_at&&String(x.cs_name||'').trim()&&x.total_score!==null&&x.total_score!==undefined);
+  const adminTools=accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian otomatis bulan ini</b><p class="hint">Nilai lead yang belum dinilai atau jalankan penilaian ulang untuk lead yang sudah memiliki score. Penilaian ulang akan mengganti score sebelumnya dengan hasil rubric terbaru dan menyimpan riwayatnya.</p><button id="scoreAllPending" type="button" '+(pending.length?'':'disabled')+'>Nilai lead belum dinilai ('+pending.length+')</button> <button id="rescoreAll" type="button" '+(rescoreTargets.length?'':'disabled')+'>Nilai ulang semua ('+rescoreTargets.length+')</button><div id="scoreProgress" class="hint" style="margin-top:8px"></div></div>':'';
   host.innerHTML=adminTools+(visible.map(x=>{const src=sourceById[x.lead_uuid]||{};return csLeadCard({...x,content_creator:src.content_creator||x.content_creator,facilitator_name:src.facilitator_name||''},false,x);}).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>');
-  const scoreBtn=$('scoreAllPending');
-  if(scoreBtn)scoreBtn.addEventListener('click',async()=>{
-   if(!confirm('Mulai penilaian otomatis untuk '+pending.length+' lead yang sudah handover? Proses ini menggunakan AI dan akan menyimpan score ke database.'))return;
-   scoreBtn.disabled=true;let done=0,failed=[];
-   const progress=$('scoreProgress');
-   for(const lead of pending){
+  const runScoring=async(targets,forceRescore)=>{
+   if(!targets.length)return;
+   const actionLabel=forceRescore?'penilaian ulang':'penilaian otomatis';
+   if(!confirm('Mulai '+actionLabel+' untuk '+targets.length+' lead yang sudah handover? Proses ini menggunakan AI dan '+(forceRescore?'akan mengganti score sebelumnya serta menyimpan riwayatnya.':'akan menyimpan score baru ke database.')))return;
+   const pendingBtn=$('scoreAllPending'),rescoreBtn=$('rescoreAll');if(pendingBtn)pendingBtn.disabled=true;if(rescoreBtn)rescoreBtn.disabled=true;
+   let done=0,failed=[];const progress=$('scoreProgress');
+   for(const lead of targets){
     try{
-     const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:lead.lead_id}});
+     const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:lead.lead_id,...(forceRescore?{force_rescore:true}:{})}});
      if(error||!data?.persisted)throw new Error(error?.message||data?.error||'Gagal menyimpan score');
     }catch(err){failed.push(lead.lead_id+': '+(err.message||err));}
-    done++;progress.textContent='Diproses '+done+'/'+pending.length+' · berhasil '+(done-failed.length)+' · gagal '+failed.length;
+    done++;progress.textContent='Diproses '+done+'/'+targets.length+' · berhasil '+(done-failed.length)+' · gagal '+failed.length;
    }
    const {data:latest,error:reloadError}=await sb.rpc('hm_lead_quality_history_portal_rows');
    if(!reloadError){
     const shown=latest||[];
-    host.innerHTML=(accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian otomatis selesai</b><p class="hint">Berhasil '+(done-failed.length)+' dari '+done+' · Gagal '+failed.length+'</p>'+(failed.length?'<details><summary>Lihat lead gagal</summary><ul>'+failed.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+'</div>':'')+shown.map(x=>csLeadCard(x,false,x)).join('');
+    host.innerHTML=(accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian selesai</b><p class="hint">Berhasil '+(done-failed.length)+' dari '+done+' · Gagal '+failed.length+'</p>'+(failed.length?'<details><summary>Lihat lead gagal</summary><ul>'+failed.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+'</div>':'')+shown.map(x=>csLeadCard(x,false,x)).join('');
    }else{progress.textContent+=' · Gagal memuat ulang: '+reloadError.message;}
-  });
+  };
+  const scoreBtn=$('scoreAllPending');if(scoreBtn)scoreBtn.addEventListener('click',()=>runScoring(pending,false));
+  const rescoreBtn=$('rescoreAll');if(rescoreBtn)rescoreBtn.addEventListener('click',()=>runScoring(rescoreTargets,true));
  }catch(err){host.innerHTML='<div class="empty">Riwayat penilaian gagal dimuat: '+esc(err.message||err)+'</div>';}
 }
  else if(key==='performance'){

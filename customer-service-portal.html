@@ -33,7 +33,7 @@ button{border:1px solid var(--line);background:#263d5b;color:white;border-radius
 <button class="tile" type="button" data-view="whatsapp"><div class="ico">💬</div><h3>Workspace WhatsApp</h3><p>Chat masuk, klaim percakapan, balas pelanggan, dan simpan lead.</p></button>
 <button class="tile" type="button" data-view="active"><div class="ico">👥</div><h3>Lead Aktif</h3><p>Lihat dan kelola lead yang masih dalam masa aktif.</p></button>
 <button class="tile" type="button" data-view="handover"><div class="ico">↗️</div><h3>Handover CS</h3><p>Serahkan lead kepada Sales dan pantau penerimaan.</p></button>
-<button class="tile" type="button" data-view="history"><div class="ico">🕘</div><h3>Riwayat Lead</h3><p>Lihat riwayat termasuk expired, closing, dan gagal.</p></button>
+<button class="tile" type="button" data-view="history"><div class="ico">🕘</div><h3>Riwayat Lead</h3><p>Lihat riwayat, status lead, score kualitas CS, dan rekomendasi coaching.</p></button>
 </section>
 <section id="workspacePanel" class="section hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="workspaceTitle">Workspace</h2><button id="workspaceBack" type="button">← Dashboard Portal CS</button></div><div id="workspaceContent"></div></section>
 <section class="section"><h2>Leads Tanggung Jawab Saya</h2><div id="recentLeads" class="list"><div class="empty">Memuat data…</div></div></section>
@@ -99,6 +99,7 @@ async function openPortal(){clientForSession();const access=await loadProfile();
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
 async function openCSView(key){
+ if(accessCache?.isFac&&key!=='history'){alert('Akses Facilitator untuk Lead Quality dibatasi pada Riwayat Lead dan hanya sumber yang Anda kawal.');return;}
  if(key==='whatsapp'){try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}location.href='/whatsapp/?return=customer-service';return;}
  $('homeTiles').classList.add('hidden');$('metrics').classList.add('hidden');$('recentLeads').parentElement.classList.add('hidden');$('workspacePanel').classList.remove('hidden');
  const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS'};

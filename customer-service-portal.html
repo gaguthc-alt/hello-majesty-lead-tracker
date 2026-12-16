@@ -192,7 +192,7 @@ async function openCSView(key){
   const {data:history,error}=await sb.rpc('hm_lead_quality_history_portal_rows');if(error)throw error;
   const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);
   const nextMonth=new Date(new Date().getFullYear(),new Date().getMonth()+1,1);
-  const visible=history||[];
+  const visible=(history||[]).filter(x=>{const d=x.created_at?new Date(x.created_at):null;const inCurrentMonth=!!d&&d>=monthStart&&d<nextMonth;const terminal=['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase());const stillActive=!terminal&&!expiredLead(x);return inCurrentMonth||stillActive;});
   const pending=visible.filter(x=>new Date(x.created_at)>=monthStart&&new Date(x.created_at)<nextMonth&&x.sales_handover_at&&(x.total_score===null||x.total_score===undefined));
   const adminTools=accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian otomatis Desember</b><p class="hint">Lead yang sudah handover dan belum memiliki score akan dinilai satu per satu. Proses dapat berjalan beberapa menit; biarkan halaman tetap terbuka.</p><button id="scoreAllPending" type="button" '+(pending.length?'':'disabled')+'>Nilai semua lead belum dinilai ('+pending.length+')</button><div id="scoreProgress" class="hint" style="margin-top:8px"></div></div>':'';
   host.innerHTML=adminTools+(visible.map(x=>csLeadCard(x,false,x)).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>');

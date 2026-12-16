@@ -7375,6 +7375,29 @@ function sharePICQuestion(id){
  const msg=['📌 *KONFIRMASI UPDATE LEAD — HELLO MAJESTY*','','Mohon bantuan PIC terkait untuk update perkembangan lead berikut:','*Customer:* '+(l.customer||'-'),'*Lead ID:* '+(l.lead_id||'-'),'*Outlet:* '+(l.outlet||'-'),'*Produk/Kebutuhan:* '+(l.product||l.need||'-'),'*Status saat ini:* '+status,'*PIC:* '+pic,'*Tanggal follow-up:* '+(raw||'Belum ditentukan'),'','Mohon konfirmasi status terkini, hasil follow-up terakhir, kendala (jika ada), dan rencana/tanggal follow-up berikutnya.','','Terima kasih.','*Hello Majesty — Built on Trust*'].join('\n');
  window.location.href='https://wa.me/?text='+encodeURIComponent(msg);
 }
+async function runLeadQualityTest(leadId){
+ const id=String(leadId||'').trim();
+ if(id!=='LM-2E229C06')return alert('Uji coba saat ini dibatasi hanya untuk lead Selvi (LM-2E229C06).');
+ const roles=(typeof getActiveRoles==='function'?getActiveRoles():[]).map(r=>String(r||'').trim().toUpperCase().replace(/_/g,' '));
+ if(!(!!profile?.is_management||roles.includes('MANAGEMENT')))return alert('Hanya Management yang dapat menjalankan uji AI Scoring.');
+ const btn=document.querySelector('[data-lead-quality="'+CSS.escape(id)+'"]');
+ if(btn){btn.disabled=true;btn.textContent='⏳ Menilai...';}
+ try{
+  const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:id}});
+  if(error)throw error;
+  const mt=$('mt'),mb=$('mb'),modal=$('modal');
+  if(!mt||!mb||!modal)throw new Error('Panel hasil belum tersedia.');
+  mt.textContent='🤖 Hasil Uji AI Scoring CS — Selvi';
+  mb.innerHTML='<div class="box"><div class="small">Lead LM-2E229C06 • CS Saka • Penilaian hanya sampai Sales mengambil alih.</div><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto;background:#0b1728;color:#e8f0ff;padding:12px;border-radius:10px">'+esc(JSON.stringify(data,null,2))+'</pre><div class="small">Hasil uji ini belum disimpan sebagai nilai permanen dan tidak mengubah KPI atau komisi.</div></div>';
+  modal.classList.remove('hidden');
+ }catch(e){
+  console.error('[HM AI Lead Quality]',e);
+  alert('Uji AI Scoring gagal: '+(e?.message||String(e)));
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent='🧪 Uji AI Scoring CS';}
+ }
+}
+window.runLeadQualityTest=runLeadQualityTest;
 function card(l,options={}){
  const activeCardRoles=getActiveRoles().map(r=>String(r||'').trim().toUpperCase().replace(/_/g,' '));
  // Facilitator bersifat read-only hanya bila tidak memiliki role operasional Sales/CS aktif.
@@ -7435,6 +7458,7 @@ function card(l,options={}){
 
  (!isClosedLead&&!readOnly&&own?'<button class="secondary" onclick="editLead(\''+esc(l.lead_id)+'\')">Buka / Update</button>':'')+
  (!isClosedLead&&!readOnly&&canAI?'<button class="secondary" type="button" data-lead-ai="'+esc(l.lead_id)+'" onclick="window.openAI(this.dataset.leadAi)">🤖 Tanya AI</button>':'')+
+ (profile?.is_management&&String(l.lead_id)==='LM-2E229C06'?'<button class="success" type="button" data-lead-quality="'+esc(l.lead_id)+'" onclick="window.runLeadQualityTest(this.dataset.leadQuality)">🧪 Uji AI Scoring CS</button>':'')+
  (!readOnly&&profile?.is_management?'<button class="secondary" onclick="resetLead(\''+esc(l.lead_id)+'\')">↻ Reset</button><button class="danger" onclick="deleteLead(\''+esc(l.lead_id)+'\')">🗑 Delete</button>':'')+
  '</div></div>';
 }

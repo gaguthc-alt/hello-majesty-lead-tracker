@@ -80,7 +80,6 @@ async function loadData(access){
    $('scorePanel').classList.remove('hidden');
   }catch(e){console.warn('[Portal CS] Score Saya gagal dimuat:',e.message);$('myQualityGrade').textContent='Penilaian belum dapat dimuat.';$('scorePanel').classList.remove('hidden');}
  }
- $('recentLeads').innerHTML=mine.slice(0,8).map(x=>{const raw=String(x.sales_result||'').trim().toUpperCase(),st=String(x.status_lead||'').trim().toUpperCase(),last=x.last_inbound_at||x.created_at,expired=last&&Date.now()-new Date(last).getTime()>=7*86400000;let label;if(['CLOSING','GAGAL','LOST'].includes(raw))label=raw;else if(st==='HASIL'&&raw)label=raw;else if(expired)label='EXPIRED';else if(st==='SERVICE')label='SERVICE';else label='AKTIF';return '<div class="lead"><div><b>'+esc(x.customer||'Pelanggan')+' · '+esc(x.lead_id||'')+'</b><small>'+esc(x.product||x.need_type||'Prospek')+' · '+dateText(x.created_at)+'</small></div><span class="status">'+esc(label)+'</span></div>';}).join('')||'<div class="empty">Belum ada lead yang tercatat atas nama akun ini.</div>';
 }
 async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':access.isFac?'Facilitator':'Customer Service';$('scopeText').textContent=access.orgs.map(x=>x.primary_role).filter(Boolean).join(' · ')||'Workspace terintegrasi dengan Hello Majesty Lead Tracker.';await loadData(access);}
 

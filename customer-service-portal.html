@@ -109,7 +109,7 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(54,83,122,.48),transpar
 <script>
 (()=>{'use strict';
 const URL='https://ksowzhhmzrumyciehuyv.supabase.co',KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW',SESSION_KEY='hm_auth_session';
-const $=id=>document.getElementById(id);let sb=null,session=null,profile=null,assignments=[],portalRows=[],accessCache=null;
+const $=id=>document.getElementById(id);let sb=null,session=null,profile=null,assignments=[],portalRows=[],accessCache=null,leadChatByLead={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateText=v=>v?new Date(v).toLocaleDateString('id-ID',{day:'2-digit',month:'short'}):'—';
 async function refreshSession(force=false){const now=Math.floor(Date.now()/1000);if(!force&&session?.access_token&&Number(session.expires_at||0)>now+90)return session.access_token;if(!session?.refresh_token)throw new Error('Sesi login berakhir. Silakan masuk kembali.');const r=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token}),cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error(d.msg||d.message||'Sesi tidak dapat diperbarui. Silakan masuk kembali.');session={...session,...d,expires_at:d.expires_at||now+(d.expires_in||3600)};localStorage.setItem(SESSION_KEY,JSON.stringify(session));return session.access_token;}
@@ -128,7 +128,7 @@ async function loadProfile(){
 }
 async function loadData(access){
  const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString();
- const {data,error}=await sb.from('leads').select('id,lead_id,customer,cs,cs_claimed_by,status_lead,sales_result,created_at,last_inbound_at,sales_handover_at,sales_handover_by,sales_pic,sales_claimed_by,content_creator,need_type,product,outlet,operating_organization_id,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000);
+ const {data,error}=await sb.from('leads').select('id,lead_id,customer,cs,cs_claimed_by,status_lead,sales_result,created_at,last_inbound_at,sales_handover_at,sales_handover_by,sales_pic,sales_claimed_by,content_creator,need_type,product,budget,timeline,preference,need,initial_data,customer_location,special,outlet,operating_organization_id,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000);
  if(error)throw error;portalRows=data||[];const rows=portalRows,mine=rows.filter(x=>String(x.cs_claimed_by||x.cs||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase());const active=mine.filter(x=>{const t=x.last_inbound_at||x.created_at;return t&&new Date(t).getTime()>Date.now()-7*86400000&&!x.sales_handover_at;});const handovers=mine.filter(x=>!!x.sales_handover_at);const monthly=mine.filter(x=>new Date(x.created_at)>=new Date(monthStart));
  $('myLeads').textContent=mine.length.toLocaleString('id-ID');$('activeLeads').textContent=active.length.toLocaleString('id-ID');$('handover').textContent=handovers.length.toLocaleString('id-ID');$('monthly').textContent=monthly.length.toLocaleString('id-ID');
  if(access.isCS){
@@ -202,7 +202,17 @@ async function openCSView(key){
   rows=scoped||[];
  }
  const host=$('workspaceContent');
- if(key==='active')host.innerHTML=rows.filter(x=>!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x)).join('')||'<div class="empty">Tidak ada lead aktif.</div>';
+ if(key==='active'){
+  const activeRows=rows.filter(x=>!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase()));
+  leadChatByLead={};
+  const activeIds=activeRows.map(x=>x.id).filter(Boolean);
+  if(activeIds.length){
+   const {data:chats,error:chatError}=await sb.from('chat_conversations').select('id,lead_id,claimed_by,claimed_name,sales_claimed_by').in('lead_id',activeIds);
+   if(chatError)console.warn('[Portal CS] Pemetaan chat lead gagal:',chatError.message);
+   (chats||[]).forEach(c=>{if(c.lead_id)leadChatByLead[c.lead_id]=c;});
+  }
+  host.innerHTML=activeRows.map(x=>csLeadCard(x,false,null,true)).join('')||'<div class="empty">Tidak ada lead aktif.</div>';
+ }
  else if(key==='handover')host.innerHTML=rows.filter(x=>!x.sales_handover_at&&!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x,true)).join('')||'<div class="empty">Tidak ada lead yang perlu di-handover.</div>';
  else if(key==='history'){
  host.innerHTML='<div class="empty">Memuat riwayat dan penilaian lead…</div>';
@@ -262,7 +272,7 @@ async function openCSView(key){
  });
  }
 }
-function csLeadCard(x,action=false,quality=null){
+function csLeadCard(x,action=false,quality=null,editable=false){
  const q=quality||{},hasScore=q.total_score!==null&&q.total_score!==undefined;
  const items=v=>Array.isArray(v)?v:(v==null?[]:[v]);
  const section=(title,v)=>'<div style="margin-top:8px"><b>'+title+'</b><ul style="margin:4px 0;padding-left:18px">'+(items(v).length?items(v).map(a=>'<li>'+esc(typeof a==='string'?a:JSON.stringify(a))+'</li>').join(''):'<li>Belum ada catatan.</li>')+'</ul></div>';
@@ -270,11 +280,44 @@ function csLeadCard(x,action=false,quality=null){
  const creatorLabel=String(x.content_creator||'').trim();
  const facilitatorLabel=String(x.facilitator_name||'').trim();
  const attribution=[creatorLabel?'Content Creator: '+creatorLabel:'',facilitatorLabel?'Fasilitator: '+facilitatorLabel:''].filter(Boolean).join(' · ')||'Belum tercatat';
- return '<article class="lead"><div><b>'+esc(x.customer||'Pelanggan')+' · '+esc(x.lead_id||'')+'</b><small>'+esc(x.product||x.need_type||'Prospek')+' · '+dateText(x.created_at)+' · CS '+esc(x.cs_name||x.cs_claimed_by||x.cs||'—')+' · Sales '+esc(x.sales_claimed_by||'—')+'</small><small style="color:var(--gold)">Atribusi: '+esc(attribution)+'</small></div><span class="status">'+resultLead(x)+'</span>'+(action&&accessCache.isCS&&!x.sales_handover_at?'<button type="button" data-handover="'+esc(x.id||x.lead_uuid)+'">Handover</button>':'')+score+'</article>';
+ const d=x.initial_data&&typeof x.initial_data==='object'?x.initial_data:{};
+ const chat=leadChatByLead[x.id]||{};
+ const canEdit=editable&&accessCache?.isCS&&!x.sales_handover_at&&!x.sales_claimed_by&&!!chat.id&&chat.claimed_by===session.user.id;
+ const editor=canEdit?'<details style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px"><summary style="cursor:pointer;font-weight:750;color:#087f70">✎ Perbarui data kebutuhan customer</summary><p class="hint">Data yang disimpan di sini sama dengan Lead Chat. Kolom kosong tidak menghapus data sebelumnya.</p><div class="lead-review-grid">'+
+ '<label class="field-label">Nama Customer<input data-edit-field="customer" value="'+esc(x.customer||'')+'"></label>'+
+ '<label class="field-label">Jenis Kebutuhan<select data-edit-field="need_type"><option value="">— Pilih —</option>'+['INFORMASI','PEMBELIAN','JUAL HP','SERVICE','TUKAR TAMBAH'].map(v=>'<option '+(String(x.need_type||'')===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+ '<label class="field-label">Lokasi Customer<input data-edit-field="customer_location" value="'+esc(x.customer_location||d.customer_location||'')+'"></label>'+
+ '<label class="field-label">Produk<input data-edit-field="product" value="'+esc(x.product||'')+'"></label>'+
+ '<label class="field-label">Budget<input data-edit-field="budget" value="'+esc(x.budget||d.budget||'')+'"></label>'+
+ '<label class="field-label">Preferensi<select data-edit-field="preference"><option value="">— Belum ditentukan —</option>'+['Baru','Second','Bebas'].map(v=>'<option '+(String(x.preference||d.preference||'')===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+ '<label class="field-label" style="grid-column:1/-1">Kebutuhan Khusus<input data-edit-field="special" value="'+esc(x.special||d.special||'')+'"></label>'+
+ '<label class="field-label">Target / Timeline<input data-edit-field="timeline" value="'+esc(x.timeline||d.timeline||'')+'"></label>'+
+ '</div><div class="review-actions"><button type="button" data-save-lead="'+esc(x.id)+'" data-conversation="'+esc(chat.id)+'">Simpan Perubahan</button><span class="hint" data-save-status="'+esc(x.id)+'"></span></div></details>':'';
+ return '<article class="lead"><div><b>'+esc(x.customer||'Pelanggan')+' · '+esc(x.lead_id||'')+'</b><small>'+esc(x.product||x.need_type||'Prospek')+' · '+dateText(x.created_at)+' · CS '+esc(x.cs_name||x.cs_claimed_by||x.cs||'—')+' · Sales '+esc(x.sales_claimed_by||'—')+'</small><small style="color:var(--gold)">Atribusi: '+esc(attribution)+'</small></div><span class="status">'+resultLead(x)+'</span>'+(action&&accessCache.isCS&&!x.sales_handover_at?'<button type="button" data-handover="'+esc(x.id||x.lead_uuid)+'">Handover</button>':'')+editor+score+'</article>';
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>openCSView(b.dataset.view)));
 $('workspaceBack').addEventListener('click',()=>{$('workspacePanel').classList.add('hidden');$('homeTiles').classList.remove('hidden');$('metrics').classList.remove('hidden');});
 $('workspaceContent').addEventListener('click',async e=>{
+ const saveBtn=e.target.closest('[data-save-lead]');
+ if(saveBtn){
+  if(!accessCache?.isCS){alert('Hanya CS yang dapat memperbarui data lead.');return;}
+  const leadId=saveBtn.dataset.saveLead,conversationId=saveBtn.dataset.conversation;
+  const article=saveBtn.closest('article');
+  if(!leadId||!conversationId||!article){alert('Percakapan Lead tidak ditemukan.');return;}
+  const data={};
+  article.querySelectorAll('[data-edit-field]').forEach(input=>{const v=String(input.value||'').trim();if(v)data[input.dataset.editField]=v;});
+  saveBtn.disabled=true;const status=article.querySelector('[data-save-status]');if(status)status.textContent='Menyimpan…';
+  try{
+   const {error}=await sb.rpc('hm_update_lead_incremental',{p_conversation_id:conversationId,p_data:data});
+   if(error)throw error;
+   if(status)status.textContent='Tersimpan. Data Lead Aktif dan Lead Chat menggunakan data yang sama.';
+   const {data:latest,error:reloadError}=await sb.from('leads').select('id,lead_id,customer,cs,cs_claimed_by,status_lead,sales_result,created_at,last_inbound_at,sales_handover_at,sales_handover_by,sales_pic,sales_claimed_by,content_creator,need_type,product,budget,timeline,preference,need,initial_data,customer_location,special,outlet,operating_organization_id,archived_at').eq('id',leadId).maybeSingle();
+   if(reloadError)throw reloadError;
+   if(latest){const ix=portalRows.findIndex(x=>x.id===leadId);if(ix>=0)portalRows[ix]=latest;}
+  }catch(err){if(status)status.textContent='Gagal menyimpan: '+(err.message||err);alert('Perubahan belum tersimpan: '+(err.message||err));}
+  finally{saveBtn.disabled=false;}
+  return;
+ }
  const rb=e.target.closest('[data-rescore]');
  if(rb){
   if(!accessCache?.isMgmt){alert('Hanya Management yang dapat mengevaluasi ulang.');return;}

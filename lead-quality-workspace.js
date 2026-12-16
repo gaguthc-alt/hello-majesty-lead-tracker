@@ -21,7 +21,7 @@
   const q=await d.from('lead_quality_scores').select('lead_uuid,lead_id,cs_name,total_score,grade,subscores,good_work,gaps,questions_not_explored,coaching_recommendation,confidence,scope_note,scored_at').gte('scored_at','2026-12-01T00:00:00+08:00').lt('scored_at','2027-01-01T00:00:00+08:00').order('scored_at',{ascending:false}).limit(1000);
   if(q.error)throw q.error;
   const rows=q.data||[];
-  const status=$('hmLqStatus');if(status)status.textContent='Rubrik v3 · '+rows.length+' penilaian tersimpan · periode Desember 2026';
+  const status=$('hmLqStatus');if(status)status.textContent='Rubrik v4 · '+rows.length+' penilaian tersimpan · periode Desember 2026';
   const stats=$('hmLqStats');if(stats)stats.innerHTML='<div class="stats"><div class="stat"><div class="small">Lead dinilai</div><div class="num">'+rows.length+'</div></div><div class="stat"><div class="small">Rata-rata skor</div><div class="num">'+(rows.length?(rows.reduce((a,x)=>a+Number(x.total_score||0),0)/rows.length).toFixed(1):'—')+'</div></div></div>';
   const board=$('hmLqBoard');
   if(board){
@@ -39,7 +39,7 @@
   const host=$('hmLqRows');
   if(host)host.innerHTML='<h3>Riwayat Penilaian</h3>'+(visible.length?visible.map(x=>'<details class="lead"><summary><b>'+esc(x.lead_id||'-')+'</b> · '+esc(x.cs_name||'-')+' · <b>'+Number(x.total_score||0)+'/100 ('+esc(x.grade||'-')+')</b><div class="small">'+new Date(x.scored_at).toLocaleString('id-ID')+' · Keyakinan '+esc(x.confidence||'-')+'</div></summary><div class="small" style="margin-top:10px"><b>Subskor</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.subscores||{},null,2))+'</pre><b>Yang sudah baik</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.good_work||[],null,2))+'</pre><b>Yang perlu diperbaiki</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.gaps||[],null,2))+'</pre><b>Pertanyaan yang belum digali</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.questions_not_explored||[],null,2))+'</pre><b>Rekomendasi coaching</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.coaching_recommendation||[],null,2))+'</pre></div></details>').join(''):'<div class="small">Belum ada penilaian yang dapat ditampilkan untuk akun ini.</div>');
   if(mg){
-   const actions=document.createElement('div');actions.className='box';actions.innerHTML='<b>Proses Penilaian Batch</b><p class="small">Menilai maksimal 5 lead per proses. Tidak menimpa skor yang sudah ada. Hanya Management.</p><button id="hmLqBatch" class="success" type="button">▶ Jalankan Batch Penilaian</button><div id="hmLqBatchStatus" class="small" style="margin-top:8px"></div>';
+   const actions=document.createElement('div');actions.className='box';actions.innerHTML='<b>Proses Penilaian Batch</b><p class="small">Rubrik v4: tidak menilai tugas Sales (harga, negosiasi, promo). Menilai maksimal 5 lead per proses. Tidak menimpa skor yang sudah ada. Hanya Management.</p><button id="hmLqBatch" class="success" type="button">▶ Jalankan Batch Penilaian</button><div id="hmLqBatchStatus" class="small" style="margin-top:8px"></div>';
    host?.prepend(actions);
    $('hmLqBatch').addEventListener('click',runBatch);
   }

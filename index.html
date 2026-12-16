@@ -7587,7 +7587,12 @@ async function handoverSales(id){
   fresh=verify.data;
  }
  if(String(fresh.sales_claimed_by||'').trim())return alert('Lead sudah di-claim oleh Sales '+fresh.sales_claimed_by+'.');
- // Database sudah mengonfirmasi handover; siapkan pesan WhatsApp berisi link claim.
+ // Jalankan AI Scoring setelah handover terkonfirmasi. Kegagalan scoring tidak boleh membatalkan handover.
+ try{
+  const scoring=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:leadId}});
+  if(scoring.error||scoring.data?.ok!==true)console.warn('[HM] AI Scoring pending:',scoring.error||scoring.data);
+ }catch(scoringError){console.warn('[HM] AI Scoring gagal; handover tetap sah:',scoringError);}
+ // Database sudah mengonfirmasi handover; siapkan pesan WhatsApp dengan grade tersimpan atau status pending.
  share(leadId);
 }
 function serviceHandoverMessage(l){
@@ -7626,11 +7631,20 @@ async function share(id){
  const l=leads.find(x=>x.lead_id===id);
  if(!l)return alert('Lead tidak ditemukan. Silakan refresh terlebih dahulu.');
  const facilitatorName=await hmLeadFacilitatorName(l);
+ let qualityGrade=null;
+ try{
+  const qr=await sb.rpc('hm_get_lead_quality_grade',{p_lead_id:String(id)});
+  qualityGrade=Array.isArray(qr.data)?qr.data[0]:(qr.data||null);
+  if(qr.error)console.warn('[HM] Grade lead belum terbaca:',qr.error.message);
+ }catch(e){console.warn('[HM] Grade lead belum terbaca:',e);}
+ const gradeLine=qualityGrade?.grade
+  ?'⭐ *GRADE LEAD: '+qualityGrade.grade+' — '+qualityGrade.total_score+'/100*'
+  :'⭐ *GRADE LEAD: SCORING PENDING*';
  const link='https://app.hello-majesty.com/?claim='+encodeURIComponent(id);
  const d=l.initial_data||{};
  const nl=String.fromCharCode(10);
  const customerAddress=d.customer_address||d.address||d.alamat||d.customer_location||l.customer_address||l.address||l.alamat||'-';
- const lines=['🚨 *LEAD QUALIFIED — SIAP DI-CLAIM SALES*','','*Lead ID:* '+l.lead_id,'*Kebutuhan:* '+(l.need_type||l.need||'-'),'📍 *Alamat Customer:* '+customerAddress,''];
+ const lines=['🚨 *LEAD QUALIFIED — SIAP DI-CLAIM SALES*',gradeLine,'*CS Handler:* '+(l.cs_claimed_by||l.cs||'-'),'','*Lead ID:* '+l.lead_id,'*Kebutuhan:* '+(l.need_type||l.need||'-'),'📍 *Alamat Customer:* '+customerAddress,''];
  if(l.need_type==='SERVICE'){
   lines.push('📱 *DATA SERVICE*','Perangkat: '+(d.device||'-'),'Tipe / Model: '+(d.model||'-'),'Keluhan: '+(d.complaint||'-'),'Kondisi: '+(d.condition||'-'));
  }else if(l.need_type==='PEMBELIAN'){

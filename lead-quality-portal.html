@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a2b"><title>Lead Quality Score — Hello Majesty</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1423;--panel:#142238;--panel2:#1b2c45;--line:#30445f;--text:#f4f7fb;--muted:#aebdd0;--gold:#d6bd83;--green:#69d3a2;--red:#ff9b91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1a2d49 0,#0b1423 55%);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin:auto;padding:22px 16px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.brand{font-weight:850;letter-spacing:.12em;color:var(--gold);font-size:12px}.sub,.muted,small{color:var(--muted)}h1{font-size:clamp(25px,4vw,36px);margin:6px 0}.hero,.panel,.metric{background:rgba(20,34,56,.94);border:1px solid var(--line);border-radius:18px;padding:18px}.hero{background:linear-gradient(125deg,#1b304c,#122137 65%,#172943);margin-bottom:14px}.hero p{margin:0;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.metric small{display:block}.metric strong{font-size:26px;display:block;margin-top:4px}.panel{margin-top:14px}.panel h2{font-size:17px;margin:0 0 12px}.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tools input,.login input{background:#0d192b;border:1px solid var(--line);border-radius:10px;color:white;padding:11px;min-width:0}.tools input{flex:1;min-width:190px}button{border:1px solid var(--line);background:#263d5b;color:white;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}.primary{background:#b99b5d;color:#121b2a;border:0}.danger{background:#4a2930}.hidden{display:none!important}.login{max-width:420px;margin:8vh auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px}.login input{width:100%;margin:6px 0 13px}.login label{font-size:12px;color:var(--muted)}.login button{width:100%}.error{color:var(--red);margin-top:10px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}td strong{color:var(--gold)}.grade{display:inline-flex;min-width:30px;justify-content:center;border:1px solid var(--line);border-radius:8px;padding:3px 7px;font-weight:900}.detail{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#101d30}.detail h3{font-size:13px;margin:8px 0 4px;color:var(--gold)}.detail ul{margin:4px 0 10px;padding-left:18px}.rank{display:grid;grid-template-columns:40px 1fr auto;gap:8px;padding:10px;border-bottom:1px solid var(--line)}.rank:last-child{border:0}.rank .n{color:var(--gold);font-weight:900}.hint{font-size:12px;color:var(--muted)}.status{font-size:12px;color:var(--green)}@media(max-width:700px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:15px 12px 36px}.hero,.panel{padding:15px}}
+</style></head><body>
+<div id="login" class="login"><div class="brand">HELLO MAJESTY</div><h1>Lead Quality Score</h1><p class="muted">Masuk dengan akun Hello Majesty. Data akan mengikuti hak akses akun.</p>
+<form id="loginForm"><label>Email akun</label><input id="email" type="email" autocomplete="username" required><label>Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginBtn" class="primary">Masuk ke Portal</button></form><div id="loginError" class="error"></div></div>
+<main id="app" class="wrap hidden"><header class="top"><div><div class="brand">HELLO MAJESTY</div><div class="sub">LEAD QUALITY SCORE PORTAL</div></div><div><span id="role" class="sub"></span> <button id="logout" class="danger">Keluar</button></div></header>
+<section class="hero"><div class="sub">PENILAIAN KUALITAS LAYANAN CS</div><h1 id="greeting">Lead Quality Score</h1><p id="scope">Memuat batas akses akun…</p></section>
+<section class="metrics"><div class="metric"><small>Lead dinilai</small><strong id="total">—</strong></div><div class="metric"><small>Rata-rata score</small><strong id="avg">—</strong></div><div class="metric"><small>Grade tertinggi</small><strong id="top">—</strong></div><div class="metric"><small>Confidence rendah</small><strong id="low">—</strong></div></section>
+<section id="rankingPanel" class="panel hidden"><h2>Ranking CS</h2><div id="ranking"></div><p class="hint">Ranking hanya ditampilkan kepada Management. Jumlah lead per CS dapat berbeda; gunakan sebagai pemantauan, bukan keputusan reward sebelum sampel penilaian merata.</p></section>
+<section class="panel"><h2>Daftar Penilaian</h2><div class="tools"><input id="search" placeholder="Cari Lead ID, customer, CS, atau creator…"><button id="reload">Muat ulang</button></div><div class="tablewrap"><table><thead><tr><th>Lead</th><th>Customer / Sumber</th><th>CS</th><th>Score</th><th>Grade</th><th>Confidence</th><th>Dinilai</th><th>Rincian</th></tr></thead><tbody id="rows"><tr><td colspan="8">Memuat…</td></tr></tbody></table></div><div id="empty" class="hint hidden">Belum ada penilaian untuk cakupan akun ini.</div></section>
+<div class="hint" style="margin-top:14px">Penilaian hanya mencakup interaksi CS sampai handover ke Sales. Pesan dan hasil kerja Sales tidak masuk dalam score CS.</div></main>
+<script>
+(function(){
+const URL='https://ksowzhhmzrumyciehuyv.supabase.co',KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW';
+const sb=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);let allRows=[],isManagement=false;
+const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr=x=>Array.isArray(x)?x:(x==null?[]:[String(x)]);
+function list(title,items){return '<h3>'+title+'</h3>'+(arr(items).length?'<ul>'+arr(items).map(x=>'<li>'+esc(typeof x==='string'?x:JSON.stringify(x))+'</li>').join('')+'</ul>':'<p class="hint">Tidak ada catatan.</p>')}
+function render(){
+ const q=$('search').value.trim().toLowerCase();
+ const rows=allRows.filter(x=>[x.lead_id,x.customer,x.cs_name,x.content_creator,x.outlet].join(' ').toLowerCase().includes(q));
+ $('rows').innerHTML=rows.map((x,i)=>'<tr><td><b>'+esc(x.lead_id)+'</b><div class="hint">'+esc(x.outlet)+'</div></td><td>'+esc(x.customer)+'<div class="hint">Creator: '+esc(x.content_creator)+'</div></td><td>'+esc(x.cs_name)+'</td><td><strong>'+Number(x.total_score||0)+'</strong>/100</td><td><span class="grade">'+esc(x.grade)+'</span></td><td>'+esc(x.confidence)+'</td><td>'+esc(x.scored_at?new Date(x.scored_at).toLocaleDateString('id-ID'):'—')+'</td><td><button data-detail="'+i+'">Lihat</button><div class="detail hidden" id="detail-'+i+'">'+list('Rincian score',Object.entries(x.subscores||{}).map(([k,v])=>k+': '+v)) +list('Hal yang sudah baik',x.good_work)+list('Kesenjangan',x.gaps)+list('Pertanyaan yang terlewat',x.questions_not_explored)+list('Rekomendasi coaching',x.coaching_recommendation)+'<p class="hint">Confidence: '+esc(x.confidence)+' · Pesan dianalisis: '+esc(x.message_count)+'<br>'+esc(x.scope_note)+'</p></div></td></tr>').join('');
+ $('empty').classList.toggle('hidden',rows.length>0);
+ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{$('detail-'+b.dataset.detail).classList.toggle('hidden')});
+}
+function metrics(){
+ const n=allRows.length,avg=n?allRows.reduce((s,x)=>s+Number(x.total_score||0),0)/n:0;
+ $('total').textContent=n;$('avg').textContent=n?avg.toFixed(1):'—';
+ $('top').textContent=n?allRows.reduce((a,b)=>String(a.grade).localeCompare(String(b.grade))<0?a:b).grade:'—';
+ $('low').textContent=allRows.filter(x=>String(x.confidence||'').toLowerCase()==='low').length;
+ if(isManagement){const map={};allRows.forEach(x=>{const k=x.cs_name||'—';(map[k]??=[]).push(Number(x.total_score||0))});const rank=Object.entries(map).map(([name,v])=>({name,n:v.length,avg:v.reduce((a,b)=>a+b,0)/v.length})).sort((a,b)=>b.avg-a.avg);$('rankingPanel').classList.remove('hidden');$('ranking').innerHTML=rank.map((x,i)=>'<div class="rank"><div class="n">#'+(i+1)+'</div><div><b>'+esc(x.name)+'</b><div class="hint">'+x.n+' lead dinilai</div></div><b>'+x.avg.toFixed(1)+'</b></div>').join('')||'<p class="hint">Belum ada data.</p>';}
+}
+async function load(){
+ $('rows').innerHTML='<tr><td colspan="8">Memuat penilaian…</td></tr>';
+ const {data,error}=await sb.rpc('hm_lead_quality_score_portal_rows');
+ if(error)throw error;allRows=data||[];metrics();render();
+}
+async function boot(user){
+ const {data:p,error}=await sb.from('team_profiles').select('name,is_management,active').eq('user_id',user.id).eq('active',true).maybeSingle();
+ if(error)throw error;if(!p)throw new Error('Profil aktif tidak ditemukan.');
+ const {data:r,error:re}=await sb.from('team_role_assignments').select('role,active').eq('user_id',user.id).eq('active',true);
+ if(re)throw re;const roles=(r||[]).map(x=>String(x.role||'').toUpperCase().replace(/[_-]/g,' '));
+ isManagement=p.is_management===true||roles.some(x=>['MANAGEMENT','BUSINESS LEADER','DIVISI','DEVELOPER','DEVELOPER APLIKASI'].includes(x));
+ const fac=roles.some(x=>['FASILITATOR','FACILITATOR'].includes(x)),cs=roles.some(x=>['CS','CUSTOMER SERVICE'].includes(x));
+ $('role').textContent=isManagement?'MANAGEMENT':fac?'FACILITATOR':'CS';
+ $('greeting').textContent='Halo, '+(p.name||'Tim Hello Majesty');
+ $('scope').textContent=isManagement?'Akses penuh: seluruh area dan seluruh CS.':fac?'Akses terbatas: hanya lead dari sumber yang berada dalam pengawalan Anda.':'Akses pribadi: hanya penilaian lead milik Anda.';
+ await load();$('login').classList.add('hidden');$('app').classList.remove('hidden');
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;$('loginError').textContent='';try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await boot(data.user)}catch(err){$('loginError').textContent=err.message||String(err)}finally{$('loginBtn').disabled=false}});
+$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('reload').onclick=()=>load().catch(e=>alert(e.message||e));$('search').oninput=render;
+sb.auth.getSession().then(({data})=>{if(data.session)boot(data.session.user).then(()=>{$('login').classList.add('hidden');$('app').classList.remove('hidden')}).catch(e=>{$('loginError').textContent=e.message||String(e)})});
+})();
+</script></body></html>

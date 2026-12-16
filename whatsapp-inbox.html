@@ -1022,6 +1022,61 @@ async function deleteConversation(){
 
 let leadDraftConversationId=null;
 let leadReviewOpenFor=null;
+async function renderLeadIncrementalEditor(conversation){
+  const el=$('leadReview');if(!el)return;
+  const leadId=conversation.lead_id;
+  if(el.dataset.editLeadId===String(leadId)&&el.querySelector('#lrIncrementalSave'))return;
+  el.dataset.editLeadId=String(leadId);
+  el.style.display='block';
+  el.innerHTML='<div class="statusline"><h3>Catatan Kebutuhan Customer</h3><span class="decision">LEAD TERSIMPAN</span></div><div class="review-note">Perbarui informasi secara bertahap. Kolom yang belum diketahui boleh tetap kosong; data tersimpan sebelumnya tidak akan terhapus.</div><div class="muted">Memuat data Lead…</div>';
+  try{
+    const {data,error}=await sb.from('leads').select('id,lead_id,customer,need_type,product,budget,timeline,preference,need,initial_data,sales_handover_at,sales_claimed_by').eq('id',leadId).maybeSingle();
+    if(error)throw error;
+    if(!data)throw new Error('Lead terkait tidak ditemukan.');
+    if(!active||active.id!==conversation.id)return;
+    if(data.sales_handover_at||data.sales_claimed_by){
+      el.innerHTML='<div class="statusline"><h3>Catatan Kebutuhan Customer</h3><span class="decision">TERKUNCI</span></div><div class="review-note">Lead sudah di-handover atau di-claim Sales. CS dapat melanjutkan komunikasi, tetapi data Lead tidak dapat diubah lagi.</div>';
+      return;
+    }
+    const init=data.initial_data||{};
+    const val=(v)=>esc(v??'');
+    el.innerHTML='<div class="statusline"><h3>Catatan Kebutuhan Customer</h3><span class="decision">LEAD TERSIMPAN</span></div>'+
+      '<div class="review-note">Simpan informasi kapan pun setelah customer menjawab. Data kosong tidak menimpa data lama. Lead ID: <b>'+val(data.lead_id)+'</b></div>'+
+      '<div class="lead-review-grid">'+
+      '<label><span class="field-label">Nama Customer</span><input id="lrEditName" maxlength="120" value="'+val(data.customer)+'" placeholder="Nama customer"></label>'+
+      '<label><span class="field-label">Jenis Kebutuhan</span><select id="lrEditType"><option value="INFORMASI">INFORMASI</option><option value="PEMBELIAN">PEMBELIAN</option><option value="JUAL HP">JUAL HP</option><option value="SERVICE">SERVICE</option><option value="TUKAR TAMBAH">TUKAR TAMBAH</option></select></label>'+
+      '<label><span class="field-label">Lokasi Customer</span><input id="lrEditLocation" maxlength="180" value="'+val(init.customer_location)+'" placeholder="Desa / kecamatan"></label>'+
+      '<label><span class="field-label">Produk yang Dicari</span><input id="lrEditProduct" maxlength="240" value="'+val(data.product||init.product||init.wanted_product||init.device_model)+'" placeholder="Produk / model"></label>'+
+      '<label><span class="field-label">Budget</span><input id="lrEditBudget" maxlength="120" value="'+val(data.budget||init.budget||init.dp_budget||init.expected_price)+'" placeholder="Budget customer"></label>'+
+      '<label><span class="field-label">Preferensi</span><select id="lrEditPreference"><option value="">— Belum ditentukan —</option><option>Baru</option><option>Second</option><option>Bebas</option></select></label>'+
+      '<label style="grid-column:1/-1"><span class="field-label">Kebutuhan Khusus</span><input id="lrEditSpecial" maxlength="500" value="'+val(init.special)+'" placeholder="Kapasitas, warna, kondisi, atau kebutuhan lainnya"></label>'+
+      '<label><span class="field-label">Target / Waktu</span><input id="lrEditTimeline" maxlength="120" value="'+val(data.timeline||init.purchase_timeline)+'" placeholder="Mis. minggu ini"></label>'+
+      '</div><div class="review-actions"><button id="lrIncrementalSave" class="btn">Simpan Perubahan</button></div><div id="lrIncrementalStatus" class="review-note" aria-live="polite"></div>';
+    $('lrEditType').value=data.need_type||'INFORMASI';
+    $('lrEditPreference').value=data.preference||init.preference||'';
+    $('lrIncrementalSave').onclick=async()=>{
+      const button=$('lrIncrementalSave'),status=$('lrIncrementalStatus');
+      const read=id=>String($(id)?.value||'').trim();
+      const payload={
+        customer:read('lrEditName'),need_type:read('lrEditType'),customer_location:read('lrEditLocation'),
+        product:read('lrEditProduct'),budget:read('lrEditBudget'),preference:read('lrEditPreference'),
+        special:read('lrEditSpecial'),timeline:read('lrEditTimeline')
+      };
+      Object.keys(payload).forEach(k=>{if(!payload[k])delete payload[k];});
+      if(payload.product)payload.need=payload.product;
+      button.disabled=true;button.textContent='Menyimpan…';status.textContent='';
+      try{
+        const {error:saveError}=await sb.rpc('hm_update_lead_incremental',{p_conversation_id:conversation.id,p_data:payload});
+        if(saveError)throw saveError;
+        status.textContent='Perubahan tersimpan pada Lead yang sama.';
+        el.dataset.editLeadId='';
+        await renderLeadIncrementalEditor(conversation);
+      }catch(e){status.textContent=e.message||'Gagal menyimpan perubahan.';button.disabled=false;button.textContent='Simpan Perubahan';}
+    };
+  }catch(e){
+    if(active?.id===conversation.id)el.innerHTML='<div class="review-note">Data Lead gagal dimuat: '+esc(e.message||String(e))+'</div>';
+  }
+}
 function renderLeadReview(){
   const el=$('leadReview');if(!el)return;
   let draft={};
@@ -1037,10 +1092,7 @@ function renderLeadReview(){
     el.innerHTML='<div class="statusline"><b>Keputusan CS:</b><span class="decision warn">BUKAN LEAD</span></div><div class="review-note">'+esc(active.lead_decision_note||'')+'</div><div class="review-note">Kontak dan riwayat chat tetap tersimpan. Jika kebutuhan pembelian muncul kemudian, CS dapat menilai ulang percakapan ini.</div>';return;
   }
   if(active.lead_id){
-    // Once a conversation has been saved as a lead, keep the conversation view
-    // focused on messages. The header already confirms "Lead sudah dibuat".
-    el.style.display='none';
-    el.innerHTML='';
+    renderLeadIncrementalEditor(active);
     return;
   }
   // Polling/realtime may call renderHead() every few seconds. Keep the existing

@@ -116,7 +116,28 @@ async function openCSView(key){
   const {data:history,error}=await sb.rpc('hm_lead_quality_history_portal_rows');if(error)throw error;
   const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);
   const visible=(history||[]).filter(x=>{const t=x.last_inbound_at||x.created_at;const expired=t&&Date.now()-new Date(t).getTime()>=604800000;return !expired||new Date(x.created_at)>=monthStart;});
-  host.innerHTML=visible.map(x=>csLeadCard(x,false,x)).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>';
+  const pending=(history||[]).filter(x=>x.sales_handover_at&&(x.total_score===null||x.total_score===undefined));
+  const adminTools=accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian otomatis Desember</b><p class="hint">Lead yang sudah handover dan belum memiliki score akan dinilai satu per satu. Proses dapat berjalan beberapa menit; biarkan halaman tetap terbuka.</p><button id="scoreAllPending" type="button" '+(pending.length?'':'disabled')+'>Nilai semua lead belum dinilai ('+pending.length+')</button><div id="scoreProgress" class="hint" style="margin-top:8px"></div></div>':'';
+  host.innerHTML=adminTools+(visible.map(x=>csLeadCard(x,false,x)).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>');
+  const scoreBtn=$('scoreAllPending');
+  if(scoreBtn)scoreBtn.addEventListener('click',async()=>{
+   if(!confirm('Mulai penilaian otomatis untuk '+pending.length+' lead yang sudah handover? Proses ini menggunakan AI dan akan menyimpan score ke database.'))return;
+   scoreBtn.disabled=true;let done=0,failed=[];
+   const progress=$('scoreProgress');
+   for(const lead of pending){
+    try{
+     const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:lead.lead_id}});
+     if(error||!data?.persisted)throw new Error(error?.message||data?.error||'Gagal menyimpan score');
+    }catch(err){failed.push(lead.lead_id+': '+(err.message||err));}
+    done++;progress.textContent='Diproses '+done+'/'+pending.length+' · berhasil '+(done-failed.length)+' · gagal '+failed.length;
+   }
+   const {data:latest,error:reloadError}=await sb.rpc('hm_lead_quality_history_portal_rows');
+   if(!reloadError){
+    const nowMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+    const shown=(latest||[]).filter(x=>{const t=x.last_inbound_at||x.created_at;const expired=t&&Date.now()-new Date(t).getTime()>=604800000;return !expired||new Date(x.created_at)>=nowMonth;});
+    host.innerHTML=(accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian otomatis selesai</b><p class="hint">Berhasil '+(done-failed.length)+' dari '+done+' · Gagal '+failed.length+'</p>'+(failed.length?'<details><summary>Lihat lead gagal</summary><ul>'+failed.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+'</div>':'')+shown.map(x=>csLeadCard(x,false,x)).join('');
+   }else{progress.textContent+=' · Gagal memuat ulang: '+reloadError.message;}
+  });
  }catch(err){host.innerHTML='<div class="empty">Riwayat penilaian gagal dimuat: '+esc(err.message||err)+'</div>';}
 }
  else if(key==='performance'){

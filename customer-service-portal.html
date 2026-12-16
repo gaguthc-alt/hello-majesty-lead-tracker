@@ -30,21 +30,22 @@ button{border:1px solid var(--line);background:#263d5b;color:white;border-radius
 <div class="metric"><small>Handover ke Sales</small><strong id="handover">—</strong><div class="hint">Lead yang sudah diserahkan</div></div>
 <div class="metric"><small>Lead bulan ini</small><strong id="monthly">—</strong><div class="hint">Berdasarkan tanggal pembuatan</div></div>
 </div>
-<section class="tiles">
-<a class="tile" href="/whatsapp/?return=customer-service" onclick="try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}"><div class="ico">💬</div><h3>Workspace WhatsApp</h3><p>Chat masuk, klaim percakapan, balas pelanggan, dan simpan lead.</p></a>
-<a class="tile" href="/#leads"><div class="ico">👥</div><h3>Lead Aktif</h3><p>Buka Lead Tracker untuk mengelola prospek dan status tindak lanjut.</p></a>
-<a class="tile" href="/#handover"><div class="ico">↗️</div><h3>Handover CS</h3><p>Serahkan lead kepada Sales dan pantau proses penerimaan.</p></a>
-<a class="tile" href="/#lead-history"><div class="ico">🕘</div><h3>Riwayat Lead</h3><p>Lihat riwayat lead termasuk yang sudah expired atau closing.</p></a>
-<a class="tile" href="/#performance"><div class="ico">📊</div><h3>Performa Saya</h3><p>Pantau aktivitas, atribusi, dan pencapaian melalui Lead Tracker.</p></a>
-<a class="tile" href="/#targets"><div class="ico">🎯</div><h3>Target CS</h3><p>Akses target dan pencapaian yang ditetapkan Management.</p></a>
+<section id="homeTiles" class="tiles">
+<button class="tile" type="button" data-view="whatsapp"><div class="ico">💬</div><h3>Workspace WhatsApp</h3><p>Chat masuk, klaim percakapan, balas pelanggan, dan simpan lead.</p></button>
+<button class="tile" type="button" data-view="active"><div class="ico">👥</div><h3>Lead Aktif</h3><p>Lihat dan kelola lead yang masih dalam masa aktif.</p></button>
+<button class="tile" type="button" data-view="handover"><div class="ico">↗️</div><h3>Handover CS</h3><p>Serahkan lead kepada Sales dan pantau penerimaan.</p></button>
+<button class="tile" type="button" data-view="history"><div class="ico">🕘</div><h3>Riwayat Lead</h3><p>Lihat riwayat termasuk expired, closing, dan gagal.</p></button>
+<button class="tile" type="button" data-view="performance"><div class="ico">📊</div><h3>Performa Saya</h3><p>Pantau aktivitas dan pencapaian pribadi.</p></button>
+<button class="tile" type="button" data-view="targets"><div class="ico">🎯</div><h3>Target CS</h3><p>Lihat target area dan pencapaian bulan ini.</p></button>
 </section>
+<section id="workspacePanel" class="section hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="workspaceTitle">Workspace</h2><button id="workspaceBack" type="button">← Dashboard Portal CS</button></div><div id="workspaceContent"></div></section>
 <section class="section"><h2>Leads Tanggung Jawab Saya</h2><div id="recentLeads" class="list"><div class="empty">Memuat data…</div></div></section>
 <div class="foot">Portal CS adalah workspace tambahan. Data, akun, atribusi, dan status lead tetap menggunakan sistem utama Hello Majesty Lead Tracker.</div>
 </main>
 <script>
 (()=>{'use strict';
 const URL='https://ksowzhhmzrumyciehuyv.supabase.co',KEY='sb_publishable_WfnEfH3-TOZS6wTKV9Ac_w_F58DiOTW',SESSION_KEY='hm_auth_session';
-const $=id=>document.getElementById(id);let sb=null,session=null,profile=null,assignments=[];
+const $=id=>document.getElementById(id);let sb=null,session=null,profile=null,assignments=[],portalRows=[],accessCache=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateText=v=>v?new Date(v).toLocaleDateString('id-ID',{day:'2-digit',month:'short'}):'—';
 async function refreshSession(force=false){const now=Math.floor(Date.now()/1000);if(!force&&session?.access_token&&Number(session.expires_at||0)>now+90)return session.access_token;if(!session?.refresh_token)throw new Error('Sesi login berakhir. Silakan masuk kembali.');const r=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token}),cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error(d.msg||d.message||'Sesi tidak dapat diperbarui. Silakan masuk kembali.');session={...session,...d,expires_at:d.expires_at||now+(d.expires_in||3600)};localStorage.setItem(SESSION_KEY,JSON.stringify(session));return session.access_token;}
@@ -63,13 +64,46 @@ async function loadProfile(){
 }
 async function loadData(access){
  const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString();
- const {data,error}=await sb.from('leads').select('id,lead_id,customer,cs,cs_claimed_by,status_lead,sales_result,created_at,last_inbound_at,sales_handover_at,content_creator,need_type,product,operating_organization_id,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000);
- if(error)throw error;const rows=data||[],mine=rows.filter(x=>String(x.cs_claimed_by||x.cs||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase());const active=mine.filter(x=>{const t=x.last_inbound_at||x.created_at;return t&&new Date(t).getTime()>Date.now()-7*86400000&&!x.sales_handover_at;});const handovers=mine.filter(x=>!!x.sales_handover_at);const monthly=mine.filter(x=>new Date(x.created_at)>=new Date(monthStart));
+ const {data,error}=await sb.from('leads').select('id,lead_id,customer,cs,cs_claimed_by,status_lead,sales_result,created_at,last_inbound_at,sales_handover_at,sales_handover_by,sales_pic,sales_claimed_by,content_creator,need_type,product,outlet,operating_organization_id,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000);
+ if(error)throw error;portalRows=data||[];const rows=portalRows,mine=rows.filter(x=>String(x.cs_claimed_by||x.cs||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase());const active=mine.filter(x=>{const t=x.last_inbound_at||x.created_at;return t&&new Date(t).getTime()>Date.now()-7*86400000&&!x.sales_handover_at;});const handovers=mine.filter(x=>!!x.sales_handover_at);const monthly=mine.filter(x=>new Date(x.created_at)>=new Date(monthStart));
  $('myLeads').textContent=mine.length.toLocaleString('id-ID');$('activeLeads').textContent=active.length.toLocaleString('id-ID');$('handover').textContent=handovers.length.toLocaleString('id-ID');$('monthly').textContent=monthly.length.toLocaleString('id-ID');
  $('recentLeads').innerHTML=mine.slice(0,8).map(x=>{const raw=String(x.sales_result||'').trim().toUpperCase(),st=String(x.status_lead||'').trim().toUpperCase(),last=x.last_inbound_at||x.created_at,expired=last&&Date.now()-new Date(last).getTime()>=7*86400000;let label;if(['CLOSING','GAGAL','LOST'].includes(raw))label=raw;else if(st==='HASIL'&&raw)label=raw;else if(expired)label='EXPIRED';else if(st==='SERVICE')label='SERVICE';else label='AKTIF';return '<div class="lead"><div><b>'+esc(x.customer||'Pelanggan')+' · '+esc(x.lead_id||'')+'</b><small>'+esc(x.product||x.need_type||'Prospek')+' · '+dateText(x.created_at)+'</small></div><span class="status">'+esc(label)+'</span></div>';}).join('')||'<div class="empty">Belum ada lead yang tercatat atas nama akun ini.</div>';
 }
-async function openPortal(){clientForSession();const access=await loadProfile();$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':access.isCS?'Customer Service':'Facilitator';$('scopeText').textContent=access.orgs.map(x=>x.primary_role).filter(Boolean).join(' · ')||'Workspace terintegrasi dengan Hello Majesty Lead Tracker.';await loadData(access);}
-async function login(email,password){const r=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error(d.msg||d.message||'Email atau password tidak sesuai.');session={...d,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)};localStorage.setItem(SESSION_KEY,JSON.stringify(session));await openPortal();}
+async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':access.isCS?'Customer Service':'Facilitator';$('scopeText').textContent=access.orgs.map(x=>x.primary_role).filter(Boolean).join(' · ')||'Workspace terintegrasi dengan Hello Majesty Lead Tracker.';await loadData(access);}
+
+function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
+function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
+function openCSView(key){
+ if(key==='whatsapp'){try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}location.href='/whatsapp/?return=customer-service';return;}
+ $('homeTiles').classList.add('hidden');$('metrics').classList.add('hidden');$('recentLeads').parentElement.classList.add('hidden');$('workspacePanel').classList.remove('hidden');
+ const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS'};
+ $('workspaceTitle').textContent=names[key]||'Workspace';
+ const mine=portalRows.filter(x=>String(x.cs_claimed_by||x.cs||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase());
+ const orgIds=assignments.map(x=>x.organization_id).filter(Boolean);
+ const rows=accessCache.isMgmt?portalRows:accessCache.isFac?portalRows.filter(x=>orgIds.includes(x.operating_organization_id)):mine;
+ const host=$('workspaceContent');
+ if(key==='active')host.innerHTML=rows.filter(x=>!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x)).join('')||'<div class="empty">Tidak ada lead aktif.</div>';
+ else if(key==='handover')host.innerHTML=rows.filter(x=>!x.sales_handover_at&&!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x,true)).join('')||'<div class="empty">Tidak ada lead yang perlu di-handover.</div>';
+ else if(key==='history')host.innerHTML=rows.map(x=>csLeadCard(x)).join('')||'<div class="empty">Belum ada riwayat lead.</div>';
+ else if(key==='performance'){
+ const m=mine.filter(x=>new Date(x.created_at)>=new Date(new Date().getFullYear(),new Date().getMonth(),1));
+ const count=s=>m.filter(x=>String(x.sales_result||'').toUpperCase()===s).length;
+ host.innerHTML='<div class="grid"><div class="metric"><small>Lead bulan ini</small><strong>'+m.length+'</strong></div><div class="metric"><small>Handover</small><strong>'+m.filter(x=>x.sales_handover_at).length+'</strong></div><div class="metric"><small>Closing</small><strong>'+count('CLOSING')+'</strong></div><div class="metric"><small>Gagal</small><strong>'+count('GAGAL')+'</strong></div></div><p class="muted">Menggunakan atribusi PIC CS pada data lead. Lead expired tetap berada dalam riwayat.</p>';
+ }else if(key==='targets'){
+ const ids=[...new Set(orgIds)];
+ if(!ids.length){host.innerHTML='<div class="empty">Belum ada penugasan area untuk membaca target.</div>';return;}
+ const start=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
+ sb.from('operating_org_monthly_targets').select('organization_id,month_start,wa_target,handover_target,closing_target,nominal_target').in('organization_id',ids).eq('month_start',start).eq('active',true).then(({data,error})=>{
+ if(error){host.textContent='Target gagal dimuat: '+error.message;return;}
+ host.innerHTML=(data||[]).map(x=>'<div class="metric"><small>Target Area</small><p>WA: '+x.wa_target+' · Handover: '+x.handover_target+' · Closing: '+x.closing_target+' · Nominal: Rp '+Number(x.nominal_target||0).toLocaleString('id-ID')+'</p></div>').join('')||'<div class="empty">Target bulan ini belum ditetapkan Management.</div>';
+ });
+ }
+}
+function csLeadCard(x,action=false){return '<article class="lead"><div><b>'+esc(x.customer||'Pelanggan')+' · '+esc(x.lead_id||'')+'</b><small>'+esc(x.product||x.need_type||'Prospek')+' · '+dateText(x.created_at)+' · CS '+esc(x.cs_claimed_by||x.cs||'—')+' · Sales '+esc(x.sales_claimed_by||'—')+'</small></div><span class="status">'+resultLead(x)+'</span>'+(action&&accessCache.isCS&&!x.sales_handover_at?'<button type="button" data-handover="'+esc(x.id)+'">Handover</button>':'')+'</article>';}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>openCSView(b.dataset.view)));
+$('workspaceBack').addEventListener('click',()=>{$('workspacePanel').classList.add('hidden');$('homeTiles').classList.remove('hidden');$('metrics').classList.remove('hidden');$('recentLeads').parentElement.classList.remove('hidden');});
+$('workspaceContent').addEventListener('click',async e=>{const b=e.target.closest('[data-handover]');if(!b)return;if(!confirm('Serahkan lead ini kepada Sales?'))return;b.disabled=true;try{const {error}=await sb.rpc('handover_lead_to_sales',{p_lead_id:b.dataset.handover});if(error)throw error;const {data,error:re}=await sb.from('leads').select('id,lead_id,customer,cs,cs_claimed_by,status_lead,sales_result,created_at,last_inbound_at,sales_handover_at,sales_handover_by,sales_pic,sales_claimed_by,content_creator,need_type,product,outlet,operating_organization_id,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000);if(re)throw re;portalRows=data||[];openCSView('handover');alert('Handover berhasil.');}catch(err){alert(err.message||'Handover gagal.');b.disabled=false;}});
+\nasync function login(email,password){const r=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error(d.msg||d.message||'Email atau password tidak sesuai.');session={...d,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)};localStorage.setItem(SESSION_KEY,JSON.stringify(session));await openPortal();}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;$('loginError').textContent='';try{await login($('email').value.trim(),$('password').value)}catch(err){$('loginError').textContent=err.message||'Gagal masuk.';localStorage.removeItem(SESSION_KEY);session=null;}finally{$('loginBtn').disabled=false;}});
 $('logout').addEventListener('click',()=>{localStorage.removeItem(SESSION_KEY);session=null;profile=null;assignments=[];$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value='';$('loginError').textContent='Anda sudah keluar dari Portal Customer Service.';window.scrollTo({top:0,behavior:'smooth'});});
 (async()=>{try{const raw=localStorage.getItem(SESSION_KEY);if(!raw)return;session=JSON.parse(raw);if(!session?.access_token||!session?.user)throw new Error('Sesi tidak valid.');await openPortal();}catch(e){console.warn('[Portal CS]',e);$('login').classList.remove('hidden');$('loginError').textContent=e.message||'Sesi tidak dapat dipulihkan.';}})();

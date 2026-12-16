@@ -7392,7 +7392,17 @@ async function runLeadQualityTest(leadId){
   modal.classList.remove('hidden');
  }catch(e){
   console.error('[HM AI Lead Quality]',e);
-  alert('Uji AI Scoring gagal: '+(e?.message||String(e)));
+  let detail=e?.message||String(e);
+  try{
+   const ctx=e?.context;
+   if(ctx&&typeof ctx.json==='function'){
+    const body=await ctx.json();
+    detail=(body?.stage?'Tahap: '+body.stage+' • ':'')+(body?.error||body?.message||JSON.stringify(body));
+   }else if(ctx&&typeof ctx.text==='function'){
+    const body=await ctx.text();if(body)detail=body;
+   }
+  }catch(parseError){console.warn('Tidak dapat membaca detail respons scoring',parseError);}
+  alert('Uji AI Scoring gagal: '+detail);
  }finally{
   if(btn){btn.disabled=false;btn.textContent='🧪 Uji AI Scoring CS';}
  }

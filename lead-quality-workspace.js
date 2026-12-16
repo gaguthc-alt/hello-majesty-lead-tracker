@@ -37,8 +37,18 @@
   }
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const host=$('hmLqRows');
-  if(host)host.innerHTML='<h3>Riwayat Penilaian</h3>'+(visible.length?visible.map(x=>'<details class="lead"><summary><b>'+esc(x.lead_id||'-')+'</b> · '+esc(x.cs_name||'-')+' · <b>'+Number(x.total_score||0)+'/100 ('+esc(x.grade||'-')+')</b><div class="small">'+new Date(x.scored_at).toLocaleString('id-ID')+' · Keyakinan '+esc(x.confidence||'-')+'</div></summary><div class="small" style="margin-top:10px"><b>Subskor</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.subscores||{},null,2))+'</pre><b>Yang sudah baik</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.good_work||[],null,2))+'</pre><b>Yang perlu diperbaiki</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.gaps||[],null,2))+'</pre><b>Pertanyaan yang belum digali</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.questions_not_explored||[],null,2))+'</pre><b>Rekomendasi coaching</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.coaching_recommendation||[],null,2))+'</pre></div></details>').join(''):'<div class="small">Belum ada penilaian yang dapat ditampilkan untuk akun ini.</div>');
+  if(host)host.innerHTML='<h3>Riwayat Penilaian</h3>'+(visible.length?visible.map(x=>'<details class="lead"><summary><b>'+esc(x.lead_id||'-')+'</b> · '+esc(x.cs_name||'-')+' · <b>'+Number(x.total_score||0)+'/100 ('+esc(x.grade||'-')+')</b><div class="small">'+new Date(x.scored_at).toLocaleString('id-ID')+' · Keyakinan '+esc(x.confidence||'-')+'</div></summary><div class="small" style="margin-top:10px"><b>Subskor</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.subscores||{},null,2))+'</pre><b>Yang sudah baik</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.good_work||[],null,2))+'</pre><b>Yang perlu diperbaiki</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.gaps||[],null,2))+'</pre><b>Pertanyaan yang belum digali</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.questions_not_explored||[],null,2))+'</pre><b>Rekomendasi coaching</b><pre style="white-space:pre-wrap">'+esc(JSON.stringify(x.coaching_recommendation||[],null,2))+'</pre></div>'+(mg?'<button type="button" class="hmLqRescore" data-lead-id="'+esc(x.lead_id||'')+'" style="margin-top:8px">↻ Evaluasi ulang dengan Rubrik v4</button>':'')+'</details>').join(''):'<div class="small">Belum ada penilaian yang dapat ditampilkan untuk akun ini.</div>');
   if(mg){
+   host?.querySelectorAll('.hmLqRescore').forEach(btn=>btn.addEventListener('click',async()=>{
+    const leadId=btn.getAttribute('data-lead-id');if(!leadId)return;
+    btn.disabled=true;btn.textContent='Menilai ulang…';
+    try{
+     const result=await d.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:leadId}});
+     if(result.error){let detail=result.error.message||String(result.error);try{if(result.error.context)detail=(await result.error.context.text())||detail}catch(_){}throw new Error(detail)}
+     alert('Evaluasi ulang selesai untuk '+leadId+'. Skor terbaru: '+result.data?.score?.total_score+'/100 · Grade '+result.data?.score?.grade);
+     await loadPanel();
+    }catch(e){alert('Evaluasi ulang gagal: '+(e.message||e));btn.disabled=false;btn.textContent='↻ Evaluasi ulang dengan Rubrik v4'}
+   }));
    const actions=document.createElement('div');actions.className='box';actions.innerHTML='<b>Proses Penilaian Batch</b><p class="small">Rubrik v4: tidak menilai tugas Sales (harga, negosiasi, promo). Menilai maksimal 5 lead per proses. Tidak menimpa skor yang sudah ada. Hanya Management.</p><button id="hmLqBatch" class="success" type="button">▶ Jalankan Batch Penilaian</button><div id="hmLqBatchStatus" class="small" style="margin-top:8px"></div>';
    host?.prepend(actions);
    $('hmLqBatch').addEventListener('click',runBatch);

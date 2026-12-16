@@ -48,7 +48,7 @@ async function loadProfile(){
  const isMgmt=p.is_management===true;
  const isCS=roles.has('CS')||roles.has('CUSTOMER SERVICE');
  const isFac=roles.has('FASILITATOR')||roles.has('FACILITATOR');
- if(!isMgmt&&!isCS&&!isFac)throw new Error('Akses Portal Customer Service ditolak. Portal ini hanya untuk akun Management, Facilitator, atau CS aktif.');
+ if(!isMgmt&&!isCS)throw new Error('Akses Portal Customer Service ditolak. Hanya akun dengan role CS aktif atau Management yang dapat masuk. Facilitator tanpa role CS tidak diizinkan.');
  if(isCS&&!isMgmt&&!assignments.some(x=>['CS','CUSTOMER SERVICE'].includes(String(x.role||'').toUpperCase().replace(/[_-]/g,' '))&&String(x.scope_type||'').toUpperCase()==='AREA'&&x.organization_id))throw new Error('Role CS aktif belum memiliki penugasan area. Hubungi Management.');
  return {isMgmt,isCS,isFac,orgs:o||[]};
 }
@@ -74,11 +74,11 @@ async function loadData(access){
    const myName=String(profile.name||'').trim().toLowerCase();
    const mine=rows.filter(x=>String(x.cs_name||x.cs_claimed_by||x.cs||'').trim().toLowerCase()===myName);
    const myTotal=mine.reduce((sum,x)=>sum+Number(x.total_score||0),0);
-   const teamTotal=rows.reduce((sum,x)=>sum+Number(x.total_score||0),0);
+   const {data:teamSummary,error:teamError}=await sb.rpc('hm_lead_quality_team_total_all_areas');if(teamError)throw teamError;const teamRow=Array.isArray(teamSummary)?teamSummary[0]:teamSummary;const teamTotal=Number(teamRow?.total_score||0);const teamCount=Number(teamRow?.scored_leads||0);
    $('myQualityScore').textContent=mine.length?Math.round(myTotal).toLocaleString('id-ID')+' poin':'0 poin';
    $('myQualityGrade').textContent=mine.length+' lead dinilai · akumulasi total skor';
-   $('teamQualityScore').textContent=rows.length?Math.round(teamTotal).toLocaleString('id-ID')+' poin':'0 poin';
-   $('teamQualityGrade').textContent=rows.length+' lead dinilai dalam cakupan akses akun ini';
+   $('teamQualityScore').textContent=teamCount?Math.round(teamTotal).toLocaleString('id-ID')+' poin':'0 poin';
+   $('teamQualityGrade').textContent=teamCount+' lead dinilai · seluruh area Hello Majesty Bali + Jatim';
    $('scorePanel').classList.remove('hidden');
   }catch(e){console.warn('[Portal CS] Score Saya gagal dimuat:',e.message);$('myQualityGrade').textContent='Penilaian belum dapat dimuat.';$('scorePanel').classList.remove('hidden');}
  }

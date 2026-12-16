@@ -325,7 +325,7 @@ $('workspaceContent').addEventListener('click',async e=>{
   if(!confirm('Evaluasi ulang '+leadId+' menggunakan Rubrik CS v4? Skor lama akan dipertahankan jika proses gagal.'))return;
   rb.disabled=true;rb.textContent='Menilai ulang…';
   try{
-   const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:leadId}});
+   const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:leadId,force_rescore:true}});
    if(error||!data?.persisted)throw new Error(error?.message||data?.error||'Evaluasi ulang gagal menyimpan hasil.');
    alert('Evaluasi ulang berhasil: '+leadId+' · '+(data.score?.total_score??'—')+'/100 · Grade '+(data.score?.grade??'—'));
    await openCSView('history');

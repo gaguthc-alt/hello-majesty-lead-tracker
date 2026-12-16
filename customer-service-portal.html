@@ -55,9 +55,9 @@ async function loadProfile(){
  const isMgmt=p.is_management===true;
  const isCS=roles.has('CS')||roles.has('CUSTOMER SERVICE');
  const isFac=roles.has('FASILITATOR')||roles.has('FACILITATOR');
- if(!isMgmt&&!isCS)throw new Error('Akses Portal Customer Service ditolak. Portal ini hanya untuk akun dengan role CS aktif atau Management.');
+ if(!isMgmt&&!isCS&&!isFac)throw new Error('Akses Portal Customer Service ditolak. Portal ini hanya untuk akun Management, Facilitator, atau CS aktif.');
  if(isCS&&!isMgmt&&!assignments.some(x=>['CS','CUSTOMER SERVICE'].includes(String(x.role||'').toUpperCase().replace(/[_-]/g,' '))&&String(x.scope_type||'').toUpperCase()==='AREA'&&x.organization_id))throw new Error('Role CS aktif belum memiliki penugasan area. Hubungi Management.');
- return {isMgmt,isCS,orgs:o||[]};
+ return {isMgmt,isCS,isFac,orgs:o||[]};
 }
 async function loadData(access){
  const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString();
@@ -94,11 +94,11 @@ async function loadData(access){
  }
  $('recentLeads').innerHTML=mine.slice(0,8).map(x=>{const raw=String(x.sales_result||'').trim().toUpperCase(),st=String(x.status_lead||'').trim().toUpperCase(),last=x.last_inbound_at||x.created_at,expired=last&&Date.now()-new Date(last).getTime()>=7*86400000;let label;if(['CLOSING','GAGAL','LOST'].includes(raw))label=raw;else if(st==='HASIL'&&raw)label=raw;else if(expired)label='EXPIRED';else if(st==='SERVICE')label='SERVICE';else label='AKTIF';return '<div class="lead"><div><b>'+esc(x.customer||'Pelanggan')+' · '+esc(x.lead_id||'')+'</b><small>'+esc(x.product||x.need_type||'Prospek')+' · '+dateText(x.created_at)+'</small></div><span class="status">'+esc(label)+'</span></div>';}).join('')||'<div class="empty">Belum ada lead yang tercatat atas nama akun ini.</div>';
 }
-async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':access.isCS?'Customer Service':'Facilitator';$('scopeText').textContent=access.orgs.map(x=>x.primary_role).filter(Boolean).join(' · ')||'Workspace terintegrasi dengan Hello Majesty Lead Tracker.';await loadData(access);}
+async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':access.isFac?'Facilitator':'Customer Service';$('scopeText').textContent=access.orgs.map(x=>x.primary_role).filter(Boolean).join(' · ')||'Workspace terintegrasi dengan Hello Majesty Lead Tracker.';await loadData(access);}
 
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
-function openCSView(key){
+async function openCSView(key){
  if(key==='whatsapp'){try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}location.href='/whatsapp/?return=customer-service';return;}
  $('homeTiles').classList.add('hidden');$('metrics').classList.add('hidden');$('recentLeads').parentElement.classList.add('hidden');$('workspacePanel').classList.remove('hidden');
  const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS'};
@@ -109,7 +109,15 @@ function openCSView(key){
  const host=$('workspaceContent');
  if(key==='active')host.innerHTML=rows.filter(x=>!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x)).join('')||'<div class="empty">Tidak ada lead aktif.</div>';
  else if(key==='handover')host.innerHTML=rows.filter(x=>!x.sales_handover_at&&!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x,true)).join('')||'<div class="empty">Tidak ada lead yang perlu di-handover.</div>';
- else if(key==='history'){const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);const visibleHistory=rows.filter(x=>!expiredLead(x)||new Date(x.created_at)>=monthStart);host.innerHTML=visibleHistory.map(x=>csLeadCard(x)).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>';}
+ else if(key==='history'){
+ host.innerHTML='<div class="empty">Memuat riwayat dan penilaian lead…</div>';
+ try{
+  const {data:history,error}=await sb.rpc('hm_lead_quality_history_portal_rows');if(error)throw error;
+  const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+  const visible=(history||[]).filter(x=>{const t=x.last_inbound_at||x.created_at;const expired=t&&Date.now()-new Date(t).getTime()>=604800000;return !expired||new Date(x.created_at)>=monthStart;});
+  host.innerHTML=visible.map(x=>csLeadCard(x,false,x)).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>';
+ }catch(err){host.innerHTML='<div class="empty">Riwayat penilaian gagal dimuat: '+esc(err.message||err)+'</div>';}
+}
  else if(key==='performance'){
  const m=mine.filter(x=>new Date(x.created_at)>=new Date(new Date().getFullYear(),new Date().getMonth(),1));
  const count=s=>m.filter(x=>String(x.sales_result||'').toUpperCase()===s).length;
@@ -124,7 +132,13 @@ function openCSView(key){
  });
  }
 }
-function csLeadCard(x,action=false){return '<article class="lead"><div><b>'+esc(x.customer||'Pelanggan')+' · '+esc(x.lead_id||'')+'</b><small>'+esc(x.product||x.need_type||'Prospek')+' · '+dateText(x.created_at)+' · CS '+esc(x.cs_claimed_by||x.cs||'—')+' · Sales '+esc(x.sales_claimed_by||'—')+'</small></div><span class="status">'+resultLead(x)+'</span>'+(action&&accessCache.isCS&&!x.sales_handover_at?'<button type="button" data-handover="'+esc(x.id)+'">Handover</button>':'')+'</article>';}
+function csLeadCard(x,action=false,quality=null){
+ const q=quality||{},hasScore=q.total_score!==null&&q.total_score!==undefined;
+ const items=v=>Array.isArray(v)?v:(v==null?[]:[v]);
+ const section=(title,v)=>'<div style="margin-top:8px"><b>'+title+'</b><ul style="margin:4px 0;padding-left:18px">'+(items(v).length?items(v).map(a=>'<li>'+esc(typeof a==='string'?a:JSON.stringify(a))+'</li>').join(''):'<li>Belum ada catatan.</li>')+'</ul></div>';
+ const score=quality?'<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Lead Quality Score</b><strong style="color:var(--gold)">'+(hasScore?Number(q.total_score)+'/100 · Grade '+esc(q.grade):'Menunggu Penilaian')+'</strong></div>'+(hasScore?'<div class="hint" style="margin-top:4px">Confidence: '+esc(q.confidence||'—')+' · Dinilai: '+dateText(q.scored_at)+'</div><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--gold);font-weight:700">Lihat evaluasi & coaching</summary>'+section('Rincian score',Object.entries(q.subscores||{}).map(([k,v])=>k+': '+v))+section('Hal yang sudah baik',q.good_work)+section('Kesenjangan',q.gaps)+section('Pertanyaan yang terlewat',q.questions_not_explored)+section('Rekomendasi coaching',q.coaching_recommendation)+'<p class="hint">'+esc(q.scope_note||'Penilaian interaksi CS sampai handover ke Sales.')+'</p></details>':'<div class="hint" style="margin-top:4px">Penilaian belum tersedia untuk lead ini.</div>')+'</div>':'';
+ return '<article class="lead"><div><b>'+esc(x.customer||'Pelanggan')+' · '+esc(x.lead_id||'')+'</b><small>'+esc(x.product||x.need_type||'Prospek')+' · '+dateText(x.created_at)+' · CS '+esc(x.cs_name||x.cs_claimed_by||x.cs||'—')+' · Sales '+esc(x.sales_claimed_by||'—')+'</small></div><span class="status">'+resultLead(x)+'</span>'+(action&&accessCache.isCS&&!x.sales_handover_at?'<button type="button" data-handover="'+esc(x.id||x.lead_uuid)+'">Handover</button>':'')+score+'</article>';
+}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>openCSView(b.dataset.view)));
 $('workspaceBack').addEventListener('click',()=>{$('workspacePanel').classList.add('hidden');$('homeTiles').classList.remove('hidden');$('metrics').classList.remove('hidden');$('recentLeads').parentElement.classList.remove('hidden');});
 $('workspaceContent').addEventListener('click',async e=>{const b=e.target.closest('[data-handover]');if(!b)return;if(!confirm('Serahkan lead ini kepada Sales?'))return;b.disabled=true;try{const {error}=await sb.rpc('handover_lead_to_sales',{p_lead_id:b.dataset.handover});if(error)throw error;const {data,error:re}=await sb.from('leads').select('id,lead_id,customer,cs,cs_claimed_by,status_lead,sales_result,created_at,last_inbound_at,sales_handover_at,sales_handover_by,sales_pic,sales_claimed_by,content_creator,need_type,product,outlet,operating_organization_id,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000);if(re)throw re;portalRows=data||[];openCSView('handover');alert('Handover berhasil.');}catch(err){alert(err.message||'Handover gagal.');b.disabled=false;}});

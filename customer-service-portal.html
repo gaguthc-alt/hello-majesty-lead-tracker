@@ -83,7 +83,7 @@ async function loadData(access){
   }catch(e){console.warn('[Portal CS] Score Saya gagal dimuat:',e.message);$('myQualityGrade').textContent='Penilaian belum dapat dimuat.';$('scorePanel').classList.remove('hidden');}
  }
 }
-async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':access.isFac?'Facilitator':'Customer Service';$('scopeText').textContent=access.orgs.map(x=>x.primary_role).filter(Boolean).join(' · ')||'Workspace terintegrasi dengan Hello Majesty Lead Tracker.';await loadData(access);}
+async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':'Customer Service';$('scopeText').textContent=access.orgs.map(x=>x.primary_role).filter(Boolean).join(' · ')||'Workspace terintegrasi dengan Hello Majesty Lead Tracker.';await loadData(access);}
 
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}

@@ -120,7 +120,7 @@ async function loadProfile(){
  const isMgmt=p.is_management===true;
  const isCS=roles.has('CS')||roles.has('CUSTOMER SERVICE');
  const isFac=roles.has('FASILITATOR')||roles.has('FACILITATOR');
- if(!isMgmt&&!isCS)throw new Error('Akses Portal Customer Service ditolak. Hanya akun dengan role CS aktif atau Management yang dapat masuk. Facilitator tanpa role CS tidak diizinkan.');
+ if(!isMgmt&&!isCS&&!isFac)throw new Error('Akses Portal Customer Service ditolak. Diperlukan role CS, Facilitator, atau Management yang aktif.');
  if(isCS&&!isMgmt&&!assignments.some(x=>['CS','CUSTOMER SERVICE'].includes(String(x.role||'').toUpperCase().replace(/[_-]/g,' '))&&String(x.scope_type||'').toUpperCase()==='AREA'&&x.organization_id))throw new Error('Role CS aktif belum memiliki penugasan area. Hubungi Management.');
  return {isMgmt,isCS,isFac,orgs:o||[]};
 }
@@ -166,11 +166,12 @@ async function loadData(access){
   }catch(e){console.warn('[Portal CS] Score Saya gagal dimuat:',e.message);$('myQualityGrade').textContent='Penilaian belum dapat dimuat.';$('scorePanel').classList.remove('hidden');}
  }
 }
-async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':'Customer Service';$('scopeText').textContent=access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE');await loadData(access);}
+async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));if(access.isFac&&!access.isCS){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('leaderboardPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(el.dataset.view!=='history')el.remove();});}await loadData(access);}
 
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
 async function openCSView(key){
+  if(accessCache?.isFac&&!accessCache.isCS&&!accessCache.isMgmt&&key!=='history'){alert('Akun Facilitator hanya dapat melihat Riwayat Lead dan Penilaian sesuai cakupan tanggung jawabnya.');return;}
  if(key==='whatsapp'){try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}location.href='/whatsapp/?return=customer-service';return;}
  $('homeTiles').classList.add('hidden');$('metrics').classList.add('hidden');$('workspacePanel').classList.remove('hidden');
  const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS'};

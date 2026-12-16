@@ -156,7 +156,19 @@ async function loadData(access){
    $('leaderboardPanel').classList.remove('hidden');
   }catch(e){console.warn('[Portal CS] Peringkat gagal dimuat:',e.message);}
 
-  // Skor dan grade tidak ditampilkan kepada CS sebelum maupun sesudah handover.\n  $('scorePanel').classList.add('hidden');\n  $('leaderboardPanel').classList.add('hidden');\n }
+  try{
+   const {data:history,error:historyError}=await sb.rpc('hm_lead_quality_history_portal_rows');if(historyError)throw historyError;
+   const rows=(history||[]).filter(x=>x.total_score!==null&&x.total_score!==undefined);
+   const myName=String(profile.name||'').trim().toLowerCase();
+   const mine=rows.filter(x=>String(x.cs_name||x.cs_claimed_by||x.cs||'').trim().toLowerCase()===myName);
+   const myTotal=mine.reduce((sum,x)=>sum+Number(x.total_score||0),0);
+   const {data:teamSummary,error:teamError}=await sb.rpc('hm_lead_quality_team_total_all_areas');if(teamError)throw teamError;const teamRow=Array.isArray(teamSummary)?teamSummary[0]:teamSummary;const teamTotal=Number(teamRow?.total_score||0);const teamCount=Number(teamRow?.scored_leads||0);
+   $('myQualityScore').textContent=mine.length?Math.round(myTotal).toLocaleString('id-ID')+' poin':'0 poin';
+   $('myQualityGrade').textContent=mine.length+' lead dinilai · akumulasi total skor';
+   $('teamQualityScore').textContent=teamCount?Math.round(teamTotal).toLocaleString('id-ID')+' poin':'0 poin';
+   $('teamQualityGrade').textContent=teamCount+' lead dinilai · seluruh area Hello Majesty Bali + Jatim';
+   $('scorePanel').classList.remove('hidden');
+  }catch(e){console.warn('[Portal CS] Score Saya gagal dimuat:',e.message);$('myQualityGrade').textContent='Penilaian belum dapat dimuat.';$('scorePanel').classList.remove('hidden');}
  if(!access.isCS){
   try{
    const {data:ranking,error:rankingError}=await sb.rpc('hm_cs_ranking_all_areas');
@@ -253,7 +265,7 @@ function csLeadCard(x,action=false,quality=null){
  const q=quality||{},hasScore=q.total_score!==null&&q.total_score!==undefined;
  const items=v=>Array.isArray(v)?v:(v==null?[]:[v]);
  const section=(title,v)=>'<div style="margin-top:8px"><b>'+title+'</b><ul style="margin:4px 0;padding-left:18px">'+(items(v).length?items(v).map(a=>'<li>'+esc(typeof a==='string'?a:JSON.stringify(a))+'</li>').join(''):'<li>Belum ada catatan.</li>')+'</ul></div>';
- const score=(quality&&!accessCache?.isCS)?'<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Lead Quality Score</b><strong style="color:var(--gold)">'+(hasScore?Number(q.total_score)+'/100 · Grade '+esc(q.grade):'Menunggu Penilaian')+'</strong></div>'+(hasScore?'<div class="hint" style="margin-top:4px">Confidence: '+esc(q.confidence||'—')+' · Dinilai: '+dateText(q.scored_at)+'</div><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--gold);font-weight:700">Lihat evaluasi & coaching</summary>'+section('Rincian score',Object.entries(q.subscores||{}).map(([k,v])=>k+': '+(v&&typeof v==='object'?(v.score??'—')+'/'+(v.max??'—')+' — '+(v.evidence||''):v)))+section('Hal yang sudah baik',q.good_work)+section('Kesenjangan',q.gaps)+section('Pertanyaan yang terlewat',q.questions_not_explored)+section('Rekomendasi coaching',q.coaching_recommendation)+'<p class="hint">'+esc(q.scope_note||'Penilaian interaksi CS sampai handover ke Sales.')+'</p>'+(accessCache?.isMgmt?'<button type="button" data-rescore="'+esc(q.lead_id||x.lead_id||'')+'" style="margin-top:10px">↻ Evaluasi ulang dengan Rubrik v4</button>':'')+'</details>':'<div class="hint" style="margin-top:4px">Penilaian belum tersedia untuk lead ini.</div>')+'</div>':'';
+ const score=(quality&&(!accessCache?.isCS||!!x.sales_handover_at))?'<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Lead Quality Score</b><strong style="color:var(--gold)">'+(hasScore?Number(q.total_score)+'/100 · Grade '+esc(q.grade):'Menunggu Penilaian')+'</strong></div>'+(hasScore?'<div class="hint" style="margin-top:4px">Confidence: '+esc(q.confidence||'—')+' · Dinilai: '+dateText(q.scored_at)+'</div><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--gold);font-weight:700">Lihat evaluasi & coaching</summary>'+section('Rincian score',Object.entries(q.subscores||{}).map(([k,v])=>k+': '+(v&&typeof v==='object'?(v.score??'—')+'/'+(v.max??'—')+' — '+(v.evidence||''):v)))+section('Hal yang sudah baik',q.good_work)+section('Kesenjangan',q.gaps)+section('Pertanyaan yang terlewat',q.questions_not_explored)+section('Rekomendasi coaching',q.coaching_recommendation)+'<p class="hint">'+esc(q.scope_note||'Penilaian interaksi CS sampai handover ke Sales.')+'</p>'+(accessCache?.isMgmt?'<button type="button" data-rescore="'+esc(q.lead_id||x.lead_id||'')+'" style="margin-top:10px">↻ Evaluasi ulang dengan Rubrik v4</button>':'')+'</details>':'<div class="hint" style="margin-top:4px">Penilaian belum tersedia untuk lead ini.</div>')+'</div>':'';
  const creatorLabel=String(x.content_creator||'').trim();
  const facilitatorLabel=String(x.facilitator_name||'').trim();
  const attribution=[creatorLabel?'Content Creator: '+creatorLabel:'',facilitatorLabel?'Fasilitator: '+facilitatorLabel:''].filter(Boolean).join(' · ')||'Belum tercatat';

@@ -487,6 +487,53 @@ async function saveActiveLeadPhone(){
   }
 }
 
+async function loadLeadIncrementalEditor(){
+  const panel=el('hmLeadEditPanel');
+  if(!panel)return;
+  const c=activeConversation;
+  if(!c?.lead_id){panel.classList.add('hm-hidden');return;}
+  panel.classList.remove('hm-hidden');
+  const ids=['hmEditLeadName','hmEditLeadType','hmEditLeadLocation','hmEditLeadProduct','hmEditLeadBudget','hmEditLeadPreference','hmEditLeadSpecial','hmEditLeadTimeline'];
+  const save=el('hmEditLeadSave'),status=el('hmEditLeadStatus'),lock=el('hmLeadEditLock');
+  panel.querySelectorAll('input,select').forEach(x=>x.disabled=true);
+  save.disabled=true;status.textContent='Memuat data Lead…';
+  try{
+    const {data,error}=await sb.from('leads').select('id,lead_id,customer,need_type,product,budget,timeline,preference,need,initial_data,sales_handover_at,sales_claimed_by').eq('id',c.lead_id).maybeSingle();
+    if(error)throw error;
+    if(!data)throw new Error('Lead terkait tidak ditemukan.');
+    if(activeConversation?.id!==c.id)return;
+    const init=data.initial_data||{};
+    const put=(id,value)=>{const x=el(id);if(x)x.value=value??'';};
+    put('hmEditLeadName',data.customer||c.customer_name||'');
+    put('hmEditLeadType',data.need_type||'INFORMASI');
+    put('hmEditLeadLocation',init.customer_location||'');
+    put('hmEditLeadProduct',data.product||init.product||init.wanted_product||init.device_model||'');
+    put('hmEditLeadBudget',data.budget||init.budget||init.dp_budget||init.expected_price||'');
+    put('hmEditLeadPreference',data.preference||init.preference||'');
+    put('hmEditLeadSpecial',init.special||'');
+    put('hmEditLeadTimeline',data.timeline||init.purchase_timeline||'');
+    const locked=!!(data.sales_handover_at||data.sales_claimed_by||c.sales_claimed_by);
+    lock.textContent=locked?'TERKUNCI — SUDAH HANDOVER':'LEAD TERSIMPAN';
+    panel.querySelectorAll('input,select').forEach(x=>x.disabled=locked);
+    save.disabled=locked;
+    status.textContent=locked?'Data Lead dikunci setelah handover/claim Sales.':'';
+    save.onclick=async()=>{
+      const value=id=>String(el(id)?.value||'').trim();
+      const payload={customer:value('hmEditLeadName'),need_type:value('hmEditLeadType'),customer_location:value('hmEditLeadLocation'),product:value('hmEditLeadProduct'),budget:value('hmEditLeadBudget'),preference:value('hmEditLeadPreference'),special:value('hmEditLeadSpecial'),timeline:value('hmEditLeadTimeline')};
+      Object.keys(payload).forEach(k=>{if(!payload[k])delete payload[k];});
+      if(payload.product)payload.need=payload.product;
+      save.disabled=true;save.textContent='Menyimpan…';status.textContent='';
+      try{
+        const {error:saveError}=await sb.rpc('hm_update_lead_incremental',{p_conversation_id:c.id,p_data:payload});
+        if(saveError)throw saveError;
+        status.textContent='✓ Perubahan tersimpan pada Lead yang sama.';
+        await loadLeadIncrementalEditor();
+      }catch(e){status.textContent=e?.message||'Gagal menyimpan perubahan.';}
+      finally{save.textContent='Simpan Perubahan';if(!locked)save.disabled=false;}
+    };
+  }catch(e){status.textContent='Data Lead gagal dimuat: '+(e?.message||String(e));}
+  finally{if(!save.disabled)panel.querySelectorAll('input,select').forEach(x=>x.disabled=false);}
+}
 async function openCsConversation(cid){
   try{
     const {data,error}=await sb.from('chat_conversations').select('*').eq('id',cid).single();
@@ -499,6 +546,7 @@ async function openCsConversation(cid){
     const c=activeConversation;
     el('hmInbox').classList.add('hm-hidden');el('hmCsConversation').classList.remove('hm-hidden');el('hmCsCustomerName').textContent=c.customer_name||'Customer';el('hmCsOwnership').textContent='🔒 CS Owner: '+(c.claimed_name||'CS');
     await loadActiveLeadPhone();
+    await loadLeadIncrementalEditor();
     const box=el('hmCsMessages');box.innerHTML='';
     const msgs=await sb.from('chat_messages').select('*').eq('conversation_id',cid).order('created_at',{ascending:true});
     if(msgs.error)throw msgs.error;(msgs.data||[]).forEach(m=>addBubble(box,m));

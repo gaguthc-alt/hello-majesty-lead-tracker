@@ -8,7 +8,8 @@
   async function canMoveStock(){
     if(!!window.profile?.is_management)return true;
     const rs=activeRoles();
-    return rs.some(r=>r.startsWith('ADMIN ')&&!r.startsWith('ADMIN STOCKIST '));
+    const assigned=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).some(a=>a&&a.active!==false&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN ')&&!String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN STOCKIST '));
+    return assigned||rs.some(r=>r.startsWith('ADMIN ')&&!r.startsWith('ADMIN STOCKIST '));
   }
   function canSeeFullImei(){const rs=activeRoles();return !!window.profile?.is_management||rs.includes('MANAGEMENT')||rs.includes('FASILITATOR');}
   function displayImei(imei){const value=String(imei||'');if(!value)return '-';return canSeeFullImei()?value:'••••'+value.slice(-4);}

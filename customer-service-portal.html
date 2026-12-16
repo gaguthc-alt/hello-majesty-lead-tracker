@@ -84,7 +84,7 @@ function openCSView(key){
  const host=$('workspaceContent');
  if(key==='active')host.innerHTML=rows.filter(x=>!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x)).join('')||'<div class="empty">Tidak ada lead aktif.</div>';
  else if(key==='handover')host.innerHTML=rows.filter(x=>!x.sales_handover_at&&!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase())).map(x=>csLeadCard(x,true)).join('')||'<div class="empty">Tidak ada lead yang perlu di-handover.</div>';
- else if(key==='history')host.innerHTML=rows.map(x=>csLeadCard(x)).join('')||'<div class="empty">Belum ada riwayat lead.</div>';
+ else if(key==='history'){const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);const visibleHistory=rows.filter(x=>!expiredLead(x)||new Date(x.created_at)>=monthStart);host.innerHTML=visibleHistory.map(x=>csLeadCard(x)).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>';}
  else if(key==='performance'){
  const m=mine.filter(x=>new Date(x.created_at)>=new Date(new Date().getFullYear(),new Date().getMonth(),1));
  const count=s=>m.filter(x=>String(x.sales_result||'').toUpperCase()===s).length;

@@ -15,6 +15,35 @@ h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:5px 0 8px}.muted{color
 button{border:1px solid var(--line);background:#263d5b;color:white;border-radius:11px;padding:10px 14px;font-weight:700;cursor:pointer}button:hover{border-color:var(--gold)}button:disabled{opacity:.5;cursor:wait}.primary{background:#b99b5d;color:#121b2a;border:0}.danger{background:#4a2930;border-color:#79414a}.hidden{display:none!important}.error{color:var(--red);font-size:13px;margin-top:10px}.login{max-width:430px;margin:8vh auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px}.login input{width:100%;margin:6px 0 13px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d192b;color:white}.login label{font-size:12px;color:var(--muted)}.login button{width:100%}.foot{font-size:11px;color:#8193aa;margin-top:20px}
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:16px 13px 36px}.hero{padding:19px}.top{align-items:flex-start}}
 @media(max-width:420px){.tiles{grid-template-columns:1fr}.metric strong{font-size:23px}}
+
+/* HELLO MAJESTY — premium CS portal refinement */
+:root{--gold:#d9c18a;--line:rgba(151,174,204,.22);--panel:#14243b;--panel2:#1a2e49}
+body{background:radial-gradient(ellipse at 50% -12%,rgba(54,83,122,.48),transparent 46%),linear-gradient(180deg,#0b1423 0%,#0a1321 100%)}
+.wrap{max-width:1120px;padding-top:26px}
+.top{margin-bottom:24px}.brand{letter-spacing:.16em;font-size:12px}.sub{letter-spacing:.045em}
+.pill{background:rgba(30,49,75,.88);border-color:rgba(217,193,138,.28);padding:9px 15px;font-weight:650}
+.hero{position:relative;overflow:hidden;padding:28px 30px;border-radius:24px;border-color:rgba(217,193,138,.25);background:linear-gradient(118deg,rgba(32,53,81,.98),rgba(17,34,55,.98) 68%,rgba(28,44,67,.98));box-shadow:0 16px 38px rgba(0,0,0,.16)}
+.hero:after{content:"";position:absolute;right:-54px;top:-105px;width:260px;height:260px;border:1px solid rgba(217,193,138,.12);border-radius:50%;box-shadow:0 0 0 24px rgba(217,193,138,.025),0 0 0 50px rgba(217,193,138,.02);pointer-events:none}
+.hero h1{font-size:clamp(27px,4vw,38px);letter-spacing:-.035em}.hero p{font-size:14px;letter-spacing:.1em;font-weight:700;color:#d7c18e}
+.section{padding:22px;border-radius:22px;background:linear-gradient(145deg,rgba(22,39,62,.98),rgba(17,31,50,.98));border-color:rgba(143,166,197,.2);box-shadow:0 12px 28px rgba(0,0,0,.12)}
+.section h2{font-size:19px;letter-spacing:-.02em;margin-bottom:16px}
+#scorePanel{border-color:rgba(217,193,138,.32);background:linear-gradient(135deg,rgba(33,48,69,.98),rgba(17,33,52,.98))}
+#scorePanel .metric{background:linear-gradient(145deg,rgba(31,50,75,.98),rgba(20,36,57,.98));border-color:rgba(217,193,138,.2);padding:20px;min-height:142px}
+#scorePanel .metric strong{font-size:clamp(26px,3vw,34px);letter-spacing:-.035em;color:#f5e7c5}
+#scorePanel .metric .hint{font-size:12px;line-height:1.5;margin-top:5px}
+#comparisonPanel .metric{padding:18px;background:linear-gradient(145deg,#1b2f49,#14243a);border-color:rgba(143,166,197,.18);min-height:150px}
+#comparisonPanel .metric strong{font-size:27px;letter-spacing:-.025em}
+#comparisonPanel .metric b{font-size:18px;color:#e7d5a8}
+#comparisonPanel>p.hint{margin-top:18px;font-size:12px}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.tile{position:relative;text-align:left;padding:20px 22px;border-radius:18px;background:linear-gradient(145deg,rgba(28,47,72,.98),rgba(18,34,54,.98));border-color:rgba(143,166,197,.2);box-shadow:0 9px 22px rgba(0,0,0,.1)}
+.tile .ico{font-size:21px;display:inline-flex;width:42px;height:42px;align-items:center;justify-content:center;border-radius:13px;background:rgba(217,193,138,.1);border:1px solid rgba(217,193,138,.16)}
+.tile h3{font-size:16px;margin:13px 0 5px;letter-spacing:-.01em}.tile p{font-size:13px;line-height:1.55;max-width:520px}
+.tile:hover{transform:translateY(-3px);border-color:rgba(217,193,138,.55);background:linear-gradient(145deg,#263d5b,#192d47);box-shadow:0 14px 28px rgba(0,0,0,.18)}
+#workspacePanel{margin-top:18px}#workspaceTitle{font-size:20px}
+.foot{margin-top:24px;line-height:1.65;color:#8294aa}
+@media(max-width:760px){.wrap{padding:15px 13px 34px}.hero{padding:22px}.section{padding:18px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:17px}}
+@media(max-width:520px){.tiles{grid-template-columns:1fr}.top{gap:8px}.user{gap:7px}.pill{padding:8px 10px;font-size:11px}.section h2{font-size:17px}#scorePanel .metric{padding:15px;min-height:130px}#comparisonPanel .metric{padding:15px;min-height:142px}}
 </style></head>
 <body>
 <div id="login" class="login">
@@ -26,7 +55,7 @@ button{border:1px solid var(--line);background:#263d5b;color:white;border-radius
 <section class="hero"><div class="sub">PORTAL CUSTOMER SERVICE</div><h1 id="greeting">Selamat bekerja</h1><p id="scopeText">Workspace terintegrasi dengan Hello Majesty Lead Tracker.</p></section>
 <section id="scorePanel" class="section hidden"><h2>⭐ Score Saya</h2><div class="grid" id="scoreCard" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="metric"><small>Total Score Saya</small><strong id="myQualityScore">—</strong><div class="hint" id="myQualityGrade">Memuat total skor…</div></div><div class="metric"><small>Total Score Tim</small><strong id="teamQualityScore">—</strong><div class="hint" id="teamQualityGrade">Memuat total skor tim…</div></div></div></section><section id="comparisonPanel" class="section hidden"><h2 id="comparisonHeading">Kinerja Saya vs Semua Tim</h2><div class="grid" id="comparisonColumns" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div><p class="hint">Periode: bulan berjalan · Semua area Hello Majesty Bali + Jatim.</p></section><section id="leaderboardPanel" class="section hidden"><h2>🏆 Papan Peringkat CS</h2><p class="rank-note">Kompetisi sehat seluruh CS Hello Majesty lintas area. Poin dihitung dari lead tersimpan, handover, dan closing pada bulan berjalan.</p><div id="leaderboard" class="rank-list"></div><div id="myRankSummary" class="rank-stats"></div><p class="rank-note">Rumus poin: 1 poin per lead tersimpan + 2 poin per handover + 5 poin per closing. Jika poin sama, closing lebih banyak menjadi penentu, lalu handover rate. Lead gagal dan expired tetap ditampilkan sebagai evaluasi, bukan pengurang poin.</p></section><div id="metrics" class="grid hidden"><div class="metric"><small>Lead milik saya</small><strong id="myLeads">—</strong></div><div class="metric"><small>Lead aktif</small><strong id="activeLeads">—</strong><div class="hint">Dalam masa aktif 7 hari</div></div><div class="metric"><small>Handover ke Sales</small><strong id="handover">—</strong><div class="hint">Lead yang sudah diserahkan</div></div><div class="metric"><small>Lead bulan ini</small><strong id="monthly">—</strong><div class="hint">Berdasarkan tanggal pembuatan</div></div></div>
 <section id="homeTiles" class="tiles">
-<button class="tile" type="button" data-view="history"><div class="ico">🕘</div><h3>Riwayat Lead</h3><p>Lihat riwayat, status lead, score kualitas CS, dan rekomendasi coaching.</p></button>
+<button class="tile" type="button" data-view="history"><div class="ico">🕘</div><h3>Aktivitas & Evaluasi CS</h3><p>Tinjau hasil penanganan pelanggan, penilaian kualitas layanan, dan arahan pengembangan.</p></button>
 </section>
 <section id="workspacePanel" class="section hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="workspaceTitle">Workspace</h2><button id="workspaceBack" type="button">← Dashboard Portal CS</button></div><div id="workspaceContent"></div></section>
 
@@ -90,7 +119,7 @@ function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return [
 async function openCSView(key){
  if(key==='whatsapp'){try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}location.href='/whatsapp/?return=customer-service';return;}
  $('homeTiles').classList.add('hidden');$('metrics').classList.add('hidden');$('workspacePanel').classList.remove('hidden');
- const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS'};
+ const names={active:'Lead Aktif',handover:'Handover CS',history:'Aktivitas & Evaluasi CS',performance:'Performa Saya',targets:'Target CS'};
  $('workspaceTitle').textContent=names[key]||'Workspace';
  const mine=portalRows.filter(x=>String(x.cs_claimed_by||x.cs||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase());
  const orgIds=assignments.map(x=>x.organization_id).filter(Boolean);

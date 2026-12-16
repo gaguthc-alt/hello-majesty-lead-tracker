@@ -130,15 +130,18 @@ async function loadData(access){
  if(error)throw error;portalRows=data||[];const rows=portalRows,mine=rows.filter(x=>String(x.cs_claimed_by||x.cs||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase());const active=mine.filter(x=>{const t=x.last_inbound_at||x.created_at;return t&&new Date(t).getTime()>Date.now()-7*86400000&&!x.sales_handover_at;});const handovers=mine.filter(x=>!!x.sales_handover_at);const monthly=mine.filter(x=>new Date(x.created_at)>=new Date(monthStart));
  $('myLeads').textContent=mine.length.toLocaleString('id-ID');$('activeLeads').textContent=active.length.toLocaleString('id-ID');$('handover').textContent=handovers.length.toLocaleString('id-ID');$('monthly').textContent=monthly.length.toLocaleString('id-ID');
  if(access.isCS){
-  const allRows=rows,monthRows=a=>a.filter(x=>x.created_at&&new Date(x.created_at)>=new Date(monthStart));
-  const mineMonth=monthRows(mine),allMonth=monthRows(allRows);
-  let claims=[];try{const q=await sb.from('chat_conversations').select('claimed_by,claimed_name,claimed_at').not('claimed_by','is',null).gte('claimed_at',monthStart);if(q.error)throw q.error;claims=q.data||[];}catch(e){console.warn('[Portal CS] Claim CS tidak tersedia:',e.message);}
-  const myClaims=claims.filter(x=>x.claimed_by===session.user.id||String(x.claimed_name||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase()).length;
-  const mineHandover=mineMonth.filter(x=>!!x.sales_handover_at).length,allHandover=allMonth.filter(x=>!!x.sales_handover_at).length;
-  const mineClosing=mineMonth.filter(x=>String(x.sales_result||'').toUpperCase()==='CLOSING').length,allClosing=allMonth.filter(x=>String(x.sales_result||'').toUpperCase()==='CLOSING').length;
+  const {data:allRankRows,error:allRankError}=await sb.rpc('hm_cs_ranking_all_areas');
+  if(allRankError)throw allRankError;
+  const rankRowsForKpi=allRankRows||[];
+  const myRank=rankRowsForKpi.find(x=>String(x.cs_name||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase())||{};
+  const teamMetric=key=>rankRowsForKpi.reduce((sum,x)=>sum+Number(x[key]||0),0);
+  const myClaims=Number(myRank.cs_claim||0),allClaims=teamMetric('cs_claim');
+  const myLeadsCount=Number(myRank.leads||0),allLeadsCount=teamMetric('leads');
+  const myHandover=Number(myRank.handover||0),allHandover=teamMetric('handover');
+  const myClosing=Number(myRank.cs_closing||0),allClosing=teamMetric('cs_closing');
   const kpi=(label,mineValue,allValue)=>'<div class="metric"><small>'+label+'</small><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:7px"><span class="hint">Saya</span><strong>'+Number(mineValue).toLocaleString('id-ID')+'</strong></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-top:1px solid var(--line);padding-top:7px;margin-top:5px"><span class="hint">Semua tim</span><b>'+Number(allValue).toLocaleString('id-ID')+'</b></div><div class="hint">Kontribusi '+(allValue?Math.round(mineValue/allValue*100):0)+'%</div></div>';
   $('comparisonHeading').textContent='Kinerja Saya vs Semua Tim';
-  $('comparisonColumns').innerHTML=kpi('CS Claim Saya',myClaims,claims.length)+kpi('Leads Saya',mineMonth.length,allMonth.length)+kpi('Handover Saya',mineHandover,allHandover)+kpi('CS Closing Saya',mineClosing,allClosing);
+  $('comparisonColumns').innerHTML=kpi('CS Claim Saya',myClaims,allClaims)+kpi('Leads Saya',myLeadsCount,allLeadsCount)+kpi('Handover Saya',myHandover,allHandover)+kpi('CS Closing Saya',myClosing,allClosing);
   $('comparisonPanel').classList.remove('hidden');
   try{
    const {data:ranking,error:rankingError}=await sb.rpc('hm_cs_ranking_all_areas');

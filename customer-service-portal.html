@@ -165,8 +165,20 @@ async function loadData(access){
    $('scorePanel').classList.remove('hidden');
   }catch(e){console.warn('[Portal CS] Score Saya gagal dimuat:',e.message);$('myQualityGrade').textContent='Penilaian belum dapat dimuat.';$('scorePanel').classList.remove('hidden');}
  }
+ if(!access.isCS){
+  try{
+   const {data:ranking,error:rankingError}=await sb.rpc('hm_cs_ranking_all_areas');
+   if(rankingError)throw rankingError;
+   const rankRows=ranking||[];
+   $('leaderboard').innerHTML=rankRows.length?rankRows.map((r,i)=>{
+    return '<tr><td>'+(i+1)+'</td><td>'+esc(r.cs_name)+'</td><td class="score">'+Number(r.total_score||0).toLocaleString('id-ID')+'</td><td>'+Number(r.cs_claim||0).toLocaleString('id-ID')+'</td><td>'+Number(r.leads||0).toLocaleString('id-ID')+'</td><td>'+Number(r.handover||0).toLocaleString('id-ID')+'</td><td>'+Number(r.cs_closing||0).toLocaleString('id-ID')+'</td></tr>';
+   }).join(''):'<tr><td colspan="7" style="text-align:center">Belum ada data kinerja CS bulan ini.</td></tr>';
+   $('leaderboardPanel').classList.remove('hidden');
+  }catch(e){console.warn('[Portal] Peringkat seluruh area gagal dimuat:',e.message);}
+ }
+
 }
-async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));if(access.isFac&&!access.isCS){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('leaderboardPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(el.dataset.view!=='history')el.remove();});}await loadData(access);}
+async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));if(access.isFac&&!access.isCS&&!access.isMgmt){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(el.dataset.view!=='history')el.remove();});}await loadData(access);}
 
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}

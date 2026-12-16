@@ -48,7 +48,46 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(54,83,122,.48),transpar
 .foot{margin-top:24px;line-height:1.65;color:#8294aa}
 @media(max-width:760px){.wrap{padding:15px 13px 34px}.hero{padding:22px}.section{padding:18px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:17px}}
 @media(max-width:520px){.tiles{grid-template-columns:1fr}.top{gap:8px}.user{gap:7px}.pill{padding:8px 10px;font-size:11px}.section h2{font-size:17px}#scorePanel .metric{padding:15px;min-height:130px}#comparisonPanel .metric{padding:15px;min-height:142px}}
-\n.table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:14px}.cs-ranking{width:100%;border-collapse:collapse;min-width:680px;font-size:13px}.cs-ranking th,.cs-ranking td{padding:13px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.cs-ranking th{color:#d9c18a;font-size:11px;letter-spacing:.04em;text-transform:uppercase;background:rgba(217,193,138,.07)}.cs-ranking th:nth-child(2),.cs-ranking td:nth-child(2){text-align:left}.cs-ranking tbody tr:last-child td{border-bottom:0}.cs-ranking tbody tr.mine{background:rgba(217,193,138,.1)}.cs-ranking td:first-child{color:#d9c18a;font-weight:800}.cs-ranking td.score{font-weight:850;color:#f5e7c5}\n</style></head>
+
+ 
+/* Premium CS ranking */
+#leaderboardPanel{overflow:hidden}
+#leaderboardPanel h2{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+#leaderboardPanel .rank-note{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:760px}
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;border:1px solid rgba(214,189,131,.2);border-radius:16px;background:rgba(7,16,29,.28)}
+.cs-ranking{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px}
+.cs-ranking th,.cs-ranking td{padding:14px 10px;text-align:center;border-bottom:1px solid rgba(174,189,208,.12);white-space:nowrap}
+.cs-ranking th{color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;background:rgba(214,189,131,.08)}
+.cs-ranking th:nth-child(1){width:8%}.cs-ranking th:nth-child(2){width:23%;text-align:left}.cs-ranking th:nth-child(3){width:15%}
+.cs-ranking th:nth-child(n+4){width:13.5%}
+.cs-ranking td:nth-child(2){text-align:left;font-weight:650}
+.cs-ranking tbody tr{transition:background .18s ease}
+.cs-ranking tbody tr:hover{background:rgba(255,255,255,.035)}
+.cs-ranking tbody tr.mine{background:rgba(214,189,131,.11)}
+.cs-ranking tbody tr:last-child td{border-bottom:0}
+.cs-ranking td:first-child{color:var(--gold);font-weight:850}
+.cs-ranking td.score{font-weight:900;color:#f5e7c5;font-variant-numeric:tabular-nums}
+.cs-ranking td:not(:nth-child(2)){font-variant-numeric:tabular-nums}
+@media(max-width:650px){
+ .table-wrap{overflow:visible;border:0;background:transparent}
+ .cs-ranking,.cs-ranking tbody{display:block;width:100%}
+ .cs-ranking thead{display:none}
+ .cs-ranking tbody{display:grid;grid-template-columns:1fr;gap:10px}
+ .cs-ranking tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(25,43,67,.96),rgba(16,30,49,.96))}
+ .cs-ranking tbody tr.mine{border-color:rgba(214,189,131,.65);background:linear-gradient(135deg,rgba(65,56,39,.45),rgba(22,39,60,.98))}
+ .cs-ranking td{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border:0;text-align:right!important;white-space:normal;font-size:12px}
+ .cs-ranking td:before{color:var(--muted);font-size:11px;font-weight:550}
+ .cs-ranking td:nth-child(1){grid-column:1/-1;justify-content:flex-start;color:var(--gold);font-weight:850;padding-top:0}
+ .cs-ranking td:nth-child(1):before{content:"RANK"}
+ .cs-ranking td:nth-child(2){grid-column:1/-1;text-align:left!important;font-size:15px;font-weight:800;padding:0 0 9px;border-bottom:1px solid rgba(174,189,208,.15);margin-bottom:4px}
+ .cs-ranking td:nth-child(3):before{content:"TOTAL SCORE"}
+ .cs-ranking td:nth-child(4):before{content:"CS CLAIM"}
+ .cs-ranking td:nth-child(5):before{content:"LEADS"}
+ .cs-ranking td:nth-child(6):before{content:"HANDOVER"}
+ .cs-ranking td:nth-child(7):before{content:"CS CLOSING"}
+ .cs-ranking td.score{color:#f5e7c5;font-size:14px}
+}
+\n</style></head>
 <body>
 <div id="login" class="login">
 <div class="brand">HELLO MAJESTY</div><h1>Portal Customer Service</h1><p class="muted">Masuk menggunakan akun Hello Majesty yang sama dengan Lead Tracker.</p>

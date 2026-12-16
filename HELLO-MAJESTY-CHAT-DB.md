@@ -28,3 +28,8 @@ Production integration for Sambungan WhatsApp in the existing Hello Majesty Lead
 - The WhatsApp review RPC requires an authenticated active CS, verifies the chat is claimed by that user, uses a fixed empty search_path, and is not executable by anon.
 - CS/Sales phone masking remains presentation-only; original numbers remain unchanged in the database.
 - Existing `public.leads` rows, finance, stock, Accurate sync, sales closing, and commission rules are not modified by this integration.
+
+## Incremental CS lead updates
+- A claimed CS may incrementally update customer name, need type, location, product, budget, preference, and timeline while the linked Lead remains with that CS and before Sales handover.
+- Updates use `hm_update_lead_incremental(conversation_id, data)`; only whitelisted descriptive fields are accepted. Empty values are ignored, so partial saves do not erase existing details.
+- The RPC locks the chat and Lead, verifies the authenticated claimed CS and matching Lead ownership, and rejects updates after Sales handover or Sales claim. Lead ID, source attribution, creator attribution, PIC, and workflow status are not editable through this RPC.

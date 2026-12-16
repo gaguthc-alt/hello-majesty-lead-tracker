@@ -1014,7 +1014,7 @@ async function openInventorySoldDetail(){
  const rows=inventoryStock.filter(s=>s.status==='SOLD'&&(!outletSel||s.outlet===outletSel)&&(!catSel||s.category===catSel));
  const title=s=>[String(s.product||'').replace(/\\s+(NEW|SECOND)$/i,'').trim(),s.variant,s.color].filter(Boolean).join(' — ');
  $('mt').textContent='🔴 TERJUAL • '+rows.length+' UNIT';
- $('mb').innerHTML=rows.length?rows.map((s,i)=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+String(i+1).padStart(2,'0')+'. '+esc(title(s))+'</b><b>'+esc(s.outlet||'-')+'</b></div><div class="small">Status: TERJUAL</div><div>IMEI 1: '+esc(canViewFullImei()?(s.imei_1||'-'):maskImei(s.imei_1))+' • Harga Jual: '+esc('Rp'+inventoryNumber(s.asking_price).toLocaleString('id-ID'))+'</div></div>').join(''):'<div class="small">Tidak ada stock yang berstatus TERJUAL untuk filter ini.</div>';
+ $('mb').innerHTML=rows.length?rows.map((s,i)=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+String(i+1).padStart(2,'0')+'. '+esc(title(s))+'</b><b>'+esc(s.outlet||'-')+'</b></div><div class="small">Status: TERJUAL'+(s.grade?' • Grade '+esc(s.grade):'')+'</div><div>IMEI 1: '+esc(canViewFullImei()?(s.imei_1||'-'):maskImei(s.imei_1))+' • Harga Jual: '+esc('Rp'+inventoryNumber(s.asking_price).toLocaleString('id-ID'))+'</div></div>').join(''):'<div class="small">Tidak ada stock yang berstatus TERJUAL untuk filter ini.</div>';
  $('modal').classList.remove('hidden');
 }
 async function openInventoryReturnDetail(){
@@ -1022,7 +1022,7 @@ async function openInventoryReturnDetail(){
  const rows=inventoryStock.filter(s=>s.status==='RETURN'&&(!outletSel||s.outlet===outletSel)&&(!catSel||s.category===catSel));
  const title=s=>[String(s.product||'').replace(/\\s+(NEW|SECOND)$/i,'').trim(),s.variant,s.color].filter(Boolean).join(' — ');
  $('mt').textContent='↩️ RETUR • '+rows.length+' UNIT';
- $('mb').innerHTML=rows.length?rows.map((s,i)=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+String(i+1).padStart(2,'0')+'. '+esc(title(s))+'</b><b>'+esc(s.outlet||'-')+'</b></div><div class="small">Status: RETUR • '+esc(s.return_reason||s.received_source_note||'-')+'</div><div>IMEI 1: '+esc(canViewFullImei()?(s.imei_1||'-'):maskImei(s.imei_1))+' • Harga Jual: '+esc('Rp'+inventoryNumber(s.asking_price).toLocaleString('id-ID'))+'</div></div>').join(''):'<div class="small">Tidak ada stock yang berstatus RETUR untuk filter ini.</div>';
+ $('mb').innerHTML=rows.length?rows.map((s,i)=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+String(i+1).padStart(2,'0')+'. '+esc(title(s))+'</b><b>'+esc(s.outlet||'-')+'</b></div><div class="small">Status: RETUR'+(s.grade?' • Grade '+esc(s.grade):'')+' • '+esc(s.return_reason||s.received_source_note||'-')+'</div><div>IMEI 1: '+esc(canViewFullImei()?(s.imei_1||'-'):maskImei(s.imei_1))+' • Harga Jual: '+esc('Rp'+inventoryNumber(s.asking_price).toLocaleString('id-ID'))+'</div></div>').join(''):'<div class="small">Tidak ada stock yang berstatus RETUR untuk filter ini.</div>';
  $('modal').classList.remove('hidden');
 }
 function renderInventoryDashboardBody(){
@@ -1400,7 +1400,7 @@ function stockCard(s){
  const title=[cleanProduct,s.variant,s.color,suffix].filter(Boolean).join(' — ');
  const photo=s.photo_1?'<img src="'+esc(s.photo_1)+'" alt="Foto unit" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid #ddd;cursor:pointer" onclick="window.open(\''+esc(s.photo_1)+'\',\'_blank\')">':'<div style="width:72px;height:72px;border-radius:10px;border:1px dashed #d0d5dd;display:flex;align-items:center;justify-content:center;font-size:11px;color:#98a2b3">No Foto</div>';
  let meta=[];
- if(c==='IPHONE_SECOND'&&s.grade)meta.push('<b>Grade '+esc(s.grade)+'</b>');
+ if(s.grade)meta.push('<b>Grade '+esc(s.grade)+'</b>');
  if(isSecond&&s.condition)meta.push(esc(s.condition));
  if(c==='IPHONE_SECOND'&&s.battery_health!=null)meta.push('BH '+s.battery_health+'%');
  const imei=canViewFullImei()?(s.imei_1||'-'):maskImei(s.imei_1);

@@ -7914,8 +7914,37 @@ async function salesResult(id){
  mt.textContent='Closing Leads';
  // Lead aktif langsung diarahkan ke form Closing. Tidak ada pilihan hasil;
  // lead yang belum closing tetap ditangani sampai masa aktif 7 hari berakhir.
- mb.innerHTML='<div id="stockBox"><label>🏬 Outlet Penjualan <span style="color:#b91c1c">*wajib</span></label><select id="stockOutlet"><option value="">— Pilih Outlet —</option>'+(outletOpts||'<option value="">Tidak ada outlet yang dapat diakses</option>')+'</select><div class="small">Pilih outlet terlebih dahulu. Produk hanya menampilkan stok READY dari outlet tersebut. Closing tetap tercatat sebagai '+(isStockWalkinClosing?'Walk-In':'Closing Lead')+'.</div><label>📦 Produk / Stock yang Laku <span style="color:#b91c1c">*wajib untuk CLOSING</span></label><select id="ss"><option value="">— Pilih Stock READY —</option>'+opts+'</select><div class="small">Harga List hanya sebagai referensi. Harga Jual Aktual diisi sesuai harga transaksi customer.</div><label>💰 Harga Jual Aktual <span style="color:#b91c1c">*wajib untuk CLOSING</span></label><input id="sap" type="number" min="1" step="1000" placeholder="Contoh: 2100000"><label>📱 No. HP Customer '+(isStockWalkinClosing?'Walk-In':'Lead (opsional)')+' <span style="color:#b91c1c">'+(isStockWalkinClosing?'*wajib':'opsional')+'</span></label><input id="walkinCustomerPhone" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx"><div class="small">Nomor ini akan diperiksa saat Management meninjau pengajuan. Jika cocok dengan Lead Aktif, detail PIC dan sumber akan ditampilkan sebagai bahan verifikasi; pengajuan tetap masuk antrean persetujuan.</div>'+closingCapacityHtml+'<div id="salePriceHint" class="small"></div><label>💳 Pembayaran</label><select id="salePayment">'+paymentOpts+'</select><div id="payLaterBox" class="hidden"><label>🛍️ Provider Pay Later <span style="color:#b91c1c">*wajib</span></label><select id="payLaterProvider">'+payLaterOpts+'</select></div><div id="financeSaleBox" class="hidden" style="margin-top:12px;padding:12px;border:1px solid #ddd;border-radius:10px"><b>💳 DETAIL PEMBAYARAN CUSTOMER</b><div class="small" style="margin-top:4px">Isi hanya nominal cash yang dibayar customer dan tarik tunai jika ada.</div><label>Cash Dibayar Customer</label><input id="financeCashPayment" type="number" min="0" step="1000" value="0" placeholder="Jika ada pembayaran cash"><label>Tarik Tunai Customer</label><input id="financeCashoutAmount" type="number" min="0" step="1000" value="0" placeholder="Contoh: 1000000"></div><div id="saleAccountBox" class="hidden"><label>🏦 Kas / Bank Penerima <span style="color:#b91c1c">*wajib</span></label><select id="saleAccount"><option value="">— Pilih Kas / Bank Penerima —</option>'+accountOptsAll+'</select><div id="saleAccountHint" class="small"></div></div><div style="margin-top:14px;padding-top:12px;border-top:1px solid #eee"><b>👥 SALES TERLIBAT</b><div class="small" style="margin:5px 0 8px">Apakah kamu akan menyertakan Sales lain?</div><div class="row"><button type="button" id="closingSalesNo" class="secondary">Tidak</button><button type="button" id="closingSalesYes" class="secondary">Ya, pilih Sales</button></div><div id="closingSalesPicker" class="hidden" style="margin-top:10px;padding:10px;border:1px solid #ddd;border-radius:10px">'+(salesOpts||'<div class="small">Belum ada Sales lain dengan role aktif di area ini.</div>')+'</div></div></div>'+'<div id="buybackBox" class="hidden" style="margin-top:12px;padding:12px;border:1px solid #16a34a;border-radius:12px"><b>📥 CLOSING JUAL HP — FORM BARANG MASUK</b><div class="small" style="margin:5px 0 8px">Sales otomatis tercatat sebagai Hunter. HP masuk PENDING APPROVAL dan baru menjadi READY setelah disetujui.</div><label>Kategori HP</label><select id="bbCategory" onchange="hmFilterBuybackProducts()"><option value="">Pilih kategori</option><option value="IPHONE_SECOND">iPhone Second</option><option value="ANDROID_SECOND">Android Second</option></select><label>Produk / Model</label><select id="bbProduct" disabled><option value="">Pilih kategori terlebih dahulu</option></select><label>IMEI 1</label><input id="bbImei1" inputmode="numeric" placeholder="15 digit"><label>IMEI 2 / EID (opsional)</label><input id="bbImei2" inputmode="numeric" placeholder="15 digit atau EID 32 digit"><label>Warna</label><input id="bbColor" placeholder="Contoh: Pink / Black"><div id="bbIphoneFields" class="hidden"><label>Grade</label><select id="bbGrade"><option value="">Pilih grade</option><option>A</option><option>B</option><option>C</option></select><label>Battery Health (%)</label><input id="bbBh" type="number" min="0" max="100" placeholder="Contoh: 85"></div><label>Kondisi</label><input id="bbCondition" placeholder="Contoh: normal / ada lecet"><label>Kelengkapan</label><input id="bbCompleteness" placeholder="Unit + box + kabel"><label>Minus</label><textarea id="bbMinus"></textarea><label>Harga Beli dari Customer (Modal)</label><input id="bbCost" type="number" min="1" placeholder="Nominal yang disepakati"><label>Harga Jual Rencana</label><input id="bbPrice" type="number" min="1" placeholder="Harga jual setelah masuk stok"><label>Catatan</label><textarea id="bbNotes" placeholder="Catatan pengecekan / pembayaran customer"></textarea></div> <div id="sob" class="hidden"><label>Keterangan kenapa gagal</label><textarea id="sreason" placeholder="Contoh: budget tidak cocok, customer memilih produk lain...">'+esc(l.objection||'')+'</textarea></div><button id="saveSBtn" class="success">Simpan</button>';
- const updatePriceHint=()=>{const s=rows.find(x=>x.id===$('ss')?.value);if($('salePriceHint'))$('salePriceHint').textContent=s?'Harga List: Rp'+Number(s.asking_price||0).toLocaleString('id-ID')+' • Harga Aktual dapat berbeda.':''};
+ mb.innerHTML='<div id="stockBox"><label>🏬 Outlet Penjualan <span style="color:#b91c1c">*wajib</span></label><select id="stockOutlet"><option value="">— Pilih Outlet —</option>'+(outletOpts||'<option value="">Tidak ada outlet yang dapat diakses</option>')+'</select><div class="small">Pilih outlet terlebih dahulu. Produk hanya menampilkan stok READY dari outlet tersebut. Closing tetap tercatat sebagai '+(isStockWalkinClosing?'Walk-In':'Closing Lead')+'.</div><div id="closingItems"><div class="closingProductRow" data-index="0" style="border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0"><b>Produk 1</b><label>📦 Produk / Stock yang Laku <span style="color:#b91c1c">*wajib</span></label><select id="ss" class="closingStockSelect"><option value="">— Pilih Stock READY —</option>'+opts+'</select><label>💰 Harga Jual Aktual <span style="color:#b91c1c">*wajib</span></label><input id="sap" class="closingSalePrice" type="number" min="1" step="1000" placeholder="Contoh: 2100000"><div class="small closingItemHint"></div></div></div>'+(!isStockWalkinClosing?'<button type="button" id="addClosingProduct" class="secondary" style="width:100%">＋ Tambah Produk</button>':'')+'<div class="small">Harga List hanya sebagai referensi. Setiap unit memiliki harga jual aktual sendiri. Metode pembayaran berlaku untuk seluruh produk.</div><div id="closingGrandTotal" class="box" style="margin:10px 0;padding:12px;background:#f8fafc"><b>Total Tagihan: Rp0</b></div><label>📱 No. HP Customer '+(isStockWalkinClosing?'Walk-In':'Lead (opsional)')+' <span style="color:#b91c1c">'+(isStockWalkinClosing?'*wajib':'opsional')+'</span></label><input id="walkinCustomerPhone" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx"><div class="small">Nomor ini akan diperiksa saat Management meninjau pengajuan. Jika cocok dengan Lead Aktif, detail PIC dan sumber akan ditampilkan sebagai bahan verifikasi; pengajuan tetap masuk antrean persetujuan.</div>'+closingCapacityHtml+'<div id="salePriceHint" class="small"></div><label>💳 Pembayaran</label><select id="salePayment">'+paymentOpts+'</select><div id="payLaterBox" class="hidden"><label>🛍️ Provider Pay Later <span style="color:#b91c1c">*wajib</span></label><select id="payLaterProvider">'+payLaterOpts+'</select></div><div id="financeSaleBox" class="hidden" style="margin-top:12px;padding:12px;border:1px solid #ddd;border-radius:10px"><b>💳 DETAIL PEMBAYARAN CUSTOMER</b><div class="small" style="margin-top:4px">Isi hanya nominal cash yang dibayar customer dan tarik tunai jika ada.</div><label>Cash Dibayar Customer</label><input id="financeCashPayment" type="number" min="0" step="1000" value="0" placeholder="Jika ada pembayaran cash"><label>Tarik Tunai Customer</label><input id="financeCashoutAmount" type="number" min="0" step="1000" value="0" placeholder="Contoh: 1000000"></div><div id="saleAccountBox" class="hidden"><label>🏦 Kas / Bank Penerima <span style="color:#b91c1c">*wajib</span></label><select id="saleAccount"><option value="">— Pilih Kas / Bank Penerima —</option>'+accountOptsAll+'</select><div id="saleAccountHint" class="small"></div></div><div style="margin-top:14px;padding-top:12px;border-top:1px solid #eee"><b>👥 SALES TERLIBAT</b><div class="small" style="margin:5px 0 8px">Apakah kamu akan menyertakan Sales lain?</div><div class="row"><button type="button" id="closingSalesNo" class="secondary">Tidak</button><button type="button" id="closingSalesYes" class="secondary">Ya, pilih Sales</button></div><div id="closingSalesPicker" class="hidden" style="margin-top:10px;padding:10px;border:1px solid #ddd;border-radius:10px">'+(salesOpts||'<div class="small">Belum ada Sales lain dengan role aktif di area ini.</div>')+'</div></div></div>'+'<div id="buybackBox" class="hidden" style="margin-top:12px;padding:12px;border:1px solid #16a34a;border-radius:12px"><b>📥 CLOSING JUAL HP — FORM BARANG MASUK</b><div class="small" style="margin:5px 0 8px">Sales otomatis tercatat sebagai Hunter. HP masuk PENDING APPROVAL dan baru menjadi READY setelah disetujui.</div><label>Kategori HP</label><select id="bbCategory" onchange="hmFilterBuybackProducts()"><option value="">Pilih kategori</option><option value="IPHONE_SECOND">iPhone Second</option><option value="ANDROID_SECOND">Android Second</option></select><label>Produk / Model</label><select id="bbProduct" disabled><option value="">Pilih kategori terlebih dahulu</option></select><label>IMEI 1</label><input id="bbImei1" inputmode="numeric" placeholder="15 digit"><label>IMEI 2 / EID (opsional)</label><input id="bbImei2" inputmode="numeric" placeholder="15 digit atau EID 32 digit"><label>Warna</label><input id="bbColor" placeholder="Contoh: Pink / Black"><div id="bbIphoneFields" class="hidden"><label>Grade</label><select id="bbGrade"><option value="">Pilih grade</option><option>A</option><option>B</option><option>C</option></select><label>Battery Health (%)</label><input id="bbBh" type="number" min="0" max="100" placeholder="Contoh: 85"></div><label>Kondisi</label><input id="bbCondition" placeholder="Contoh: normal / ada lecet"><label>Kelengkapan</label><input id="bbCompleteness" placeholder="Unit + box + kabel"><label>Minus</label><textarea id="bbMinus"></textarea><label>Harga Beli dari Customer (Modal)</label><input id="bbCost" type="number" min="1" placeholder="Nominal yang disepakati"><label>Harga Jual Rencana</label><input id="bbPrice" type="number" min="1" placeholder="Harga jual setelah masuk stok"><label>Catatan</label><textarea id="bbNotes" placeholder="Catatan pengecekan / pembayaran customer"></textarea></div> <div id="sob" class="hidden"><label>Keterangan kenapa gagal</label><textarea id="sreason" placeholder="Contoh: budget tidak cocok, customer memilih produk lain...">'+esc(l.objection||'')+'</textarea></div><button id="saveSBtn" class="success">Simpan</button>';
+ let closingProductCount=1;
+ const updatePriceHint=()=>{
+   let total=0;
+   document.querySelectorAll('.closingProductRow').forEach((row)=>{
+     const select=row.querySelector('.closingStockSelect'),price=row.querySelector('.closingSalePrice');
+     const stock=rows.find(x=>String(x.id)===String(select?.value||''));
+     const hint=row.querySelector('.closingItemHint');
+     if(hint)hint.textContent=stock?'Harga List: Rp'+Number(stock.asking_price||0).toLocaleString('id-ID'):'';
+     total+=Math.max(Number(price?.value||0),0);
+   });
+   const totalEl=$('closingGrandTotal');
+   if(totalEl)totalEl.innerHTML='<b>Total Tagihan: Rp'+total.toLocaleString('id-ID')+'</b>';
+ };
+ const addClosingProductRow=()=>{
+   if(closingProductCount>=10)return alert('Maksimal 10 unit dalam satu closing.');
+   const idx=closingProductCount++;
+   const outlet=String($('stockOutlet')?.value||'').trim();
+   const options=stockOptsFor(outlet);
+   const row=document.createElement('div');
+   row.className='closingProductRow';row.dataset.index=String(idx);
+   row.style.cssText='border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0';
+   row.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>Produk '+(idx+1)+'</b><button type="button" class="secondary removeClosingProduct">Hapus</button></div><label>📦 Produk / Stock yang Laku</label><select id="ss_'+idx+'" class="closingStockSelect"><option value="">— Pilih Stock READY —</option>'+options+'</select><label>💰 Harga Jual Aktual</label><input id="sap_'+idx+'" class="closingSalePrice" type="number" min="1" step="1000" placeholder="Harga unit ini"><div class="small closingItemHint"></div>';
+   $('closingItems')?.appendChild(row);
+   updatePriceHint();
+ };
+ $('addClosingProduct')?.addEventListener('click',addClosingProductRow);
+ $('closingItems')?.addEventListener('click',e=>{if(e.target?.classList?.contains('removeClosingProduct')){e.target.closest('.closingProductRow')?.remove();document.querySelectorAll('.closingProductRow').forEach((r,i)=>{const b=r.querySelector('b');if(b)b.textContent='Produk '+(i+1);});updatePriceHint();}});
+ $('closingItems')?.addEventListener('change',e=>{if(e.target?.classList?.contains('closingStockSelect')){updatePriceHint();updatePaymentAccount();}});
+ $('closingItems')?.addEventListener('input',e=>{if(e.target?.classList?.contains('closingSalePrice'))updatePriceHint();});
+
  const updatePaymentAccount=()=>{
    const sel=$('salePayment'), box=$('saleAccountBox'), acc=$('saleAccount'), hint=$('saleAccountHint'), plBox=$('payLaterBox'), financeBox=$('financeSaleBox');
    if(!sel||!box||!acc)return;
@@ -7975,11 +8004,10 @@ async function salesResult(id){
    if(initialStockSelect&&initialStockOutlet&&initialStockId)initialStockSelect.value=initialStockId;
    stockOutletSelect.onchange=()=>{
      const outlet=String(stockOutletSelect.value||'').trim();
-     const stockSelect=$('ss');
-     if(stockSelect){
+     document.querySelectorAll('.closingStockSelect').forEach(stockSelect=>{
        stockSelect.innerHTML='<option value="">— Pilih Stock READY dari '+esc(outlet||'outlet')+' —</option>'+stockOptsFor(outlet);
        stockSelect.value='';
-     }
+     });
      updatePriceHint();updatePaymentAccount();
    };
  }
@@ -8447,7 +8475,20 @@ async function saveS(id){
      updatePriceHint();
      return alert('Outlet unit berubah. Pilih ulang outlet dan stok yang sesuai.');
    }
-   const salePrice=Number($('sap')?.value||0);
+   const closingRows=[...document.querySelectorAll('.closingProductRow')];
+   const isMultiProduct=closingRows.length>1;
+   const multiItems=closingRows.map(row=>({
+     stock_id:String(row.querySelector('.closingStockSelect')?.value||''),
+     sale_price:Number(row.querySelector('.closingSalePrice')?.value||0)
+   }));
+   if(isMultiProduct){
+     if(multiItems.some(x=>!x.stock_id))return alert('Pilih unit READY untuk setiap produk.');
+     if(multiItems.some(x=>!x.sale_price||x.sale_price<=0))return alert('Isi harga jual aktual untuk setiap unit.');
+     if(new Set(multiItems.map(x=>x.stock_id)).size!==multiItems.length)return alert('Unit stok yang sama tidak boleh dipilih dua kali.');
+   }
+   const stockId=multiItems[0]?.stock_id||'';
+   const salePrice=multiItems[0]?.sale_price||0;
+   if(!stockId)return alert('Untuk CLOSING, wajib pilih produk/stock yang laku.');
    if(!salePrice)return alert('Untuk CLOSING, Harga Jual Aktual wajib diisi.');
    const teamMemberIds=[...document.querySelectorAll('.closingSalesMember:checked')].map(x=>x.value);
    const paymentMode=$('salePayment')?.value||'PIUTANG';
@@ -8469,6 +8510,39 @@ async function saveS(id){
    const selectedSalesOutlet=String($('stockOutlet')?.value||'').trim();
    const allowedSalesOutlets=Array.isArray(window.hmClosingSalesOutlets)?window.hmClosingSalesOutlets:[];
    if(!selectedSalesOutlet||!allowedSalesOutlets.some(o=>String(o).toLowerCase()===selectedSalesOutlet.toLowerCase()))return alert('Pilih outlet penjualan yang termasuk area kerja Anda.');
+   if(isMultiProduct){
+     for(const item of multiItems){
+       const check=await sb.from('stock_units').select('id,status,outlet').eq('id',item.stock_id).maybeSingle();
+       if(check.error)return alert('Status stok gagal diperiksa: '+check.error.message);
+       if(!check.data||String(check.data.status).toUpperCase()!=='READY')return alert('Salah satu unit sudah tidak READY. Muat ulang stok dan periksa kembali.');
+       if(String(check.data.outlet||'').trim().toLowerCase()!==selectedSalesOutlet.toLowerCase())return alert('Semua unit harus berasal dari outlet penjualan yang sama.');
+     }
+     const multi=await sb.rpc('hm_set_multi_product_sales_closing',{
+       p_lead_id:String(leadRow?.lead_id||leadId),p_outlet:selectedSalesOutlet,p_items:multiItems,
+       p_team_member_ids:teamMemberIds,p_payment_account_id:paymentAccount,
+       p_payment_method_id:paymentMethod,p_pay_now:payNow
+     });
+     if(multi.error)return alert('Closing multi-produk gagal: '+multi.error.message);
+     const result=multi.data||{};
+     const saleIds=Array.isArray(result.sale_ids)?result.sale_ids:[];
+     for(let i=0;i<saleIds.length;i++){
+       const item=multiItems[i];
+       try{
+         const meta=await sb.from('stock_units').select('source_type,partner_name').eq('id',item.stock_id).maybeSingle();
+         const src=String(meta.data?.source_type||'').toUpperCase(),partner=String(meta.data?.partner_name||'');
+         const consignment=['STOCKIST','MAJESTY_CELL'].includes(src)&&/^(majesty cell|majesty gadget|majesty store)$/i.test(partner.trim());
+         await sb.functions.invoke('accurate-sync',{body:{action:consignment?'sync_consign_journal':'sync_sale',sale_id:saleIds[i]}});
+       }catch(syncError){console.warn('[HM Accurate] Multi-product sync perlu diperiksa Management:',saleIds[i],syncError);}
+       try{if(typeof cleanupSoldStockPhotos==='function')await cleanupSoldStockPhotos(item.stock_id);}catch(photoError){console.warn('[HM] Foto unit terjual belum dibersihkan:',photoError);}
+     }
+     const lines=['✅ *CLOSING LEAD BERHASIL*','', 'Customer: '+(leadRow?.customer||'-'),
+       'Outlet: '+selectedSalesOutlet,'Sales: '+(profile?.name||'-'),
+       ...multiItems.map((item,i)=>{const opt=document.querySelector('.closingProductRow:nth-child('+(i+1)+') .closingStockSelect')?.selectedOptions?.[0];return (i+1)+'. '+String(opt?.textContent||'Produk').replace(/\\s*•\\s*List.*$/,'').trim()+' — Rp'+item.sale_price.toLocaleString('id-ID');}),
+       'Total '+multiItems.length+' unit: Rp'+Number(result.total_amount||0).toLocaleString('id-ID'),
+       'Pembayaran: '+paymentLabel,'Status: *CLOSING TERCATAT*','','— *HELLO MAJESTY*','_Built on Trust._'];
+     window.location.href='https://wa.me/?text='+encodeURIComponent(lines.join(String.fromCharCode(10)));
+     closeModal();await loadLeads();showHistory('CLOSING');return;
+   }
    try{
      x=await sb.rpc('hm_set_sales_closing_with_payment_for_outlet',{
        p_lead_id:String(leadRow?.lead_id||leadId),p_stock_id:stockId,p_sale_price:salePrice,p_outlet:selectedSalesOutlet,p_team_member_ids:teamMemberIds,

@@ -8486,9 +8486,9 @@ async function saveS(id){
      if(multiItems.some(x=>!x.sale_price||x.sale_price<=0))return alert('Isi harga jual aktual untuk setiap unit.');
      if(new Set(multiItems.map(x=>x.stock_id)).size!==multiItems.length)return alert('Unit stok yang sama tidak boleh dipilih dua kali.');
    }
-   const stockId=multiItems[0]?.stock_id||'';
+   const selectedMultiStockId=multiItems[0]?.stock_id||'';
    const salePrice=multiItems[0]?.sale_price||0;
-   if(!stockId)return alert('Untuk CLOSING, wajib pilih produk/stock yang laku.');
+   if(!selectedMultiStockId)return alert('Untuk CLOSING, wajib pilih produk/stock yang laku.');
    if(!salePrice)return alert('Untuk CLOSING, Harga Jual Aktual wajib diisi.');
    const teamMemberIds=[...document.querySelectorAll('.closingSalesMember:checked')].map(x=>x.value);
    const paymentMode=$('salePayment')?.value||'PIUTANG';

@@ -63,7 +63,11 @@ async function loadInventoryData(){
   window.hmCanContentCreator=inventoryCanContentCreator;
 
   await Promise.all(permissionJobs);
-  const stockView=(profile?.is_management||isDeveloper)?'stock_management':(inventoryCanFacilitator?'stock_facilitator':(isPartner?'stockist_inventory':'stock_catalog'));
+  const hasSalesInventoryRole=activeInventoryRoles.includes('SALES')||activeInventoryRoles.includes('SALES CORE');
+  // Sales selalu memakai katalog stok area. RLS stock_units_area_ready_visibility dan
+  // stock_units_area_team_select tetap membatasi hasil pada organisasi area yang ditugaskan.
+  // Jangan arahkan Sales multi-role ke stock_facilitator hanya karena flag akses legacy.
+  const stockView=(profile?.is_management||isDeveloper)?'stock_management':(isPartner?'stockist_inventory':(hasSalesInventoryRole?'stock_catalog':(inventoryCanFacilitator?'stock_facilitator':'stock_catalog')));
   const stockQuery=sb.from(stockView).select('*').order('status').order('received_at',{ascending:false});
   // RLS tetap menjadi satu-satunya penentu stock pool yang boleh terlihat; tidak menambahkan filter outlet di client.
   // Master produk tidak diperlukan saat membuka daftar stok; dimuat hanya ketika tab Produk dipilih.

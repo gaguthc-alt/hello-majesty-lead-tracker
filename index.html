@@ -2317,16 +2317,34 @@ async function openTeamCommissionDetails(encodedName){
      ['Komisi',rp(x.commission)]
    ].filter(([,v])=>v!==null&&v!==undefined&&String(v).trim()!=='');
    const dateLabel=isPerformance?'Periode '+new Date(monthStart+'T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'}):new Date(x.sold_at).toLocaleString('id-ID');
-   return '<div class="lead"><div class="row" style="justify-content:space-between"><b>'+esc(x.commission_type)+'</b><b>'+rp(x.commission)+'</b></div>'+
+   return '<div class="lead hm-team-commission-detail" data-hm-commission-type="'+esc(x.commission_type)+'" style="display:none"><div class="row" style="justify-content:space-between"><b>'+esc(x.commission_type)+'</b><b>'+rp(x.commission)+'</b></div>'+
      '<div class="small" style="margin-top:5px">'+dateLabel+'</div>'+
      fields.map(([k,v])=>'<div class="small" style="margin-top:4px;'+(k==='Rumus'?'line-height:1.45;white-space:normal':'')+'"><b>'+esc(k)+':</b> '+esc(v)+'</div>').join('')+
      '</div>';
  }).join('');
+ const groupedTypes=[...new Set(allRows.map(x=>x.commission_type))];
+ window.hmOpenTeamCommissionType=function(encodedType){
+   const type=decodeURIComponent(encodedType||''),host=document.getElementById('hmTeamCommissionTransactions');
+   if(!host)return;
+   document.querySelectorAll('.hm-team-commission-detail').forEach(el=>{el.style.display=el.getAttribute('data-hm-commission-type')===type?'block':'none';});
+   host.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><b>Transaksi • '+esc(type)+'</b><button class="secondary" type="button" onclick="window.hmCloseTeamCommissionType()">← Kembali ke jenis komisi</button></div>';
+ };
+ window.hmCloseTeamCommissionType=function(){
+   document.querySelectorAll('.hm-team-commission-detail').forEach(el=>el.style.display='none');
+   const host=document.getElementById('hmTeamCommissionTransactions');if(host)host.innerHTML='';
+ };
+ const summaryCards=groupedTypes.map(type=>{
+   const list=allRows.filter(x=>x.commission_type===type),total=list.reduce((s,x)=>s+Number(x.commission||0),0);
+   const formula=formulaByType[type]||'Mengikuti aturan komisi untuk komponen ini';
+   return '<button class="lead" type="button" style="display:block;width:100%;text-align:left;cursor:pointer;margin:8px 0" onclick="window.hmOpenTeamCommissionType(encodeURIComponent('+JSON.stringify(type)+'))"><div class="row" style="justify-content:space-between;gap:8px"><b>'+esc(type)+'</b><b>'+rp(total)+'</b></div><div class="small" style="margin-top:5px">'+esc(formula)+'</div><div class="small" style="margin-top:5px;color:#667085">'+list.length+' rincian · Ketuk untuk melihat transaksi ↗</div></button>';
+ }).join('');
  $('mt').textContent='🔎 Rincian Komisi • '+name;
  $('mb').innerHTML=
    '<div class="box"><h3 style="margin-top:0">'+esc(name)+'</h3>'+
-   '<div class="small">Rincian komisi bulan '+new Date(monthStart+'T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</div></div>'+
-   '<div class="box">'+(details||'<div class="small">Tidak ada rincian komisi untuk anggota ini pada periode tersebut.</div>')+'</div>'+
+   '<div class="small">Ringkasan komisi bulan '+new Date(monthStart+'T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</div></div>'+
+   '<div class="box"><h3 style="margin-top:0">Jenis Komisi</h3>'+(summaryCards||'<div class="small">Tidak ada komisi untuk anggota ini pada periode tersebut.</div>')+'</div>'+
+   '<div class="box" id="hmTeamCommissionTransactions"></div>'+
+   '<div style="display:none">'+details+'</div>'+
    '<div class="box">'+back+'</div>';
  if(hmActiveMainMenu==='Komisi Tim'){
    const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');

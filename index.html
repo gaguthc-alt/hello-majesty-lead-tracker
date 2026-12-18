@@ -2272,13 +2272,13 @@ async function openTeamCommissionDetails(encodedName){
  const back='<button class="btn" onclick="window.openFinanceSection(\'payroll\')">← Kembali ke Komisi Tim</button>';
  const performanceTypes=new Set(['CS Handover','Content Creator','Fasilitator']);
  const formulaByType={
-   'CS Handover':'(Leads Saya ÷ Target Leads Outlet) × (Handover Saya ÷ Target Handover Outlet) × 10% × Laba Aktual Outlet',
+   'CS Handover':'(Leads Saya ÷ Target Leads Area) × (Handover Saya ÷ Target Handover Area) × 10% × Laba Aktual Area',
    'CS Closing':'5% × laba transaksi yang memenuhi syarat CS Closing',
    'Sales Closing':'10% × laba transaksi yang memenuhi syarat Sales Closing, dibagi sesuai anggota tim closing',
    'Freelance Internal':'30% × laba transaksi Freelance Internal',
    'Hunter':monthStart>='2026-12-01'?'5% laba Hunter Hello Majesty Jatim; 10% laba Hunter Hello Majesty Bali, dibagi rata jika lebih dari satu Hunter':'10% × laba unit yang di-hunt dan berhasil SOLD',
    'Checker':'5% × laba positif unit yang diperiksa dan berhasil SOLD',
-   'Content Creator':'(Leads dari Konten Saya ÷ Target Leads Outlet) × 10% × Laba Aktual Outlet',
+   'Content Creator':'(Leads dari Konten Saya ÷ Target Leads Area) × 10% × Laba Aktual Area',
    'Fasilitator':'(Leads ÷ Target Leads) × (Handover Tim ÷ Target Handover) × (Unit Terjual ÷ Target Unit) × (Laba Aktual Outlet ÷ Target Laba Outlet) × 10% × Laba Aktual Outlet',
    'Service Closing':'Sesuai aturan komisi Service Closing pada transaksi'
  };

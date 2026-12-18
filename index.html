@@ -2171,7 +2171,7 @@ async function openTeamCommissionDetails(encodedName){
  const name=decodeURIComponent(encodedName||'');
  const monthStart=window._teamCommissionMonthStart||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'})();
  const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
- const [detailResult,reportResult,contentClosingResult]=await Promise.all([
+ const [detailResult,reportResult,contentClosingResult,contentClosingDetailResult]=await Promise.all([
    sb.rpc('management_team_commission_details_scoped',{p_month_start:monthStart,p_team_name:name}),
    sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart}),
    monthStart>='2026-12-01'?sb.rpc('management_content_closing_commission_report_v1',{p_month_start:monthStart}):Promise.resolve({data:[],error:null}),

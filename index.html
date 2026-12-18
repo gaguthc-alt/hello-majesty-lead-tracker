@@ -2278,7 +2278,7 @@ async function openTeamCommissionDetails(encodedName){
    'Freelance Internal':'30% × laba transaksi Freelance Internal',
    'Hunter':monthStart>='2026-12-01'?'5% laba Hunter Hello Majesty Jatim; 10% laba Hunter Hello Majesty Bali, dibagi rata jika lebih dari satu Hunter':'10% × laba unit yang di-hunt dan berhasil SOLD',
    'Checker':'5% × laba positif unit yang diperiksa dan berhasil SOLD',
-   'Content Creator':'(WA yang saya hasilkan ÷ Target WA Outlet) × 10% × Laba Aktual Outlet',
+   'Content Creator':'(Leads dari Konten Saya ÷ Target Leads Outlet) × 10% × Laba Aktual Outlet',
    'Fasilitator':'(Leads ÷ Target Leads) × (Handover Tim ÷ Target Handover) × (Unit Terjual ÷ Target Unit) × (Laba Aktual Outlet ÷ Target Laba Outlet) × 10% × Laba Aktual Outlet',
    'Service Closing':'Sesuai aturan komisi Service Closing pada transaksi'
  };
@@ -2374,7 +2374,7 @@ async function openCommission(){
   const currentMonth=iso(currentStart),previousMonth=iso(previousStart);
   const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
   const roleFormula={
-    'Content Creator':'Komisi berdasarkan kontribusi WA pribadi sesuai ketentuan target outlet.',
+    'Content Creator':'Komisi berdasarkan jumlah Leads dari konten pribadi sesuai target Leads outlet.',
     'CS Handover':'Komisi berdasarkan handover pribadi sesuai ketentuan target outlet.',
     'CS Closing':'Komisi dari transaksi yang mencatat saya sebagai CS Closing.',
     'Sales':'Komisi dari laba closing pribadi.',
@@ -2502,7 +2502,7 @@ async function openCommission(){
       };
       const ownDetails=roles.map((x,index)=>{
         let detail='';
-        if(x.role==='Content Creator')detail='Aktivitas pribadi: '+Number(x.actual||0).toLocaleString('id-ID')+' WA masuk';
+        if(x.role==='Content Creator')detail='Aktivitas pribadi: '+Number(x.actual||0).toLocaleString('id-ID')+' Leads';
         else if(x.role==='CS Handover')detail='Aktivitas pribadi: '+Number(x.actual||0).toLocaleString('id-ID')+' handover';
         else if(x.role==='Sales')detail='Laba closing pribadi: '+rp(x.actual);
         else if(x.role==='CS Closing')detail='Komisi transaksi pribadi sebagai CS Closing';

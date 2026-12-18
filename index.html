@@ -2174,12 +2174,20 @@ async function openTeamCommissionDetails(encodedName){
  const [detailResult,reportResult,contentClosingResult]=await Promise.all([
    sb.rpc('management_team_commission_details_scoped',{p_month_start:monthStart,p_team_name:name}),
    sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart}),
-   monthStart>='2026-12-01'?sb.rpc('management_content_closing_commission_report_v1',{p_month_start:monthStart}):Promise.resolve({data:[],error:null})
+   monthStart>='2026-12-01'?sb.rpc('management_content_closing_commission_report_v1',{p_month_start:monthStart}):Promise.resolve({data:[],error:null}),
+   monthStart>='2026-12-01'?sb.rpc('management_content_closing_commission_details_v1',{p_month_start:monthStart,p_team_name:name}):Promise.resolve({data:[],error:null})
  ]);
  if(detailResult.error)return alert('Rincian komisi error: '+detailResult.error.message);
  if(reportResult.error)return alert('Rekap komisi error: '+reportResult.error.message);
  if(contentClosingResult.error)return alert('Rincian Content Closing error: '+contentClosingResult.error.message);
+ if(contentClosingDetailResult.error)return alert('Detail transaksi Content Closing error: '+contentClosingDetailResult.error.message);
  const rows=detailResult.data||[];
+ const contentClosingRows=(contentClosingDetailResult.data||[]).map(x=>({
+   commission_type:'Content Closing',sale_id:x.lead_id,sold_at:x.sold_at,
+   outlet:x.outlet,product_name:x.product_name,customer_name:x.customer_name,
+   cs:null,cs_closing:null,sales:null,hunter:null,gross_profit:Number(x.gross_profit||0),
+   commission:Number(x.commission||0),content_lead_id:x.lead_id
+ }));
  const report=(reportResult.data||[]).find(x=>x.name===name);
  const componentTargets=report?[
    {type:'CS Handover',amount:Number(report.cs_commission||0),profit:0},
@@ -2199,7 +2207,7 @@ async function openTeamCommissionDetails(encodedName){
    const missing=Math.round((t.amount-existing)*100)/100;
    if(missing>0.01)fallback.push({commission_type:t.type,sale_id:null,sold_at:monthStart+'T00:00:00',product_name:'Ringkasan komisi '+t.type,customer_name:'-',cs:null,cs_closing:null,sales:null,hunter:null,gross_profit:0,commission:missing,is_summary:true});
  });
- const allRows=[...rows,...fallback];
+ const allRows=[...rows,...contentClosingRows,...fallback];
  // Tampilkan pencapaian personal CS pada kartu komisi Handover.
  let handoverAchievement=null;
  if(report&&report.outlet){

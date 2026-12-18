@@ -208,6 +208,24 @@
     });
     html+='</tbody></table></div></div>';
     host.innerHTML=html;
+    // Android Chrome fallback: keep the first column pinned by translating its cells
+    // by the horizontal scroll offset. This avoids inconsistent sticky table-cell behavior.
+    const commissionScroller=host.querySelector('.hm-team-commission-scroll');
+    if(commissionScroller){
+      const pinCommissionNames=()=>{
+        const offset=commissionScroller.scrollLeft||0;
+        commissionScroller.querySelectorAll('.hm-team-commission-table tr:not(.hm-team-outlet) > th:first-child,.hm-team-commission-table tr.hm-team-person > td:first-child').forEach(cell=>{
+          cell.style.position='relative';
+          cell.style.zIndex=cell.tagName==='TH'?'60':'40';
+          cell.style.transform=offset?'translate3d('+offset+'px,0,0)':'none';
+          cell.style.willChange=offset?'transform':'auto';
+          cell.style.backgroundColor=cell.tagName==='TH'?'#203b5b':(cell.parentElement.matches(':nth-child(odd)')?'#f8fafc':'#fff');
+          cell.style.boxShadow='3px 0 7px rgba(15,23,42,.18)';
+        });
+      };
+      commissionScroller.addEventListener('scroll',pinCommissionNames,{passive:true});
+      pinCommissionNames();
+    }
     const tableWrap=host.querySelector('.hm-team-commission-wrap');
     if(tableWrap){
       tableWrap.addEventListener('click',ev=>{

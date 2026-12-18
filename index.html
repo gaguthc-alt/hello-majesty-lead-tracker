@@ -2336,7 +2336,7 @@ async function openTeamCommissionDetails(encodedName){
  const summaryCards=groupedTypes.map(type=>{
    const list=allRows.filter(x=>x.commission_type===type),total=list.reduce((s,x)=>s+Number(x.commission||0),0);
    const formula=formulaByType[type]||'Mengikuti aturan komisi untuk komponen ini';
-   return '<button class="lead" type="button" style="display:block;width:100%;text-align:left;cursor:pointer;margin:8px 0" onclick="window.hmOpenTeamCommissionType(encodeURIComponent('+JSON.stringify(type)+'))"><div class="row" style="justify-content:space-between;gap:8px"><b>'+esc(type)+'</b><b>'+rp(total)+'</b></div><div class="small" style="margin-top:5px">'+esc(formula)+'</div><div class="small" style="margin-top:5px;color:#667085">'+list.length+' rincian · Ketuk untuk melihat transaksi ↗</div></button>';
+   return '<button class="lead" type="button" data-hm-commission-type="'+esc(type)+'" style="display:block;width:100%;text-align:left;cursor:pointer;margin:8px 0"><div class="row" style="justify-content:space-between;gap:8px"><b>'+esc(type)+'</b><b>'+rp(total)+'</b></div><div class="small" style="margin-top:5px">'+esc(formula)+'</div><div class="small" style="margin-top:5px;color:#667085">'+list.length+' rincian · Ketuk untuk melihat transaksi ↗</div></button>';
  }).join('');
  const totalCommission=componentTargets.reduce((sum,item)=>sum+Number(item.amount||0),0);
  $('mt').textContent='🔎 Rincian Komisi • '+name;
@@ -2348,6 +2348,15 @@ async function openTeamCommissionDetails(encodedName){
    '<div class="box" id="hmTeamCommissionTransactions"></div>'+
    details+
    '<div class="box">'+back+'</div>';
+ const commissionDetailHost=$('mb');
+ if(commissionDetailHost){
+   commissionDetailHost.addEventListener('click',function(ev){
+     const button=ev.target.closest('[data-hm-commission-type]');
+     if(!button||!commissionDetailHost.contains(button))return;
+     ev.preventDefault();
+     window.hmOpenTeamCommissionType(encodeURIComponent(button.getAttribute('data-hm-commission-type')||''));
+   });
+ }
  if(hmActiveMainMenu==='Komisi Tim'){
    const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
    if(panel&&body){if(title)title.textContent='🔎 Rincian Komisi • '+name;body.innerHTML='';const mb=document.getElementById('mb');while(mb&&mb.firstChild)body.appendChild(mb.firstChild);$('modal').classList.add('hidden');panel.classList.remove('hidden');}

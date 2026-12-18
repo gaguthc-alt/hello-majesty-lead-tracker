@@ -2338,10 +2338,12 @@ async function openTeamCommissionDetails(encodedName){
    const formula=formulaByType[type]||'Mengikuti aturan komisi untuk komponen ini';
    return '<button class="lead" type="button" style="display:block;width:100%;text-align:left;cursor:pointer;margin:8px 0" onclick="window.hmOpenTeamCommissionType(encodeURIComponent('+JSON.stringify(type)+'))"><div class="row" style="justify-content:space-between;gap:8px"><b>'+esc(type)+'</b><b>'+rp(total)+'</b></div><div class="small" style="margin-top:5px">'+esc(formula)+'</div><div class="small" style="margin-top:5px;color:#667085">'+list.length+' rincian · Ketuk untuk melihat transaksi ↗</div></button>';
  }).join('');
+ const totalCommission=componentTargets.reduce((sum,item)=>sum+Number(item.amount||0),0);
  $('mt').textContent='🔎 Rincian Komisi • '+name;
  $('mb').innerHTML=
    '<div class="box"><h3 style="margin-top:0">'+esc(name)+'</h3>'+
    '<div class="small">Ringkasan komisi bulan '+new Date(monthStart+'T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</div></div>'+
+   '<div class="box" style="text-align:center"><div class="small">TOTAL KOMISI • '+esc(name)+'</div><div style="font-size:30px;font-weight:800;margin-top:6px">'+rp(totalCommission)+'</div></div>'+
    '<div class="box"><h3 style="margin-top:0">Jenis Komisi</h3>'+(summaryCards||'<div class="small">Tidak ada komisi untuk anggota ini pada periode tersebut.</div>')+'</div>'+
    '<div class="box" id="hmTeamCommissionTransactions"></div>'+
    details+

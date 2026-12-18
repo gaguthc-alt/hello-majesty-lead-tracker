@@ -13,3 +13,7 @@
 /whatsapp/ /whatsapp-inbox.html 200
 /customer-service /customer-service-portal.html 200
 /customer-service/ /customer-service-portal.html 200
+/sales-performance /sales-performance-portal.html 200
+/sales-performance/ /sales-performance-portal.html 200
+/sales-portal /sales-performance-portal.html 200
+/sales-portal/ /sales-performance-portal.html 200

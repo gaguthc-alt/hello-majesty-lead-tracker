@@ -2348,15 +2348,19 @@ async function openTeamCommissionDetails(encodedName){
    '<div class="box" id="hmTeamCommissionTransactions"></div>'+
    details+
    '<div class="box">'+back+'</div>';
- const commissionDetailHost=$('mb');
- if(commissionDetailHost){
-   commissionDetailHost.addEventListener('click',function(ev){
-     const button=ev.target.closest('[data-hm-commission-type]');
-     if(!button||!commissionDetailHost.contains(button))return;
-     ev.preventDefault();
-     window.hmOpenTeamCommissionType(encodeURIComponent(button.getAttribute('data-hm-commission-type')||''));
-   });
+ // Delegasi ke document agar tetap berfungsi setelah isi modal dipindahkan ke panel Management.
+ if(window.hmTeamCommissionClickHandler){
+   document.removeEventListener('click',window.hmTeamCommissionClickHandler);
  }
+ window.hmTeamCommissionClickHandler=function(ev){
+   const target=ev.target;
+   const button=target&&target.closest?target.closest('[data-hm-commission-type]'):null;
+   if(!button)return;
+   ev.preventDefault();
+   ev.stopPropagation();
+   window.hmOpenTeamCommissionType(encodeURIComponent(button.getAttribute('data-hm-commission-type')||''));
+ };
+ document.addEventListener('click',window.hmTeamCommissionClickHandler);
  if(hmActiveMainMenu==='Komisi Tim'){
    const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
    if(panel&&body){if(title)title.textContent='🔎 Rincian Komisi • '+name;body.innerHTML='';const mb=document.getElementById('mb');while(mb&&mb.firstChild)body.appendChild(mb.firstChild);$('modal').classList.add('hidden');panel.classList.remove('hidden');}

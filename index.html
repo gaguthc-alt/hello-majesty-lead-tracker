@@ -2203,7 +2203,7 @@ async function openTeamCommissionDetails(encodedName){
  // Tambahkan ringkasan hanya untuk komisi yang belum terwakili oleh rincian transaksi.
  const fallback=[];
  componentTargets.forEach(t=>{
-   const existing=rows.filter(x=>x.commission_type===t.type).reduce((s,x)=>s+Number(x.commission||0),0);
+   const existing=[...rows,...contentClosingRows].filter(x=>x.commission_type===t.type).reduce((s,x)=>s+Number(x.commission||0),0);
    const missing=Math.round((t.amount-existing)*100)/100;
    if(missing>0.01)fallback.push({commission_type:t.type,sale_id:null,sold_at:monthStart+'T00:00:00',product_name:'Ringkasan komisi '+t.type,customer_name:'-',cs:null,cs_closing:null,sales:null,hunter:null,gross_profit:0,commission:missing,is_summary:true});
  });

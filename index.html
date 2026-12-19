@@ -2422,6 +2422,15 @@ async function openCommission(){
         const host=document.getElementById('hmMyCommissionDetail');if(!host)return;
         const x=(window.__hmMyCommissionData?.roles||[])[index],data=window.__hmMyCommissionData?.data||{};
         if(!x){host.innerHTML='';return;}
+        // Gunakan renderer rincian yang sama persis dengan Komisi Tim Management.
+        // Ini mencegah perbedaan angka aktivitas, target, dasar laba, rumus, dan transaksi.
+        if(['CS Handover','CS Closing','Sales','Hunter','Checker','Freelance Internal','Content Creator','Content Closing','Fasilitator'].includes(String(x.role||''))){
+          const ownName=String(data.name||'').trim();
+          if(!ownName)throw new Error('Nama akun tidak tersedia untuk membuka rincian komisi.');
+          if(typeof window.openTeamCommissionDetails!=='function')throw new Error('Renderer rincian Komisi Tim belum tersedia.');
+          await window.openTeamCommissionDetails(encodeURIComponent(ownName));
+          return;
+        }
         const team=data.team||{},targets=data.targets||{};
         let facilitatorProgress=null;
         if(x.role==='Fasilitator'){

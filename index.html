@@ -2233,6 +2233,58 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      if(targetResult.error)console.warn('[HM] Target outlet tidak terbaca:',targetResult.error);
    }catch(e){console.warn('[HM] Pencapaian handover personal tidak termuat:',e);}
  }
+ // Ambil komponen pencapaian untuk rincian Content Creator dan Fasilitator.
+ let creatorAchievement=null,facilitatorAchievement=null;
+ if(report&&report.outlet){
+   try{
+     const start=new Date(monthStart+'T00:00:00+08:00');
+     const end=new Date(start);end.setMonth(end.getMonth()+1);
+     const startIso=start.toISOString(),endIso=end.toISOString();
+     const isBaliArea=['hello majesty bali','majesty plaza iphone'].includes(String(report.outlet||'').trim().toLowerCase());
+     const areaOutlets=isBaliArea?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
+     const targetOutlet=isBaliArea?'Hello Majesty Bali':'Hello Majesty Jatim';
+     const [targetRes,creatorRes,teamLeadRes,handoverRes,salesRes,assignedLeadsRes]=await Promise.all([
+       sb.from('monthly_outlet_targets').select('wa_target,qualified_target,closing_target,nominal_target').eq('outlet',targetOutlet).eq('month_start',monthStart).maybeSingle(),
+       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',areaOutlets).eq('content_creator',name).gte('created_at',startIso).lt('created_at',endIso),
+       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',areaOutlets).not('claimed_at','is',null).not('cs_claimed_by','is',null).gte('claimed_at',startIso).lt('claimed_at',endIso),
+       sb.from('lead_events').select('lead_id',{count:'exact',head:true}).in('outlet',areaOutlets).eq('event_type','CS_HANDOVER').gte('event_at',startIso).lt('event_at',endIso),
+       sb.from('sales_transactions').select('id,gross_profit').in('outlet',areaOutlets).gte('sold_at',startIso).lt('sold_at',endIso).eq('is_cancelled',false).is('cancelled_at',null),
+       sb.from('leads').select('id,content_creator').in('outlet',areaOutlets).gte('created_at',startIso).lt('created_at',endIso)
+     ]);
+     const target=targetRes.data||{};
+     const salesRows=salesRes.data||[];
+     const outletProfit=salesRows.reduce((sum,x)=>sum+Number(x.gross_profit||0),0);
+     const outletClosing=salesRows.length;
+     const creatorLeads=Number(creatorRes.count||0);
+     creatorAchievement={leads:creatorLeads,target:Number(target.wa_target||0),achievement:Number(target.wa_target||0)>0?Math.min(creatorLeads/Number(target.wa_target),1):0,profit:outletProfit};
+     const assigned=assignedLeadsRes.data||[];
+     let facilitatorShare=0,facilitatorAssigned=0,totalAssigned=0;
+     const assignmentRes=await sb.from('content_creator_facilitator_assignments').select('content_creator_name').eq('facilitator_user_id',personalSummary?.user_id||'').eq('active',true);
+     // Untuk tampilan Management, resolve penugasan berdasarkan nama fasilitator melalui daftar atribusi aktif.
+     if(!personalSummary||!personalSummary.user_id){
+       const profileRes=await sb.from('team_profiles').select('user_id').ilike('name',name).limit(1).maybeSingle();
+       if(profileRes.data?.user_id){
+         const ar=await sb.from('content_creator_facilitator_assignments').select('content_creator_name').eq('facilitator_user_id',profileRes.data.user_id).eq('active',true);
+         if(!ar.error){
+           const creatorNames=new Set((ar.data||[]).map(x=>String(x.content_creator_name||'').trim().toLowerCase()));
+           totalAssigned=assigned.length;
+           facilitatorAssigned=assigned.filter(x=>creatorNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
+         }
+       }
+     }else if(!assignmentRes.error){
+       const creatorNames=new Set((assignmentRes.data||[]).map(x=>String(x.content_creator_name||'').trim().toLowerCase()));
+       totalAssigned=assigned.length;
+       facilitatorAssigned=assigned.filter(x=>creatorNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
+     }
+     facilitatorShare=totalAssigned>0?facilitatorAssigned/totalAssigned:0;
+     const leadTarget=Number(target.wa_target||0),handoverTarget=Number(target.qualified_target||0),unitTarget=Number(target.closing_target||0),profitTarget=Number(target.nominal_target||0);
+     const leadPct=leadTarget>0?Math.min(Number(teamLeadRes.count||0)/leadTarget,1):0;
+     const handoverPct=handoverTarget>0?Math.min(Number(handoverRes.count||0)/handoverTarget,1):0;
+     const unitPct=unitTarget>0?Math.min(outletClosing/unitTarget,1):0;
+     const profitPct=profitTarget>0?Math.min(outletProfit/profitTarget,1):0;
+     facilitatorAchievement={leads:Number(teamLeadRes.count||0),leadTarget,handover:Number(handoverRes.count||0),handoverTarget,units:outletClosing,unitTarget,profit:outletProfit,profitTarget,leadPct,handoverPct,unitPct,profitPct,assigned:facilitatorAssigned,totalAssigned,share:facilitatorShare};
+   }catch(e){console.warn('[HM] Pencapaian Content Creator/Fasilitator tidak termuat:',e);}
+ }
  // Ambil seluruh Hunter dan Checker yang ditetapkan pada unit stok, termasuk skema multi-anggota.
  const assignmentSaleIds=[...new Set(allRows.filter(x=>x.sale_id).map(x=>x.sale_id))];
  const hunterNamesBySale=new Map(),checkerNamesBySale=new Map();
@@ -2307,8 +2359,26 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      ...(x.commission_type==='CS Handover'&&handoverAchievement?[
        ['Lead Baru Saya',handoverAchievement.leads+' lead'],
        ['Target Leads Area',handoverAchievement.waTarget?handoverAchievement.waTarget+' lead':'Belum diatur'],
+       ['Pencapaian Leads',handoverAchievement.waTarget?((handoverAchievement.leads/handoverAchievement.waTarget*100).toFixed(2).replace('.',',')+'%'):'Belum diatur'],
        ['Handover Saya',handoverAchievement.handover+' handover'],
-       ['Target Handover Area',handoverAchievement.handoverTarget?handoverAchievement.handoverTarget+' handover':'Belum diatur']
+       ['Target Handover Area',handoverAchievement.handoverTarget?handoverAchievement.handoverTarget+' handover':'Belum diatur'],
+       ['Pencapaian Handover',handoverAchievement.handoverTarget?((handoverAchievement.handover/handoverAchievement.handoverTarget*100).toFixed(2).replace('.',',')+'%'):'Belum diatur']
+     ]:[]),
+     ...(x.commission_type==='Content Creator'&&creatorAchievement?[
+       ['Leads dari Konten Saya',creatorAchievement.leads+' lead'],
+       ['Target Leads Area',creatorAchievement.target?creatorAchievement.target+' lead':'Belum diatur'],
+       ['Pencapaian Leads',creatorAchievement.target?((creatorAchievement.leads/creatorAchievement.target*100).toFixed(2).replace('.',',')+'%'):'Belum diatur'],
+       ['Laba Aktual Outlet',rp(creatorAchievement.profit)],
+       ['Komisi Dasar','10%']
+     ]:[]),
+     ...(x.commission_type==='Fasilitator'&&facilitatorAchievement?[
+       ['Pencapaian Leads Tim',facilitatorAchievement.leads+' / '+(facilitatorAchievement.leadTarget||'—')+' ('+(facilitatorAchievement.leadTarget?(facilitatorAchievement.leadPct*100).toFixed(2).replace('.',',')+'%':'Belum diatur')+')'],
+       ['Pencapaian Handover Tim',facilitatorAchievement.handover+' / '+(facilitatorAchievement.handoverTarget||'—')+' ('+(facilitatorAchievement.handoverTarget?(facilitatorAchievement.handoverPct*100).toFixed(2).replace('.',',')+'%':'Belum diatur')+')'],
+       ['Pencapaian Unit Terjual',facilitatorAchievement.units+' / '+(facilitatorAchievement.unitTarget||'—')+' ('+(facilitatorAchievement.unitTarget?(facilitatorAchievement.unitPct*100).toFixed(2).replace('.',',')+'%':'Belum diatur')+')'],
+       ['Pencapaian Laba',rp(facilitatorAchievement.profit)+' / '+(facilitatorAchievement.profitTarget?rp(facilitatorAchievement.profitTarget):'Belum diatur')+' ('+(facilitatorAchievement.profitTarget?(facilitatorAchievement.profitPct*100).toFixed(2).replace('.',',')+'%':'Belum diatur')+')'],
+       ['Leads Content Creator yang Ditugaskan',facilitatorAchievement.assigned+' / '+facilitatorAchievement.totalAssigned],
+       ['Porsi Atribusi Fasilitator',(facilitatorAchievement.share*100).toFixed(2).replace('.',',')+'%'],
+       ['Komisi Dasar','10%']
      ]:[]),
      ['Rumus',formulaByType[x.commission_type]||'Mengikuti aturan komisi untuk komponen ini'],
      ...(isSummary?[]:[['Dasar Laba Area',rp(x.gross_profit)]]),

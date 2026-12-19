@@ -2233,23 +2233,25 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      if(targetResult.error)console.warn('[HM] Target outlet tidak terbaca:',targetResult.error);
    }catch(e){console.warn('[HM] Pencapaian handover personal tidak termuat:',e);}
  }
- // Ambil komponen pencapaian untuk rincian Content Creator dan Fasilitator.
+ // Ambil komponen pencapaian dengan cakupan identik pada management_team_commission_report.
  let creatorAchievement=null,facilitatorAchievement=null;
  if(report&&report.outlet){
    try{
      const start=new Date(monthStart+'T00:00:00+08:00');
      const end=new Date(start);end.setMonth(end.getMonth()+1);
      const startIso=start.toISOString(),endIso=end.toISOString();
-     const isBaliArea=['hello majesty bali','majesty plaza iphone'].includes(String(report.outlet||'').trim().toLowerCase());
-     const areaOutlets=isBaliArea?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
-     const targetOutlet=isBaliArea?'Hello Majesty Bali':'Hello Majesty Jatim';
-     const [targetRes,creatorRes,teamLeadRes,handoverRes,salesRes,assignedLeadsRes]=await Promise.all([
-       sb.from('monthly_outlet_targets').select('wa_target,qualified_target,closing_target,nominal_target').eq('outlet',targetOutlet).eq('month_start',monthStart).maybeSingle(),
-       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',areaOutlets).eq('content_creator',name).gte('created_at',startIso).lt('created_at',endIso),
-       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',areaOutlets).not('claimed_at','is',null).not('cs_claimed_by','is',null).gte('claimed_at',startIso).lt('claimed_at',endIso),
-       sb.from('lead_events').select('lead_id',{count:'exact',head:true}).in('outlet',areaOutlets).eq('event_type','CS_HANDOVER').gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('sales_transactions').select('id,gross_profit').in('outlet',areaOutlets).gte('sold_at',startIso).lt('sold_at',endIso).or('is_cancelled.is.null,is_cancelled.eq.false').is('cancelled_at',null),
-       sb.from('leads').select('id,content_creator').in('outlet',areaOutlets).gte('created_at',startIso).lt('created_at',endIso)
+     const outlet=String(report.outlet||'').trim();
+     const targetRes=await sb.from('monthly_outlet_targets').select('wa_target,qualified_target,closing_target,nominal_target,target_scope').eq('month_start',monthStart).eq('outlet',outlet).maybeSingle();
+     const orgRes=await sb.from('operating_organizations').select('id').eq('active',true).ilike('name',outlet).limit(1).maybeSingle();
+     const orgId=orgRes.data?.id||null;
+     const leadScope=orgId?'outlet.eq.'+outlet+',operating_organization_id.eq.'+orgId:'outlet.eq.'+outlet;
+     const [creatorRes,teamLeadRes,handoverRes,salesRes,assignedLeadsRes,assignmentRes]=await Promise.all([
+       sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope).ilike('content_creator',name).gte('created_at',startIso).lt('created_at',endIso),
+       sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope).gte('claimed_at',startIso).lt('claimed_at',endIso).not('cs_claimed_by','is',null),
+       sb.from('lead_events').select('lead_id',{count:'exact',head:true}).eq('event_type','CS_HANDOVER').or('outlet.eq.'+outlet+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('event_at',startIso).lt('event_at',endIso),
+       sb.from('sales_transactions').select('id,gross_profit').or('outlet.eq.'+outlet+',sales_unit_outlet.eq.'+outlet+(orgId?',operating_organization_id.eq.'+orgId:'')).gte('sold_at',startIso).lt('sold_at',endIso).or('is_cancelled.is.null,is_cancelled.eq.false').is('cancelled_at',null),
+       sb.from('leads').select('id,content_creator').or(leadScope).gte('created_at',startIso).lt('created_at',endIso),
+       sb.from('content_creator_facilitator_assignments').select('content_creator_name,facilitator_user_id').eq('active',true)
      ]);
      const target=targetRes.data||{};
      const salesRows=salesRes.data||[];
@@ -2258,22 +2260,17 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      const creatorLeads=Number(creatorRes.count||0);
      creatorAchievement={leads:creatorLeads,target:Number(target.wa_target||0),achievement:Number(target.wa_target||0)>0?Math.min(creatorLeads/Number(target.wa_target),1):0,profit:outletProfit};
      const assigned=assignedLeadsRes.data||[];
-     let facilitatorShare=0,facilitatorAssigned=0,totalAssigned=0;
-     // Resolve user ID from the signed-in summary when available, otherwise from the active team profile.
      let facilitatorUserId=personalSummary?.user_id||null;
      if(!facilitatorUserId){
        const profileRes=await sb.from('team_profiles').select('user_id').ilike('name',name).limit(1).maybeSingle();
        facilitatorUserId=profileRes.data?.user_id||null;
      }
-     if(facilitatorUserId){
-       const ar=await sb.from('content_creator_facilitator_assignments').select('content_creator_name').eq('facilitator_user_id',facilitatorUserId).eq('active',true);
-       if(!ar.error){
-         const creatorNames=new Set((ar.data||[]).map(x=>String(x.content_creator_name||'').trim().toLowerCase()));
-         totalAssigned=assigned.length;
-         facilitatorAssigned=assigned.filter(x=>creatorNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
-       }
-     }
-     facilitatorShare=totalAssigned>0?facilitatorAssigned/totalAssigned:0;
+     const assignments=assignmentRes.data||[];
+     const assignedNames=new Set(assignments.map(x=>String(x.content_creator_name||'').trim().toLowerCase()).filter(Boolean));
+     const totalAssigned=assigned.filter(x=>assignedNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
+     const facilitatorNames=new Set(assignments.filter(x=>String(x.facilitator_user_id||'')===String(facilitatorUserId||'')).map(x=>String(x.content_creator_name||'').trim().toLowerCase()));
+     const facilitatorAssigned=assigned.filter(x=>facilitatorNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
+     const facilitatorShare=totalAssigned>0?facilitatorAssigned/totalAssigned:0;
      const leadTarget=Number(target.wa_target||0),handoverTarget=Number(target.qualified_target||0),unitTarget=Number(target.closing_target||0),profitTarget=Number(target.nominal_target||0);
      const leadPct=leadTarget>0?Math.min(Number(teamLeadRes.count||0)/leadTarget,1):0;
      const handoverPct=handoverTarget>0?Math.min(Number(handoverRes.count||0)/handoverTarget,1):0;

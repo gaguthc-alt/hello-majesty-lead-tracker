@@ -2167,7 +2167,7 @@ async function openTeamCommission(selectedMonthStart){
    }
  }
 }
-async function openTeamCommissionDetails(encodedName,personalSummary=null){
+async function openTeamCommissionDetails(encodedName,personalSummary=null,personalHost=null){
  const name=decodeURIComponent(encodedName||'');
  const monthStart=window._teamCommissionMonthStart||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'})();
  const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
@@ -2353,15 +2353,20 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null){
    return '<button class="lead" type="button" data-hm-commission-type="'+esc(type)+'" style="display:block;width:100%;text-align:left;cursor:pointer;margin:8px 0"><div class="row" style="justify-content:space-between;gap:8px"><b>'+esc(type)+'</b><b>'+rp(total)+'</b></div><div class="small" style="margin-top:5px">'+esc(formula)+'</div><div class="small" style="margin-top:5px;color:#667085">'+list.length+' rincian · Ketuk untuk melihat transaksi ↗</div></button>';
  }).join('');
  const totalCommission=componentTargets.reduce((sum,item)=>sum+Number(item.amount||0),0);
- $('mt').textContent='🔎 Rincian Komisi • '+name;
- $('mb').innerHTML=
+ const commissionDetailHtml=
    '<div class="box"><h3 style="margin-top:0">'+esc(name)+'</h3>'+
    '<div class="small">Ringkasan komisi bulan '+new Date(monthStart+'T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</div></div>'+
    '<div class="box" style="text-align:center"><div class="small">TOTAL KOMISI • '+esc(name)+'</div><div style="font-size:30px;font-weight:800;margin-top:6px">'+rp(totalCommission)+'</div></div>'+
    '<div class="box"><h3 style="margin-top:0">Jenis Komisi</h3>'+(summaryCards||'<div class="small">Tidak ada komisi untuk anggota ini pada periode tersebut.</div>')+'</div>'+
    '<div class="box" id="hmTeamCommissionTransactions"></div>'+
    details+
-   '<div class="box">'+back+'</div>';
+   (personalHost?'':'<div class="box">'+back+'</div>');
+ if(personalHost){
+   personalHost.innerHTML=commissionDetailHtml;
+ }else{
+   $('mt').textContent='🔎 Rincian Komisi • '+name;
+   $('mb').innerHTML=commissionDetailHtml;
+ }
  // Delegasi ke document agar tetap berfungsi setelah isi modal dipindahkan ke panel Management.
  if(window.hmTeamCommissionClickHandler){
    document.removeEventListener('click',window.hmTeamCommissionClickHandler);
@@ -2444,7 +2449,7 @@ async function openCommission(){
             if(!ownName)throw new Error('Nama anggota tim tidak ditemukan pada profil akun.');
             if(typeof openTeamCommissionDetails!=='function')throw new Error('Fungsi rincian Komisi Tim Management belum tersedia.');
             window._teamCommissionMonthStart=monthStart;
-            await openTeamCommissionDetails(encodeURIComponent(ownName),data);
+            await openTeamCommissionDetails(encodeURIComponent(ownName),data,host);
             const type=x.role==='Sales'?'Sales Closing':x.role;
             if(typeof window.hmOpenTeamCommissionType==='function')window.hmOpenTeamCommissionType(encodeURIComponent(type));
             return;

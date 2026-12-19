@@ -2266,10 +2266,17 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        facilitatorUserId=profileRes.data?.user_id||null;
      }
      const assignments=assignmentRes.data||[];
-     const assignedNames=new Set(assignments.map(x=>String(x.content_creator_name||'').trim().toLowerCase()).filter(Boolean));
-     const totalAssigned=assigned.filter(x=>assignedNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
-     const facilitatorNames=new Set(assignments.filter(x=>String(x.facilitator_user_id||'')===String(facilitatorUserId||'')).map(x=>String(x.content_creator_name||'').trim().toLowerCase()));
-     const facilitatorAssigned=assigned.filter(x=>facilitatorNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
+     // Menyamakan COUNT(*) pada SQL: satu lead dapat dihitung per assignment aktif yang cocok.
+     let totalAssigned=0,facilitatorAssigned=0;
+     for(const lead of assigned){
+       const creatorKey=String(lead.content_creator||'').trim().toLowerCase();
+       if(!creatorKey)continue;
+       for(const assignment of assignments){
+         if(String(assignment.content_creator_name||'').trim().toLowerCase()!==creatorKey)continue;
+         totalAssigned++;
+         if(String(assignment.facilitator_user_id||'')===String(facilitatorUserId||''))facilitatorAssigned++;
+       }
+     }
      const facilitatorShare=totalAssigned>0?facilitatorAssigned/totalAssigned:0;
      const leadTarget=Number(target.wa_target||0),handoverTarget=Number(target.qualified_target||0),unitTarget=Number(target.closing_target||0),profitTarget=Number(target.nominal_target||0);
      const leadPct=leadTarget>0?Math.min(Number(teamLeadRes.count||0)/leadTarget,1):0;

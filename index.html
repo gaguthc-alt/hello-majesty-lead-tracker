@@ -2172,7 +2172,9 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
  const monthStart=window._teamCommissionMonthStart||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'})();
  const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
  const [detailResult,reportResult,contentClosingResult,contentClosingDetailResult]=personalSummary
-   ? [{data:[],error:null},{data:[(()=>{const roles=personalSummary.roles||[],get=(...names)=>Number(roles.find(x=>names.includes(String(x.role||'')))?.commission||0);return {name,outlet:personalSummary.outlet||roles[0]?.outlet||'',cs_commission:get('CS Handover'),cs_closing_commission:get('CS Closing'),sales_commission:get('Sales','Sales Closing'),freelance_internal_commission:get('Freelance Internal'),hunter_commission:get('Hunter'),checker_commission:get('Checker'),content_creator_commission:get('Content Creator'),facilitator_commission:get('Fasilitator','Facilitator')};})()],error:null},{data:[],error:null},{data:[],error:null}]
+   ? [await sb.rpc('management_team_commission_details_scoped',{p_month_start:monthStart,p_team_name:name}),
+      {data:[(()=>{const roles=personalSummary.roles||[],get=(...names)=>Number(roles.find(x=>names.includes(String(x.role||'')))?.commission||0);return {name,outlet:personalSummary.outlet||roles[0]?.outlet||'',cs_commission:get('CS Handover'),cs_closing_commission:get('CS Closing'),sales_commission:get('Sales','Sales Closing'),freelance_internal_commission:get('Freelance Internal'),hunter_commission:get('Hunter'),checker_commission:get('Checker'),content_creator_commission:get('Content Creator'),facilitator_commission:get('Fasilitator','Facilitator')};})()],error:null},
+      {data:[],error:null},{data:[],error:null}]
    : await Promise.all([
      sb.rpc('management_team_commission_details_scoped',{p_month_start:monthStart,p_team_name:name}),
      sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart}),

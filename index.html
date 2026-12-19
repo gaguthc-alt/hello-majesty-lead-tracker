@@ -2154,7 +2154,7 @@ async function openTeamCommission(selectedMonthStart){
  };
  window.filterTeamCommissionRows();
  $('modal').classList.remove('hidden');
- if(hmActiveMainMenu==='Komisi Tim'){
+ if(!personalHost&&hmActiveMainMenu==='Komisi Tim'){
    const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
    if(panel&&body){
      if(title)title.textContent='📊 Komisi Tim';

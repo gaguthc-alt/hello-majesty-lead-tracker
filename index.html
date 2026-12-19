@@ -2248,7 +2248,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',areaOutlets).eq('content_creator',name).gte('created_at',startIso).lt('created_at',endIso),
        sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',areaOutlets).not('claimed_at','is',null).not('cs_claimed_by','is',null).gte('claimed_at',startIso).lt('claimed_at',endIso),
        sb.from('lead_events').select('lead_id',{count:'exact',head:true}).in('outlet',areaOutlets).eq('event_type','CS_HANDOVER').gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('sales_transactions').select('id,gross_profit').in('outlet',areaOutlets).gte('sold_at',startIso).lt('sold_at',endIso).eq('is_cancelled',false).is('cancelled_at',null),
+       sb.from('sales_transactions').select('id,gross_profit').in('outlet',areaOutlets).gte('sold_at',startIso).lt('sold_at',endIso).or('is_cancelled.is.null,is_cancelled.eq.false').is('cancelled_at',null),
        sb.from('leads').select('id,content_creator').in('outlet',areaOutlets).gte('created_at',startIso).lt('created_at',endIso)
      ]);
      const target=targetRes.data||{};
@@ -2259,22 +2259,19 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      creatorAchievement={leads:creatorLeads,target:Number(target.wa_target||0),achievement:Number(target.wa_target||0)>0?Math.min(creatorLeads/Number(target.wa_target),1):0,profit:outletProfit};
      const assigned=assignedLeadsRes.data||[];
      let facilitatorShare=0,facilitatorAssigned=0,totalAssigned=0;
-     const assignmentRes=await sb.from('content_creator_facilitator_assignments').select('content_creator_name').eq('facilitator_user_id',personalSummary?.user_id||'').eq('active',true);
-     // Untuk tampilan Management, resolve penugasan berdasarkan nama fasilitator melalui daftar atribusi aktif.
-     if(!personalSummary||!personalSummary.user_id){
+     // Resolve user ID from the signed-in summary when available, otherwise from the active team profile.
+     let facilitatorUserId=personalSummary?.user_id||null;
+     if(!facilitatorUserId){
        const profileRes=await sb.from('team_profiles').select('user_id').ilike('name',name).limit(1).maybeSingle();
-       if(profileRes.data?.user_id){
-         const ar=await sb.from('content_creator_facilitator_assignments').select('content_creator_name').eq('facilitator_user_id',profileRes.data.user_id).eq('active',true);
-         if(!ar.error){
-           const creatorNames=new Set((ar.data||[]).map(x=>String(x.content_creator_name||'').trim().toLowerCase()));
-           totalAssigned=assigned.length;
-           facilitatorAssigned=assigned.filter(x=>creatorNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
-         }
+       facilitatorUserId=profileRes.data?.user_id||null;
+     }
+     if(facilitatorUserId){
+       const ar=await sb.from('content_creator_facilitator_assignments').select('content_creator_name').eq('facilitator_user_id',facilitatorUserId).eq('active',true);
+       if(!ar.error){
+         const creatorNames=new Set((ar.data||[]).map(x=>String(x.content_creator_name||'').trim().toLowerCase()));
+         totalAssigned=assigned.length;
+         facilitatorAssigned=assigned.filter(x=>creatorNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
        }
-     }else if(!assignmentRes.error){
-       const creatorNames=new Set((assignmentRes.data||[]).map(x=>String(x.content_creator_name||'').trim().toLowerCase()));
-       totalAssigned=assigned.length;
-       facilitatorAssigned=assigned.filter(x=>creatorNames.has(String(x.content_creator||'').trim().toLowerCase())).length;
      }
      facilitatorShare=totalAssigned>0?facilitatorAssigned/totalAssigned:0;
      const leadTarget=Number(target.wa_target||0),handoverTarget=Number(target.qualified_target||0),unitTarget=Number(target.closing_target||0),profitTarget=Number(target.nominal_target||0);

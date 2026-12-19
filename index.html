@@ -2425,21 +2425,32 @@ async function openCommission(){
         // Gunakan renderer rincian yang sama persis dengan Komisi Tim Management.
         // Ini mencegah perbedaan angka aktivitas, target, dasar laba, rumus, dan transaksi.
         if(['CS Handover','CS Closing','Sales','Hunter','Checker','Freelance Internal','Content Creator','Content Closing','Fasilitator'].includes(String(x.role||''))){
-          const authResult=await (window.sb||sb).auth.getUser();
-          if(authResult.error)throw authResult.error;
-          const uid=authResult.data?.user?.id;
-          if(!uid)throw new Error('Sesi akun tidak ditemukan. Silakan login ulang.');
-          const profileResult=await (window.sb||sb).from('team_profiles').select('name,outlet').eq('user_id',uid).eq('active',true).limit(1).maybeSingle();
-          if(profileResult.error)throw profileResult.error;
-          const ownName=String(profileResult.data?.name||'').trim();
-          if(!ownName)throw new Error('Nama tim pada profil akun tidak ditemukan.');
-          if(typeof window.openTeamCommissionDetails!=='function')throw new Error('Renderer rincian Komisi Tim belum tersedia.');
-          window._teamCommissionMonthStart=monthStart;
-          await window.openTeamCommissionDetails(encodeURIComponent(ownName));
-          if(typeof window.hmOpenTeamCommissionType==='function'){
-            window.hmOpenTeamCommissionType(encodeURIComponent(x.role==='Sales'?'Sales Closing':x.role==='CS Handover'?'CS Handover':x.role));
+          host.innerHTML='<div class="box">⏳ Membuka rincian komisi Management…</div>';
+          try{
+            const client=window.sb||sb;
+            let ownName=String(data.name||window.profile?.name||profile?.name||'').trim();
+            if(!ownName){
+              const authResult=await client.auth.getUser();
+              if(authResult.error)throw authResult.error;
+              const uid=authResult.data?.user?.id;
+              if(uid){
+                const profileResult=await client.from('team_profiles').select('name,outlet').eq('user_id',uid).limit(1).maybeSingle();
+                if(profileResult.error)throw profileResult.error;
+                ownName=String(profileResult.data?.name||'').trim();
+              }
+            }
+            if(!ownName)throw new Error('Nama anggota tim tidak ditemukan pada profil akun.');
+            if(typeof openTeamCommissionDetails!=='function')throw new Error('Fungsi rincian Komisi Tim Management belum tersedia.');
+            window._teamCommissionMonthStart=monthStart;
+            await openTeamCommissionDetails(encodeURIComponent(ownName));
+            const type=x.role==='Sales'?'Sales Closing':x.role;
+            if(typeof window.hmOpenTeamCommissionType==='function')window.hmOpenTeamCommissionType(encodeURIComponent(type));
+            return;
+          }catch(err){
+            console.error('[HM Komisi Saya] Gagal membuka rincian Management:',err);
+            host.innerHTML='<div class="box" style="border:1px solid #fda29b;color:#b42318"><b>Rincian komisi gagal dibuka.</b><div class="small" style="margin-top:6px">'+esc(err?.message||String(err))+'</div><button class="secondary" type="button" style="margin-top:8px" onclick="window.hmToggleMyCommissionDetail('+index+')">↻ Coba Lagi</button></div>';
+            return;
           }
-          return;
         }
         const team=data.team||{},targets=data.targets||{};
         let facilitatorProgress=null;

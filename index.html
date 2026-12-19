@@ -2043,7 +2043,7 @@ async function openTeamCommission(selectedMonthStart){
  const monthStart=/^\d{4}-\d{2}-01$/.test(String(selectedMonthStart||''))?String(selectedMonthStart):currentMonthStart;
  const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
  const [r,profitRes]=await Promise.all([
-   sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart}),
+   personalSummary?Promise.resolve({data:[(()=>{const roles=personalSummary.roles||[],get=(...names)=>Number(roles.find(x=>names.includes(String(x.role||'')))?.commission||0);return {name,outlet:personalSummary.outlet||'',cs_commission:get('CS Handover'),cs_closing_commission:get('CS Closing'),sales_commission:get('Sales','Sales Closing'),freelance_internal_commission:get('Freelance Internal'),hunter_commission:get('Hunter'),checker_commission:get('Checker'),content_creator_commission:get('Content Creator'),facilitator_commission:get('Fasilitator','Facilitator')};})()],error:null}):sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart}),
    sb.rpc('management_performance_sales',{p_start:new Date(monthStart).toISOString(),p_end:new Date(new Date(monthStart).setMonth(new Date(monthStart).getMonth()+1)).toISOString()})
  ]);
  if(r.error)throw new Error('Komisi Tim: '+r.error.message);
@@ -2167,7 +2167,7 @@ async function openTeamCommission(selectedMonthStart){
    }
  }
 }
-async function openTeamCommissionDetails(encodedName){
+async function openTeamCommissionDetails(encodedName,personalSummary=null){
  const name=decodeURIComponent(encodedName||'');
  const monthStart=window._teamCommissionMonthStart||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'})();
  const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
@@ -2442,7 +2442,7 @@ async function openCommission(){
             if(!ownName)throw new Error('Nama anggota tim tidak ditemukan pada profil akun.');
             if(typeof openTeamCommissionDetails!=='function')throw new Error('Fungsi rincian Komisi Tim Management belum tersedia.');
             window._teamCommissionMonthStart=monthStart;
-            await openTeamCommissionDetails(encodeURIComponent(ownName));
+            await openTeamCommissionDetails(encodeURIComponent(ownName),data);
             const type=x.role==='Sales'?'Sales Closing':x.role;
             if(typeof window.hmOpenTeamCommissionType==='function')window.hmOpenTeamCommissionType(encodeURIComponent(type));
             return;

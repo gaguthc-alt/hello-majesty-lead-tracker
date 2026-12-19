@@ -2056,7 +2056,7 @@ async function openTeamCommission(selectedMonthStart){
    const key=String(outlet||'').trim().toLowerCase();
    if(['majesty plaza iphone','hello majesty bali'].includes(key))return 'Hello Majesty Bali';
    if(['majesty refill phone','majesty space','majesty cell','majesty store','majesty gadget','hello majesty jatim'].includes(key))return 'Hello Majesty Jatim';
-   if(key==='hello majesty')return 'Hello Majesty';
+   if(key==='hello majesty')return 'Hello Majesty Jatim';
    return String(outlet||'').trim()||'Tanpa Area';
  };
  let rows=rawRows;
@@ -2222,15 +2222,15 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      const outlet=String(report.outlet||'').trim();
      const isBali=['hello majesty bali','majesty plaza iphone'].includes(outlet.toLowerCase());
      // Hello Majesty Bali adalah area; hitung aktivitas CS hanya dari outlet fisik di area tersebut.
-     const aliases=isBali?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
+     const aliases=isBali?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Hello Majesty','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
      const areaTargetName=isBali?'Hello Majesty Bali':'Hello Majesty Jatim';
      const [leadCount,handoverCount,targetResult]=await Promise.all([
-       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',aliases).or('cs_claimed_by.ilike.'+name+',cs.ilike.'+name).gte('created_at',startIso).lt('created_at',endIso),
-       sb.from('lead_events').select('lead_id',{count:'exact',head:true}).eq('event_type','CS_HANDOVER').ilike('employee_name',name).in('outlet',aliases).gte('event_at',startIso).lt('event_at',endIso),
+       sb.from('leads').select('id').in('outlet',aliases).or('cs_claimed_by.ilike.'+name+',cs.ilike.'+name).gte('created_at',startIso).lt('created_at',endIso),
+       sb.from('lead_events').select('lead_id').eq('event_type','CS_HANDOVER').ilike('employee_name',name).in('outlet',aliases).gte('event_at',startIso).lt('event_at',endIso),
        sb.from('monthly_outlet_targets').select('wa_target,qualified_target').eq('outlet',areaTargetName).eq('month_start',monthStart).maybeSingle()
      ]);
      if(!leadCount.error&&!handoverCount.error&&!targetResult.error){
-       handoverAchievement={leads:Number(leadCount.count||0),handover:Number(handoverCount.count||0),waTarget:Number(targetResult.data?.wa_target||0),handoverTarget:Number(targetResult.data?.qualified_target||0)};
+       handoverAchievement={leads:new Set((leadCount.data||[]).map(x=>x.id)).size,handover:new Set((handoverCount.data||[]).map(x=>x.lead_id)).size,waTarget:Number(targetResult.data?.wa_target||0),handoverTarget:Number(targetResult.data?.qualified_target||0)};
      }else console.warn('[HM] Pencapaian CS Handover tidak lengkap:',leadCount.error||handoverCount.error||targetResult.error);
    }catch(e){console.warn('[HM] Pencapaian handover tidak termuat:',e);}
  }
@@ -6959,7 +6959,7 @@ async function renderTargetBoard(){
   const orgEnd=new Date(nowForOrg.getFullYear(),nowForOrg.getMonth()+1,1).toISOString();
   const orgPerf=await sb.rpc('home_operating_org_performance',{p_start:orgStart,p_end:orgEnd});
   if(!orgPerf.error&&orgPerf.data){
-   const jatimTarget=outlets.find(o=>String(o.outlet||'').trim()==='Hello Majesty');
+   const jatimTarget=outlets.find(o=>String(o.outlet||'').trim()==='Hello Majesty Jatim')||outlets.find(o=>String(o.outlet||'').trim()==='Hello Majesty');
    if(jatimTarget){
     jatimTarget.wa_actual=Number(orgPerf.data.team?.leads||0);
     jatimTarget.handover_actual=Number(orgPerf.data.team?.handover||0);

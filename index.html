@@ -2387,7 +2387,7 @@ async function openCommission(){
   const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
   const roleFormula={
     'Content Creator':'Komisi berdasarkan jumlah Leads dari konten pribadi sesuai target Leads outlet.',
-    'CS Handover':'Komisi berdasarkan handover pribadi sesuai ketentuan target outlet.',
+    'CS Handover':'(Leads Saya ÷ Target Leads Area) × (Handover Saya ÷ Target Handover Area) × 5% × Laba Aktual Area',
     'CS Closing':'Komisi dari transaksi yang mencatat saya sebagai CS Closing.',
     'Sales':'Komisi dari laba closing pribadi.',
     'Freelance Internal':'Komisi dari closing pribadi sebagai Freelance Internal.',
@@ -2434,7 +2434,11 @@ async function openCommission(){
           const ownName=String(profileResult.data?.name||'').trim();
           if(!ownName)throw new Error('Nama tim pada profil akun tidak ditemukan.');
           if(typeof window.openTeamCommissionDetails!=='function')throw new Error('Renderer rincian Komisi Tim belum tersedia.');
+          window._teamCommissionMonthStart=monthStart;
           await window.openTeamCommissionDetails(encodeURIComponent(ownName));
+          if(typeof window.hmOpenTeamCommissionType==='function'){
+            window.hmOpenTeamCommissionType(encodeURIComponent(x.role==='Sales'?'Sales Closing':x.role==='CS Handover'?'CS Handover':x.role));
+          }
           return;
         }
         const team=data.team||{},targets=data.targets||{};
@@ -2530,7 +2534,7 @@ async function openCommission(){
       const ownDetails=roles.map((x,index)=>{
         let detail='';
         if(x.role==='Content Creator')detail='Aktivitas pribadi: '+Number(x.actual||0).toLocaleString('id-ID')+' Leads';
-        else if(x.role==='CS Handover')detail='Aktivitas pribadi: '+Number(x.actual||0).toLocaleString('id-ID')+' handover';
+        else if(x.role==='CS Handover')detail='Rincian aktivitas, target area, laba area, dan komisi mengikuti laporan Komisi Tim Management.';
         else if(x.role==='Sales')detail='Laba closing pribadi: '+rp(x.actual);
         else if(x.role==='CS Closing')detail='Komisi transaksi pribadi sebagai CS Closing';
         else if(x.role==='Hunter')detail='Komisi unit yang saya-hunt dan sudah terjual';

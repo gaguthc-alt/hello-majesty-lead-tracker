@@ -2212,26 +2212,26 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
    if(missing>0.01)fallback.push({commission_type:t.type,sale_id:null,sold_at:monthStart+'T00:00:00',product_name:'Ringkasan komisi '+t.type,customer_name:'-',cs:null,cs_closing:null,sales:null,hunter:null,gross_profit:0,commission:missing,is_summary:true});
  });
  const allRows=[...rows,...contentClosingRows,...fallback];
- // Tampilkan pencapaian personal CS pada kartu komisi Handover.
+ // Ambil pencapaian CS Handover dengan sumber dan cakupan yang sama untuk Management dan akun personal.
  let handoverAchievement=null;
- if(!personalSummary&&report&&report.outlet){
+ if(report&&report.outlet){
    try{
-     const start=new Date(monthStart+'T00:00:00+08:00');
-     const end=new Date(start);end.setMonth(end.getMonth()+1);
-     const startIso=start.toISOString(),endIso=end.toISOString();
-     const isBaliArea=['hello majesty bali','majesty plaza iphone'].includes(String(report.outlet||'').trim().toLowerCase());
-     const areaOutletNames=isBaliArea?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
-     const areaTargetName=isBaliArea?'Hello Majesty Bali':'Hello Majesty Jatim';
+     const startDate=new Date(monthStart+'T00:00:00+08:00');
+     const endDate=new Date(startDate);endDate.setMonth(endDate.getMonth()+1);
+     const startIso=startDate.toISOString(),endIso=endDate.toISOString();
+     const outlet=String(report.outlet||'').trim();
+     const isBali=['hello majesty bali','majesty plaza iphone'].includes(outlet.toLowerCase());
+     const aliases=isBali?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Majesty Refill Phone'];
+     const areaTargetName=isBali?'Hello Majesty Bali':'Hello Majesty Jatim';
      const [leadCount,handoverCount,targetResult]=await Promise.all([
-       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',areaOutletNames).eq('cs_claimed_by',name).gte('created_at',startIso).lt('created_at',endIso),
-       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',areaOutletNames).eq('sales_handover_by',name).gte('sales_handover_at',startIso).lt('sales_handover_at',endIso),
-       sb.from('monthly_outlet_targets').select('wa_target,qualified_target').eq('outlet',areaTargetName).eq('month_start',monthStart).maybeSingle()
+       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',aliases).ilike('cs',name).gte('created_at',startIso).lt('created_at',endIso),
+       sb.from('lead_events').select('lead_id',{count:'exact',head:true}).eq('event_type','CS_HANDOVER').ilike('employee_name',name).in('outlet',aliases).gte('event_at',startIso).lt('event_at',endIso),
+       sb.from('monthly_outlet_targets').select('wa_target,qualified_target').eq('outlet',areaTargetName).eq('target_scope','REGION').eq('month_start',monthStart).maybeSingle()
      ]);
-     if(!leadCount.error&&!handoverCount.error){
+     if(!leadCount.error&&!handoverCount.error&&!targetResult.error){
        handoverAchievement={leads:Number(leadCount.count||0),handover:Number(handoverCount.count||0),waTarget:Number(targetResult.data?.wa_target||0),handoverTarget:Number(targetResult.data?.qualified_target||0)};
-     }
-     if(targetResult.error)console.warn('[HM] Target outlet tidak terbaca:',targetResult.error);
-   }catch(e){console.warn('[HM] Pencapaian handover personal tidak termuat:',e);}
+     }else console.warn('[HM] Pencapaian CS Handover tidak lengkap:',leadCount.error||handoverCount.error||targetResult.error);
+   }catch(e){console.warn('[HM] Pencapaian handover tidak termuat:',e);}
  }
  // Ambil komponen pencapaian dengan cakupan identik pada management_team_commission_report.
  let creatorAchievement=null,facilitatorAchievement=null;

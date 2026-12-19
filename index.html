@@ -2362,7 +2362,8 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
    details+
    (personalHost?'':'<div class="box">'+back+'</div>');
  if(personalHost){
-   personalHost.innerHTML=commissionDetailHtml;
+   const personalSection=personalHost.parentElement;
+   if(personalSection)personalSection.innerHTML=commissionDetailHtml;
  }else{
    $('mt').textContent='🔎 Rincian Komisi • '+name;
    $('mb').innerHTML=commissionDetailHtml;

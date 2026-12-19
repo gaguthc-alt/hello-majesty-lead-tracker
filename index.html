@@ -2224,9 +2224,9 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      const aliases=isBali?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Majesty Refill Phone'];
      const areaTargetName=isBali?'Hello Majesty Bali':'Hello Majesty Jatim';
      const [leadCount,handoverCount,targetResult]=await Promise.all([
-       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',aliases).ilike('cs',name).gte('created_at',startIso).lt('created_at',endIso),
+       sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',aliases).or('cs_claimed_by.ilike.'+name+',cs.ilike.'+name).gte('created_at',startIso).lt('created_at',endIso),
        sb.from('lead_events').select('lead_id',{count:'exact',head:true}).eq('event_type','CS_HANDOVER').ilike('employee_name',name).in('outlet',aliases).gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('monthly_outlet_targets').select('wa_target,qualified_target').eq('outlet',areaTargetName).eq('target_scope','REGION').eq('month_start',monthStart).maybeSingle()
+       sb.from('monthly_outlet_targets').select('wa_target,qualified_target').eq('outlet',areaTargetName).eq('month_start',monthStart).maybeSingle()
      ]);
      if(!leadCount.error&&!handoverCount.error&&!targetResult.error){
        handoverAchievement={leads:Number(leadCount.count||0),handover:Number(handoverCount.count||0),waTarget:Number(targetResult.data?.wa_target||0),handoverTarget:Number(targetResult.data?.qualified_target||0)};

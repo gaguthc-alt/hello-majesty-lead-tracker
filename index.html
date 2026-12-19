@@ -2222,7 +2222,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      const outlet=String(report.outlet||'').trim();
      const isBali=['hello majesty bali','majesty plaza iphone'].includes(outlet.toLowerCase());
      // Hello Majesty Bali adalah area; hitung aktivitas CS hanya dari outlet fisik di area tersebut.
-     const aliases=isBali?['Majesty Plaza iPhone']:['Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
+     const aliases=isBali?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
      const areaTargetName=isBali?'Hello Majesty Bali':'Hello Majesty Jatim';
      const [leadCount,handoverCount,targetResult]=await Promise.all([
        sb.from('leads').select('id',{count:'exact',head:true}).in('outlet',aliases).or('cs_claimed_by.ilike.'+name+',cs.ilike.'+name).gte('created_at',startIso).lt('created_at',endIso),

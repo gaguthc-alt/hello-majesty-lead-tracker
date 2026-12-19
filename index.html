@@ -2425,8 +2425,14 @@ async function openCommission(){
         // Gunakan renderer rincian yang sama persis dengan Komisi Tim Management.
         // Ini mencegah perbedaan angka aktivitas, target, dasar laba, rumus, dan transaksi.
         if(['CS Handover','CS Closing','Sales','Hunter','Checker','Freelance Internal','Content Creator','Content Closing','Fasilitator'].includes(String(x.role||''))){
-          const ownName=String(data.name||'').trim();
-          if(!ownName)throw new Error('Nama akun tidak tersedia untuk membuka rincian komisi.');
+          const authResult=await (window.sb||sb).auth.getUser();
+          if(authResult.error)throw authResult.error;
+          const uid=authResult.data?.user?.id;
+          if(!uid)throw new Error('Sesi akun tidak ditemukan. Silakan login ulang.');
+          const profileResult=await (window.sb||sb).from('team_profiles').select('name,outlet').eq('user_id',uid).eq('active',true).limit(1).maybeSingle();
+          if(profileResult.error)throw profileResult.error;
+          const ownName=String(profileResult.data?.name||'').trim();
+          if(!ownName)throw new Error('Nama tim pada profil akun tidak ditemukan.');
           if(typeof window.openTeamCommissionDetails!=='function')throw new Error('Renderer rincian Komisi Tim belum tersedia.');
           await window.openTeamCommissionDetails(encodeURIComponent(ownName));
           return;

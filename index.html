@@ -2212,7 +2212,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null){
  const allRows=[...rows,...contentClosingRows,...fallback];
  // Tampilkan pencapaian personal CS pada kartu komisi Handover.
  let handoverAchievement=null;
- if(report&&report.outlet){
+ if(!personalSummary&&report&&report.outlet){
    try{
      const start=new Date(monthStart+'T00:00:00+08:00');
      const end=new Date(start);end.setMonth(end.getMonth()+1);

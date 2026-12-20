@@ -2546,7 +2546,7 @@ async function openCommission(){
         if(!x){host.innerHTML='';return;}
         // Gunakan renderer rincian yang sama persis dengan Komisi Tim Management.
         // Ini mencegah perbedaan angka aktivitas, target, dasar laba, rumus, dan transaksi.
-        if(['CS Handover','CS Closing','Sales','Hunter','Checker','Freelance Internal','Content Creator','Content Closing'].includes(String(x.role||''))){
+        if(['CS Handover','CS Closing','Checker','Freelance Internal','Content Creator','Content Closing'].includes(String(x.role||''))){
           host.innerHTML='<div class="box">⏳ Membuka rincian komisi Management…</div>';
           try{
             const client=window.sb||sb;

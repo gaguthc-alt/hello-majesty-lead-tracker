@@ -2258,7 +2258,9 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      leadPct:Number(fp.leads_pct||0)/100,handoverPct:Number(fp.handover_pct||0)/100,
      unitPct:Number(fp.closing_pct||0)/100,profitPct:Number(fp.profit_pct||0)/100,
      assigned:Number(fp.assigned_leads||0),totalAssigned:Number(fp.total_assigned_leads||0),
-     share:Number(fp.attribution_pct||0)/100
+     share:Number(fp.leads_attribution_pct??fp.attribution_pct??0)/100,
+     assignedHandover:Number(fp.assigned_handover||0),totalAssignedHandover:Number(fp.total_assigned_handover||0),handoverShare:Number(fp.handover_attribution_pct||0)/100,
+     assignedClosing:Number(fp.assigned_closing||0),totalAssignedClosing:Number(fp.total_assigned_closing||0),closingShare:Number(fp.closing_attribution_pct||0)/100
    };
  }
  if(allRows.some(x=>String(x.commission_type||'')==='Content Creator')){
@@ -2377,11 +2379,13 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        ['Pencapaian Handover Tim',facilitatorAchievement.handover+' / '+facilitatorAchievement.handoverTarget+' ('+(facilitatorAchievement.handoverPct*100).toFixed(1).replace('.',',')+'%)'],
        ['Pencapaian Closing Tim',facilitatorAchievement.units+' / '+facilitatorAchievement.unitTarget+' ('+(facilitatorAchievement.unitPct*100).toFixed(1).replace('.',',')+'%)'],
        ['Pencapaian Laba Outlet',rp(facilitatorAchievement.profit)+' / '+rp(facilitatorAchievement.profitTarget)+' ('+(facilitatorAchievement.profitPct*100).toFixed(1).replace('.',',')+'%)'],
-       ['Leads Content Creator yang Ditugaskan',facilitatorAchievement.assigned+' / '+facilitatorAchievement.totalAssigned],
-       ['Porsi Atribusi Fasilitator',(facilitatorAchievement.share*100).toFixed(1).replace('.',',')+'%'],
+       ['Atribusi Leads Creator',facilitatorAchievement.assigned+' / '+facilitatorAchievement.totalAssigned+' ('+(facilitatorAchievement.share*100).toFixed(2).replace('.',',')+'%)'],
+       ['Atribusi Handover Creator',facilitatorAchievement.assignedHandover+' / '+facilitatorAchievement.totalAssignedHandover+' ('+(facilitatorAchievement.handoverShare*100).toFixed(2).replace('.',',')+'%)'],
+       ['Atribusi Closing Creator',facilitatorAchievement.assignedClosing+' / '+facilitatorAchievement.totalAssignedClosing+' ('+(facilitatorAchievement.closingShare*100).toFixed(2).replace('.',',')+'%)'],
+       ['Bobot atribusi','Leads 30% · Handover 30% · Closing 40%'],
        ['Laba Aktual Outlet',rp(facilitatorAchievement.profit)],
-       ['Komisi Dasar','10%'],
-       ['Dasar Perhitungan','Pencapaian Leads × Pencapaian Handover × Pencapaian Closing × 10% × Laba Aktual Outlet × Porsi Atribusi Fasilitator']
+       ['Komisi Dasar','10% × laba aktual area'],
+       ['Dasar Perhitungan','Pool dasar × pencapaian Leads tim × pencapaian Handover tim × pencapaian Closing tim × (30% × atribusi Leads + 30% × atribusi Handover + 40% × atribusi Closing)']
      ]:[]),
      ['Rumus',formulaByType[x.commission_type]||'Mengikuti aturan komisi untuk komponen ini'],
      ...(isSummary?[]:[['Dasar Laba Area',rp(['fasilitator','facilitator'].includes(String(x.commission_type||'').trim().toLowerCase())&&facilitatorAchievement?facilitatorAchievement.profit:x.gross_profit)]]),
@@ -2587,10 +2591,14 @@ async function openCommission(){
             line('Pencapaian Closing tim',pct(fp.closing_pct))+
             line('Pencapaian laba outlet',pct(fp.profit_pct))+
             line('Laba outlet',rp(fp.profit_actual))+
+            line('Atribusi Leads Creator',Number(fp.assigned_leads||0)+' / '+Number(fp.total_assigned_leads||0)+' ('+Number(fp.leads_attribution_pct||0).toLocaleString('id-ID',{maximumFractionDigits:2})+'%)')+
+            line('Atribusi Handover Creator',Number(fp.assigned_handover||0)+' / '+Number(fp.total_assigned_handover||0)+' ('+Number(fp.handover_attribution_pct||0).toLocaleString('id-ID',{maximumFractionDigits:2})+'%)')+
+            line('Atribusi Closing Creator',Number(fp.assigned_closing||0)+' / '+Number(fp.total_assigned_closing||0)+' ('+Number(fp.closing_attribution_pct||0).toLocaleString('id-ID',{maximumFractionDigits:2})+'%)')+
+            line('Bobot atribusi','Leads 30% · Handover 30% · Closing 40%')+
             line('Tarif komisi Fasilitator','10% dari laba sesuai ketentuan')+
             '<div class="box" style="margin-top:12px"><b>Rumus Komisi Fasilitator</b>'+
-            '<div class="small" style="margin-top:8px">Pencapaian Leads × Pencapaian Handover × Pencapaian Closing × Tarif komisi 10% × Laba outlet.</div>'+
-            '<div class="small" style="margin-top:6px">Contoh: '+pct(fp.leads_pct)+' × '+pct(fp.handover_pct)+' × '+pct(fp.closing_pct)+' × 10% × '+rp(fp.profit_actual)+'. Persentase pencapaian dibatasi maksimal 100%.</div>'+
+            '<div class="small" style="margin-top:8px">Pool dasar × pencapaian Leads tim × pencapaian Handover tim × pencapaian Closing tim × (30% × atribusi Leads + 30% × atribusi Handover + 40% × atribusi Closing).</div>'+
+            '<div class="small" style="margin-top:6px">Pool dasar = 10% × laba aktual outlet. Setiap atribusi dihitung terpisah dari Creator yang ditugaskan dibandingkan seluruh kontribusi Creator pada indikator yang sama. Pencapaian tim dibatasi maksimal 100%.</div>'+
             '<div class="row" style="justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border,#e5e7eb)"><b>Hasil komisi tercatat</b><b>'+esc(rp(x.commission))+'</b></div></div>';
         }else if(x.role==='Content Creator'){
           rows+=line('WA masuk pribadi',Number(x.actual||0).toLocaleString('id-ID'))+line('Target WA outlet',Number(x.target||targets.wa||0).toLocaleString('id-ID'))+

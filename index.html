@@ -2250,7 +2250,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      const end=new Date(start);end.setMonth(end.getMonth()+1);
      const startIso=start.toISOString(),endIso=end.toISOString();
      const outlet=String(report.outlet||'').trim();
-     const targetRes=await sb.from('monthly_outlet_targets').select('wa_target,qualified_target,closing_target,nominal_target,target_scope').eq('month_start',monthStart).eq('outlet',outlet).maybeSingle();
+     const targetRes=await sb.from('monthly_outlet_targets').select('wa_target,qualified_target,closing_target,nominal_target,target_scope').eq('month_start',monthStart).eq('target_scope','REGION').ilike('outlet',outlet).maybeSingle();
      const orgRes=await sb.from('operating_organizations').select('id').eq('active',true).ilike('name',outlet).limit(1).maybeSingle();
      const orgId=orgRes.data?.id||null;
      const leadScope=orgId?'outlet.eq.'+outlet+',operating_organization_id.eq.'+orgId:'outlet.eq.'+outlet;
@@ -2258,7 +2258,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope).ilike('content_creator',name).gte('created_at',startIso).lt('created_at',endIso),
        sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('created_at',startIso).lt('created_at',endIso).not('initial_data->>source','eq','STOCK_SIAP_JUAL'),
        sb.from('lead_events').select('lead_id',{count:'exact',head:true}).eq('event_type','CS_HANDOVER').or('outlet.eq.'+outlet+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('sales_transactions').select('id,gross_profit,is_cancelled,cancelled_at').or('outlet.eq.'+outlet+',sales_unit_outlet.eq.'+outlet+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'')+(orgId?',operating_organization_id.eq.'+orgId:'')).gte('sold_at',startIso).lt('sold_at',endIso).eq('is_cancelled',false).is('cancelled_at',null),
+       sb.from('sales_transactions').select('id,gross_profit,is_cancelled,cancelled_at').or('outlet.eq.'+outlet+',sales_unit_outlet.eq.'+outlet+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'')+(orgId?',operating_organization_id.eq.'+orgId:'')).gte('sold_at',startIso).lt('sold_at',endIso),
        sb.from('leads').select('id,content_creator,initial_data').or(leadScope+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('created_at',startIso).lt('created_at',endIso),
        sb.from('content_creator_facilitator_assignments').select('content_creator_name,facilitator_user_id').eq('active',true)
      ]);

@@ -2256,16 +2256,16 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      const leadScope=orgId?'outlet.eq.'+outlet+',operating_organization_id.eq.'+orgId:'outlet.eq.'+outlet;
      const [creatorRes,teamLeadRes,handoverRes,salesRes,assignedLeadsRes,assignmentRes]=await Promise.all([
        sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope).ilike('content_creator',name).gte('created_at',startIso).lt('created_at',endIso),
-       sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope).gte('claimed_at',startIso).lt('claimed_at',endIso).not('cs_claimed_by','is',null),
+       sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('created_at',startIso).lt('created_at',endIso).not('initial_data->>source','eq','STOCK_SIAP_JUAL'),
        sb.from('lead_events').select('lead_id',{count:'exact',head:true}).eq('event_type','CS_HANDOVER').or('outlet.eq.'+outlet+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('sales_transactions').select('id,gross_profit,is_cancelled,cancelled_at').or('outlet.eq.'+outlet+',sales_unit_outlet.eq.'+outlet+(orgId?',operating_organization_id.eq.'+orgId:'')).gte('sold_at',startIso).lt('sold_at',endIso),
-       sb.from('leads').select('id,content_creator').or(leadScope).gte('created_at',startIso).lt('created_at',endIso),
+       sb.from('sales_transactions').select('id,gross_profit,is_cancelled,cancelled_at').or('outlet.eq.'+outlet+',sales_unit_outlet.eq.'+outlet+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'')+(orgId?',operating_organization_id.eq.'+orgId:'')).gte('sold_at',startIso).lt('sold_at',endIso).eq('is_cancelled',false).is('cancelled_at',null),
+       sb.from('leads').select('id,content_creator,initial_data').or(leadScope+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('created_at',startIso).lt('created_at',endIso),
        sb.from('content_creator_facilitator_assignments').select('content_creator_name,facilitator_user_id').eq('active',true)
      ]);
      const target=targetRes.data||{};
      const salesRows=salesRes.data||[];
-     const outletProfit=salesRows.reduce((sum,x)=>sum+Number(x.gross_profit||0),0);
-     const outletClosing=salesRows.length;
+     const validSalesRows=salesRows.filter(x=>!x.is_cancelled&&!x.cancelled_at);\n     const outletProfit=validSalesRows.reduce((sum,x)=>sum+Number(x.gross_profit||0),0);
+     const outletClosing=validSalesRows.length;
      const creatorLeads=Number(creatorRes.count||0);
      creatorAchievement={leads:creatorLeads,target:Number(target.wa_target||0),achievement:Number(target.wa_target||0)>0?Math.min(creatorLeads/Number(target.wa_target),1):0,profit:outletProfit};
      const assigned=assignedLeadsRes.data||[];

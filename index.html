@@ -2216,40 +2216,31 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
    if(missing>0.01)fallback.push({commission_type:t.type,sale_id:null,sold_at:monthStart+'T00:00:00',product_name:'Ringkasan komisi '+t.type,customer_name:'-',cs:null,cs_closing:null,sales:null,hunter:null,gross_profit:0,commission:missing,is_summary:true});
  });
  const allRows=[...rows,...contentClosingRows,...fallback];
- // Ambil pencapaian CS Handover dengan sumber dan cakupan yang sama untuk Management dan akun personal.
+ // Gunakan satu RPC terotorisasi sebagai sumber data CS Handover untuk Management dan akun pribadi.
+ // Sumber data server-side menghindari perbedaan RLS/query browser antar jenis akun.
  let handoverAchievement=null;
- if(report&&report.outlet){
+ if(report){
    try{
-     const startDate=new Date(monthStart+'T00:00:00+08:00');
-     const endDate=new Date(startDate);endDate.setMonth(endDate.getMonth()+1);
-     const startIso=startDate.toISOString(),endIso=endDate.toISOString();
-     const outlet=String(report.outlet||'').trim();
-     const isBali=['hello majesty bali','majesty plaza iphone'].includes(outlet.toLowerCase());
-     // Hello Majesty Bali adalah area; hitung aktivitas CS hanya dari outlet fisik di area tersebut.
-     const aliases=isBali?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Hello Majesty','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
-     const areaTargetName=isBali?'Hello Majesty Bali':'Hello Majesty Jatim';
-     const [leadCount,handoverCount,areaLeadCount,areaHandoverCount,targetResult,areaSalesResult]=await Promise.all([
-       // Atribusi Leads individu harus memakai field cs, sama dengan backend komisi.
-       sb.from('leads').select('id').in('outlet',aliases).ilike('cs',name).gte('created_at',startIso).lt('created_at',endIso),
-       sb.from('lead_events').select('lead_id').eq('event_type','CS_HANDOVER').ilike('employee_name',name).in('outlet',aliases).gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('leads').select('id').in('outlet',aliases).gte('created_at',startIso).lt('created_at',endIso),
-       sb.from('lead_events').select('lead_id').eq('event_type','CS_HANDOVER').in('outlet',aliases).gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('monthly_outlet_targets').select('wa_target,qualified_target').eq('outlet',areaTargetName).eq('month_start',monthStart).maybeSingle(),
-       sb.from('sales_transactions').select('gross_profit,is_cancelled,cancelled_at').in('outlet',aliases).gte('sold_at',startIso).lt('sold_at',endIso)
-     ]);
-     if(!leadCount.error&&!handoverCount.error&&!areaLeadCount.error&&!areaHandoverCount.error&&!targetResult.error&&!areaSalesResult.error){
-       const validAreaSales=(areaSalesResult.data||[]).filter(s=>!s.is_cancelled&&!s.cancelled_at);
-       handoverAchievement={
-         leads:new Set((leadCount.data||[]).map(x=>x.id)).size,
-         handover:new Set((handoverCount.data||[]).map(x=>x.lead_id)).size,
-         areaLeads:new Set((areaLeadCount.data||[]).map(x=>x.id)).size,
-         areaHandover:new Set((areaHandoverCount.data||[]).map(x=>x.lead_id)).size,
-         areaProfit:validAreaSales.reduce((sum,s)=>sum+Number(s.gross_profit||0),0),
-         waTarget:Number(targetResult.data?.wa_target||0),
-         handoverTarget:Number(targetResult.data?.qualified_target||0)
-       };
-     }else console.warn('[HM] Pencapaian CS Handover tidak lengkap:',leadCount.error||handoverCount.error||areaLeadCount.error||areaHandoverCount.error||targetResult.error||areaSalesResult.error);
-   }catch(e){console.warn('[HM] Pencapaian handover tidak termuat:',e);}
+     const breakdownResult=await sb.rpc('management_cs_handover_breakdown_scoped',{
+       p_month_start:monthStart,
+       p_team_name:name
+     });
+     if(breakdownResult.error)throw breakdownResult.error;
+     const h=(breakdownResult.data||[])[0];
+     if(!h)throw new Error('Data perhitungan CS Handover tidak ditemukan.');
+     handoverAchievement={
+       leads:Number(h.personal_leads||0),
+       handover:Number(h.personal_handovers||0),
+       areaLeads:Number(h.area_leads||0),
+       areaHandover:Number(h.area_handovers||0),
+       areaProfit:Number(h.area_profit||0),
+       waTarget:Number(h.leads_target||0),
+       handoverTarget:Number(h.handover_target||0)
+     };
+   }catch(e){
+     console.error('[HM] Sumber data CS Handover gagal dimuat:',e);
+     throw new Error('Rincian CS Handover tidak dapat dimuat: '+(e?.message||String(e)));
+   }
  }
  // Ambil komponen pencapaian dengan cakupan identik pada management_team_commission_report.
  let creatorAchievement=null,facilitatorAchievement=null;

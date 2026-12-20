@@ -2573,7 +2573,40 @@ async function openCommission(){
             '<div class="small" style="margin-top:8px">Pool dasar × pencapaian Leads tim × pencapaian Handover tim × pencapaian Closing tim × (30% × atribusi Leads + 30% × atribusi Handover + 40% × atribusi Closing).</div>'+
             '<div class="small" style="margin-top:6px">Pool dasar = 10% × laba aktual outlet. Setiap atribusi dihitung terpisah dari Creator yang ditugaskan dibandingkan seluruh kontribusi Creator pada indikator yang sama. Pencapaian tim dibatasi maksimal 100%.</div>'+
             '<div class="row" style="justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border,#e5e7eb)"><b>Hasil komisi tercatat</b><b>'+esc(rp(x.commission))+'</b></div></div>';
-        }else if(['Content Creator','CS Handover','Content Closing'].includes(x.role)){
+        }else if(x.role==='CS Handover'){
+          host.innerHTML='<div class="box">⏳ Memuat rincian pool tim dan kontribusi CS Handover…</div>';
+          const handoverResult=await client.rpc('my_cs_handover_commission_breakdown',{p_month_start:monthStart});
+          if(handoverResult.error)throw handoverResult.error;
+          const h=handoverResult.data||{},money=value=>'Rp'+Math.round(Number(value||0)).toLocaleString('id-ID');
+          const pct=value=>Number(value||0).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+          const number=value=>Number(value||0).toLocaleString('id-ID');
+          rows+=line('POOL KOMISI TIM • Leads Area',number(h.area_leads)+' / '+number(h.lead_target)+' ('+pct(h.lead_achievement_pct)+')')+
+            line('POOL KOMISI TIM • Handover Area',number(h.area_handover)+' / '+number(h.handover_target)+' ('+pct(h.handover_achievement_pct)+')')+
+            line('Laba Aktual Area',money(h.area_profit))+
+            line('Perhitungan Pool Komisi Tim CS','5% × '+pct(h.lead_achievement_pct)+' × '+pct(h.handover_achievement_pct)+' × '+money(h.area_profit))+
+            line('Total Pool Komisi Tim CS',money(h.team_pool))+
+            line('Lead Baru Saya',number(h.leads)+' lead')+
+            line('Total Leads Area',number(h.area_leads)+' lead')+
+            line('Porsi Leads Saya',pct(h.lead_share_pct))+
+            line('Kontribusi Leads (Bobot 50%)',pct(h.lead_weight_pct))+
+            line('Handover Saya',number(h.handover)+' handover')+
+            line('Total Handover Area',number(h.area_handover)+' handover')+
+            line('Porsi Handover Saya',pct(h.handover_share_pct))+
+            line('Kontribusi Handover (Bobot 50%)',pct(h.handover_weight_pct))+
+            line('Total Bobot Kontribusi Individu',pct(h.total_weight_pct))+
+            line('Nominal Kontribusi Leads (50%)',money(h.lead_nominal))+
+            line('Nominal Kontribusi Handover (50%)',money(h.handover_nominal))+
+            line('Total Komisi Individu',money(h.commission))+
+            '<div class="box" style="margin-top:12px"><b>1. Perhitungan komisi tingkat tim</b>'+
+            '<div class="small" style="line-height:1.65;margin-top:8px">Leads area: '+number(h.area_leads)+' ÷ '+number(h.lead_target)+' × 100% = '+pct(h.lead_achievement_pct)+'<br>Handover area: '+number(h.area_handover)+' ÷ '+number(h.handover_target)+' × 100% = '+pct(h.handover_achievement_pct)+'<br>Laba aktual area: '+money(h.area_profit)+'</div>'+
+            '<div class="small" style="line-height:1.65;margin-top:8px;padding:10px;border-radius:8px;background:var(--surface-secondary,#f8fafc)"><b>Rumus pool tim CS:</b><br>Laba aktual × pencapaian Leads × pencapaian Handover × 5%<br>'+money(h.area_profit)+' × '+pct(h.lead_achievement_pct)+' × '+pct(h.handover_achievement_pct)+' × 5%<br><b>Pool komisi tim CS = '+money(h.team_pool)+'</b></div>'+
+            '<b style="display:block;margin-top:14px">2. Perhitungan kontribusi individu — '+esc(h.name||'CS')+'</b>'+
+            '<div class="small" style="line-height:1.65;margin-top:8px">Pool tim dibagikan berdasarkan kontribusi Leads dan Handover masing-masing CS. Bobot Leads 50% dan Handover 50%.</div>'+
+            '<div class="small" style="line-height:1.65;margin-top:8px;padding:10px;border-radius:8px;background:var(--surface-secondary,#f8fafc)"><b>Kontribusi Leads</b><br>'+number(h.leads)+' ÷ '+number(h.area_leads)+' = '+pct(h.lead_share_pct)+'<br>'+pct(h.lead_share_pct)+' × 50% = '+pct(h.lead_weight_pct)+'<br>Nominal kontribusi Leads: '+money(h.team_pool)+' × '+pct(h.lead_weight_pct)+' = <b>'+money(h.lead_nominal)+'</b><br><br><b>Kontribusi Handover</b><br>'+number(h.handover)+' ÷ '+number(h.area_handover)+' = '+pct(h.handover_share_pct)+'<br>'+pct(h.handover_share_pct)+' × 50% = '+pct(h.handover_weight_pct)+'<br>Nominal kontribusi Handover: '+money(h.team_pool)+' × '+pct(h.handover_weight_pct)+' = '+money(Number(h.handover_nominal)-Number(h.rounding_adjustment||0))+(Number(h.rounding_adjustment||0)?' · penyesuaian pembulatan '+money(h.rounding_adjustment):'')+'<br>Nominal akhir Handover: <b>'+money(h.handover_nominal)+'</b></div>'+
+            '<b style="display:block;margin-top:14px">3. Total komisi individu</b>'+
+            '<div class="small" style="line-height:1.65;margin-top:8px">'+pct(h.lead_weight_pct)+' + '+pct(h.handover_weight_pct)+' = <b>'+pct(h.total_weight_pct)+'</b><br>'+money(h.lead_nominal)+' + '+money(h.handover_nominal)+' = <b>'+money(h.commission)+'</b></div>'+
+            '<div class="small" style="margin-top:10px;color:var(--text-secondary,#667085);line-height:1.5">Leads adalah pelanggan unik yang tercatat pada periode ini. Handover adalah lead unik yang diteruskan CS ke Sales. Porsi individu dibandingkan dengan total aktivitas seluruh CS di area yang sama.</div></div>';
+        }else if(['Content Creator','Content Closing'].includes(x.role)){
           host.innerHTML='<div class="box">⏳ Memuat rincian aktivitas dan dasar komisi…</div>';
           const activityResult=await client.rpc('my_activity_commission_details',{p_month_start:monthStart});
           if(activityResult.error)throw activityResult.error;

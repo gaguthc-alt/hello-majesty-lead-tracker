@@ -2193,7 +2193,9 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
    cs:null,cs_closing:null,sales:null,hunter:null,gross_profit:Number(x.gross_profit||0),
    commission:Number(x.commission||0),content_lead_id:x.lead_id
  }));
- const reportRows=reportResult.data||[];\n const normalizedTeamName=String(name||'').trim().toLowerCase();\n const report=reportRows.find(x=>String(x.name||'').trim().toLowerCase()===normalizedTeamName)||{name,outlet:rows.find(x=>x.commission_type==='CS Handover'&&x.outlet)?.outlet||personalSummary?.outlet||''};
+ const reportRows=reportResult.data||[];
+ const normalizedTeamName=String(name||'').trim().toLowerCase();
+ const report=reportRows.find(x=>String(x.name||'').trim().toLowerCase()===normalizedTeamName)||{name,outlet:rows.find(x=>x.commission_type==='CS Handover'&&x.outlet)?.outlet||personalSummary?.outlet||''};
  const componentTargets=report?[
    {type:'CS Handover',amount:Number(report.cs_commission||0),profit:0},
    {type:'CS Closing',amount:Number(report.cs_closing_commission||0),profit:0},

@@ -2246,60 +2246,19 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
  let creatorAchievement=null,facilitatorAchievement=null;
  if(report&&report.outlet){
    try{
-     const start=new Date(monthStart+'T00:00:00+08:00');
-     const end=new Date(start);end.setMonth(end.getMonth()+1);
-     const startIso=start.toISOString(),endIso=end.toISOString();
-     const outlet=String(report.outlet||'').trim();
-     const targetArea=outlet==='Majesty Plaza iPhone'?'Hello Majesty Bali':outlet==='Majesty Refill Phone'?'Hello Majesty Jatim':outlet;
-     const targetRes=await sb.from('monthly_outlet_targets').select('wa_target,qualified_target,closing_target,nominal_target,target_scope').eq('month_start',monthStart).eq('target_scope','REGION').ilike('outlet',targetArea).maybeSingle();
-     const orgRes=await sb.from('operating_organizations').select('id').eq('active',true).ilike('name',outlet).limit(1).maybeSingle();
-     const orgId=orgRes.data?.id||null;
-     const leadScope=orgId?'outlet.eq.'+outlet+',operating_organization_id.eq.'+orgId:'outlet.eq.'+outlet;
-     const [creatorRes,teamLeadRes,handoverRes,salesRes,assignedLeadsRes,assignmentRes]=await Promise.all([
-       sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope).ilike('content_creator',name).gte('created_at',startIso).lt('created_at',endIso),
-       sb.from('leads').select('id',{count:'exact',head:true}).or(leadScope+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('created_at',startIso).lt('created_at',endIso).not('initial_data->>source','eq','STOCK_SIAP_JUAL'),
-       sb.from('lead_events').select('lead_id',{count:'exact',head:true}).eq('event_type','CS_HANDOVER').or('outlet.eq.'+outlet+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('sales_transactions').select('id,gross_profit,is_cancelled,cancelled_at').or('outlet.eq.'+outlet+',sales_unit_outlet.eq.'+outlet+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'')+(orgId?',operating_organization_id.eq.'+orgId:'')).gte('sold_at',startIso).lt('sold_at',endIso),
-       sb.from('leads').select('id,content_creator,initial_data').or(leadScope+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('created_at',startIso).lt('created_at',endIso),
-       sb.from('content_creator_facilitator_assignments').select('content_creator_name,facilitator_user_id').eq('active',true)
-     ]);
-     for(const [label,result] of [['Target regional',targetRes],['Leads Content Creator',creatorRes],['Leads area',teamLeadRes],['Handover area',handoverRes],['Transaksi penjualan',salesRes],['Leads atribusi',assignedLeadsRes],['Penugasan Fasilitator',assignmentRes],['Organisasi area',orgRes]]){
-       if(result?.error) throw new Error(label+': '+result.error.message);
-     }
-     const target=targetRes.data||{};
-     if(!targetRes.data) throw new Error('Target regional '+outlet+' tidak ditemukan untuk '+monthStart);
-     const salesRows=salesRes.data||[];
-     const validSalesRows=salesRows.filter(x=>!x.is_cancelled&&!x.cancelled_at);
-     const outletProfit=validSalesRows.reduce((sum,x)=>sum+Number(x.gross_profit||0),0);
-     const outletClosing=validSalesRows.length;
-     const creatorLeads=Number(creatorRes.count||0);
-     creatorAchievement={leads:creatorLeads,target:Number(target.wa_target||0),achievement:Number(target.wa_target||0)>0?Math.min(creatorLeads/Number(target.wa_target),1):0,profit:outletProfit};
-     const assigned=assignedLeadsRes.data||[];
-     let facilitatorUserId=personalSummary?.user_id||null;
-     if(!facilitatorUserId){
-       const profileRes=await sb.from('team_profiles').select('user_id').ilike('name',name).limit(1).maybeSingle();
-       facilitatorUserId=profileRes.data?.user_id||null;
-     }
-     const assignments=assignmentRes.data||[];
-     // Menyamakan COUNT(*) pada SQL: satu lead dapat dihitung per assignment aktif yang cocok.
-     let totalAssigned=0,facilitatorAssigned=0;
-     for(const lead of assigned){
-       const creatorKey=String(lead.content_creator||'').trim().toLowerCase();
-       if(!creatorKey)continue;
-       for(const assignment of assignments){
-         if(String(assignment.content_creator_name||'').trim().toLowerCase()!==creatorKey)continue;
-         totalAssigned++;
-         if(String(assignment.facilitator_user_id||'')===String(facilitatorUserId||''))facilitatorAssigned++;
-       }
-     }
-     const facilitatorShare=totalAssigned>0?facilitatorAssigned/totalAssigned:0;
-     const leadTarget=Number(target.wa_target||0),handoverTarget=Number(target.qualified_target||0),unitTarget=Number(target.closing_target||0),profitTarget=Number(target.nominal_target||0);
-     if(!leadTarget||!handoverTarget||!unitTarget) throw new Error('Target Leads, Handover, atau Closing regional tidak lengkap.');
-     const leadPct=leadTarget>0?Math.min(Number(teamLeadRes.count||0)/leadTarget,1):0;
-     const handoverPct=handoverTarget>0?Math.min(Number(handoverRes.count||0)/handoverTarget,1):0;
-     const unitPct=unitTarget>0?Math.min(outletClosing/unitTarget,1):0;
-     const profitPct=profitTarget>0?Math.min(outletProfit/profitTarget,1):0;
-     facilitatorAchievement={leads:Number(teamLeadRes.count||0),leadTarget,handover:Number(handoverRes.count||0),handoverTarget,units:outletClosing,unitTarget,profit:outletProfit,profitTarget,leadPct,handoverPct,unitPct,profitPct,assigned:facilitatorAssigned,totalAssigned,share:facilitatorShare};
+     const facilitatorResult=await sb.rpc('management_facilitator_commission_progress',{p_month_start:monthStart,p_team_name:name});
+     if(facilitatorResult.error)throw new Error('Rincian Fasilitator: '+facilitatorResult.error.message);
+     const fp=facilitatorResult.data||{};
+     facilitatorAchievement={
+       leads:Number(fp.leads_actual||0),leadTarget:Number(fp.leads_target||0),
+       handover:Number(fp.handover_actual||0),handoverTarget:Number(fp.handover_target||0),
+       units:Number(fp.closing_actual||0),unitTarget:Number(fp.closing_target||0),
+       profit:Number(fp.profit_actual||0),profitTarget:Number(fp.profit_target||0),
+       leadPct:Number(fp.leads_pct||0)/100,handoverPct:Number(fp.handover_pct||0)/100,
+       unitPct:Number(fp.closing_pct||0)/100,profitPct:Number(fp.profit_pct||0)/100,
+       assigned:Number(fp.assigned_leads||0),totalAssigned:Number(fp.total_assigned_leads||0),
+       share:Number(fp.attribution_pct||0)/100
+     };
      const creatorBreakdownRes=await sb.rpc('management_content_creator_commission_breakdown_v2',{p_month_start:monthStart,p_team_name:name});
      if(creatorBreakdownRes.error)throw creatorBreakdownRes.error;
      const creatorBreakdown=(creatorBreakdownRes.data||[])[0];

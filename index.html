@@ -2293,11 +2293,11 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      const unitPct=unitTarget>0?Math.min(outletClosing/unitTarget,1):0;
      const profitPct=profitTarget>0?Math.min(outletProfit/profitTarget,1):0;
      facilitatorAchievement={leads:Number(teamLeadRes.count||0),leadTarget,handover:Number(handoverRes.count||0),handoverTarget,units:outletClosing,unitTarget,profit:outletProfit,profitTarget,leadPct,handoverPct,unitPct,profitPct,assigned:facilitatorAssigned,totalAssigned,share:facilitatorShare};
-     const creatorBreakdownRes=await sb.rpc('management_content_creator_commission_breakdown_v1',{p_month_start:monthStart,p_team_name:name});
+     const creatorBreakdownRes=await sb.rpc('management_content_creator_commission_breakdown_v2',{p_month_start:monthStart,p_team_name:name});
      if(creatorBreakdownRes.error)throw creatorBreakdownRes.error;
      const creatorBreakdown=(creatorBreakdownRes.data||[])[0];
      if(!creatorBreakdown)throw new Error('Rincian komisi Content Creator tidak ditemukan.');
-     creatorAchievement={leads:Number(creatorBreakdown.personal_leads||0),areaLeads:Number(creatorBreakdown.area_leads||0),profit:Number(creatorBreakdown.area_profit||0),pool:Number(creatorBreakdown.commission_pool||0),share:Number(creatorBreakdown.lead_share||0),commission:Number(creatorBreakdown.commission||0),area:creatorBreakdown.area_name||''};
+     creatorAchievement={leads:Number(creatorBreakdown.personal_leads||0),areaLeads:Number(creatorBreakdown.area_leads||0),leadsTarget:Number(creatorBreakdown.leads_target||0),leadsAchievement:Number(creatorBreakdown.leads_achievement||0),profit:Number(creatorBreakdown.area_profit||0),pool:Number(creatorBreakdown.commission_pool||0),share:Number(creatorBreakdown.lead_share||0),commission:Number(creatorBreakdown.commission||0),area:creatorBreakdown.area_name||''};
    }catch(e){console.warn('[HM] Pencapaian Content Creator/Fasilitator tidak termuat:',e);}
  }
  // Ambil seluruh Hunter dan Checker yang ditetapkan pada unit stok, termasuk skema multi-anggota.
@@ -2360,7 +2360,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
    'Freelance Internal':'30% × laba transaksi Freelance Internal',
    'Hunter':monthStart>='2026-12-01'?'5% laba Hunter Hello Majesty Jatim; 10% laba Hunter Hello Majesty Bali, dibagi rata jika lebih dari satu Hunter':'10% × laba unit yang di-hunt dan berhasil SOLD',
    'Checker':'5% × laba positif unit yang diperiksa dan berhasil SOLD',
-   'Content Creator':'(Leads individu ÷ Total Leads area) × 10% × Laba aktual area',
+   'Content Creator':'(Leads individu ÷ Total Leads area) × (10% × Laba aktual area × Pencapaian Target Leads area)',
    'Content Closing':'5% × total laba positif dari transaksi yang berasal dari Leads dengan atribusi Content Creator',
    'Fasilitator':'(Pencapaian Leads Tim) × (Pencapaian Handover Tim) × (Pencapaian Unit Terjual) × (Pencapaian Laba Outlet) × 10% × Laba Aktual Outlet × Porsi Atribusi Fasilitator',
    'Service Closing':'Sesuai aturan komisi Service Closing pada transaksi'
@@ -2394,9 +2394,12 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        ['Area Komisi',creatorAchievement.area],
        ['Leads Individu',creatorAchievement.leads+' lead'],
        ['Total Leads Area',creatorAchievement.areaLeads+' lead'],
+       ['Target Leads Area (sama dengan CS Handover)',creatorAchievement.leadsTarget+' lead'],
+       ['Pencapaian Target Leads Area',((creatorAchievement.leadsAchievement||0)*100).toFixed(2).replace('.',',')+'%'],
        ['Porsi Leads Individu',((creatorAchievement.share||0)*100).toFixed(2).replace('.',',')+'%'],
        ['Laba Aktual Area',rp(creatorAchievement.profit)],
-       ['Pool Komisi Content Creator (10%)',rp(creatorAchievement.pool)],
+       ['Pool Dasar (10% × Laba Aktual Area)',rp(creatorAchievement.profit*0.10)],
+       ['Pool Setelah Faktor Pencapaian Leads Area',rp(creatorAchievement.pool)],
        ['Komisi Individu',rp(creatorAchievement.commission)]
      ]:[]),
      ...(x.commission_type==='Fasilitator'&&facilitatorAchievement?[

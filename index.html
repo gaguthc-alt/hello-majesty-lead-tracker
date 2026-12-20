@@ -2434,18 +2434,20 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        const h=handoverAchievement;
        const leadPct=h.areaLeads?Math.min(h.areaLeads/Math.max(h.waTarget,1),1):0;
        const handPct=h.areaHandover?Math.min(h.areaHandover/Math.max(h.handoverTarget,1),1):0;
-       const pool=h.areaProfit*leadPct*handPct*.10;
+       const pool=h.areaProfit*leadPct*handPct*.05;
        const leadShare=h.areaLeads?h.leads/h.areaLeads:0;
        const handShare=h.areaHandover?h.handover/h.areaHandover:0;
        const leadWeight=leadShare*.5,handWeight=handShare*.5,totalWeight=leadWeight+handWeight;
+       const leadNominal=pool*leadWeight,handNominal=pool*handWeight;
+       const fmtPct=n=>(n*100).toFixed(2).replace('.',',')+'%';
        return '<div style="margin-top:12px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e4e7ec">'+
-         '<b style="display:block;margin-bottom:8px">Cara membaca perhitungan ini</b>'+
-         '<div class="small" style="line-height:1.55;margin-bottom:9px"><b>Langkah 1 — Dana komisi tim.</b> Pencapaian Leads dan Handover area menentukan seberapa besar bagian laba yang menjadi pool komisi. Masing-masing pencapaian dibatasi maksimal 100%.</div>'+
-         '<div class="small" style="line-height:1.55;margin-bottom:9px"><b>Langkah 2 — Bagian kontribusi Anda.</b> Sistem membandingkan jumlah Leads Anda dengan total Leads area, lalu membandingkan Handover Anda dengan total Handover area. Kedua porsi diberi bobot sama besar, masing-masing 50%.</div>'+
-         '<div class="small" style="line-height:1.55;margin-bottom:9px"><b>Langkah 3 — Komisi akhir.</b> Total bobot kontribusi Anda dikalikan dengan pool komisi tim CS.</div>'+
-         '<div class="small" style="line-height:1.55"><b>Rincian bobot Anda:</b><br>Leads: '+h.leads+' ÷ '+h.areaLeads+' × 50% = '+(leadWeight*100).toFixed(2).replace('.',',')+'%<br>Handover: '+h.handover+' ÷ '+h.areaHandover+' × 50% = '+(handWeight*100).toFixed(2).replace('.',',')+'%<br><b>Total kontribusi: '+(totalWeight*100).toFixed(2).replace('.',',')+'%</b></div>'+
-         '<div class="small" style="line-height:1.55;margin-top:9px;padding-top:9px;border-top:1px solid #d0d5dd"><b>Simulasi hasil:</b><br>'+rp(pool)+' × '+(totalWeight*100).toFixed(2).replace('.',',')+'% = <b>'+rp(x.commission)+'</b></div>'+
-         '<div class="small" style="margin-top:8px;color:#667085;line-height:1.45">Catatan: Leads adalah jumlah pelanggan unik yang tercatat pada periode ini. Handover adalah jumlah lead unik yang diteruskan CS ke Sales. Porsi individu dihitung terhadap total aktivitas seluruh CS di area yang sama.</div>'+
+         '<b style="display:block;margin-bottom:8px">1. Perhitungan komisi tingkat tim</b>'+
+         '<div class="small" style="line-height:1.6;margin-bottom:9px"><b>Leads area:</b> '+h.areaLeads+' ÷ '+h.waTarget+' × 100% = '+fmtPct(leadPct)+'<br><b>Handover area:</b> '+h.areaHandover+' ÷ '+h.handoverTarget+' × 100% = '+fmtPct(handPct)+'<br><b>Laba aktual area:</b> '+rp(h.areaProfit)+'</div>'+
+         '<div class="small" style="line-height:1.6;padding:9px;border-radius:8px;background:#fff"><b>Rumus pool tim CS:</b><br>Laba aktual × pencapaian Leads × pencapaian Handover × 5%<br>'+rp(h.areaProfit)+' × '+fmtPct(leadPct)+' × '+fmtPct(handPct)+' × 5%<br><b>Pool komisi tim CS = '+rp(pool)+'</b></div>'+
+         '<div class="small" style="line-height:1.55;margin:12px 0 8px"><b>2. Perhitungan kontribusi individu — '+esc(x.name||report?.name||'CS')+'</b><br>Pool tim dibagikan berdasarkan kontribusi Leads dan Handover masing-masing CS. Bobot Leads 50% dan Handover 50%.</div>'+
+         '<div class="small" style="line-height:1.6;padding:9px;border-radius:8px;background:#fff"><b>Kontribusi Leads</b><br>'+h.leads+' ÷ '+h.areaLeads+' = '+fmtPct(leadShare)+'<br>'+fmtPct(leadShare)+' × 50% = '+fmtPct(leadWeight)+'<br>Nominal kontribusi Leads: '+rp(pool)+' × '+fmtPct(leadWeight)+' = <b>'+rp(leadNominal)+'</b><br><br><b>Kontribusi Handover</b><br>'+h.handover+' ÷ '+h.areaHandover+' = '+fmtPct(handShare)+'<br>'+fmtPct(handShare)+' × 50% = '+fmtPct(handWeight)+'<br>Nominal kontribusi Handover: '+rp(pool)+' × '+fmtPct(handWeight)+' = <b>'+rp(handNominal)+'</b></div>'+
+         '<div class="small" style="line-height:1.6;margin-top:10px;padding:9px;border-radius:8px;background:#fff"><b>3. Total komisi individu</b><br>'+fmtPct(leadWeight)+' + '+fmtPct(handWeight)+' = <b>'+fmtPct(totalWeight)+'</b><br>'+rp(leadNominal)+' + '+rp(handNominal)+' = <b>'+rp(x.commission)+'</b></div>'+
+         '<div class="small" style="margin-top:8px;color:#667085;line-height:1.45">Leads adalah pelanggan unik yang tercatat pada periode ini. Handover adalah lead unik yang diteruskan CS ke Sales. Porsi individu dibandingkan dengan total aktivitas seluruh CS di area yang sama.</div>'+
        '</div>';
      })():'')+
      '</div>';

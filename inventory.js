@@ -67,13 +67,28 @@ async function loadInventoryData(){
   // Sales selalu memakai katalog stok area. RLS stock_units_area_ready_visibility dan
   // stock_units_area_team_select tetap membatasi hasil pada organisasi area yang ditugaskan.
   // Jangan arahkan Sales multi-role ke stock_facilitator hanya karena flag akses legacy.
-  const stockView=(profile?.is_management||isDeveloper)?'stock_management':(isPartner?'stockist_inventory':(hasSalesInventoryRole?'stock_catalog':(inventoryCanFacilitator?'stock_facilitator':'stock_catalog')));
-  const stockQuery=sb.from(stockView).select('*').order('status').order('received_at',{ascending:false});
-  // RLS tetap menjadi satu-satunya penentu stock pool yang boleh terlihat; tidak menambahkan filter outlet di client.
-  // Master produk tidak diperlukan saat membuka daftar stok; dimuat hanya ketika tab Produk dipilih.
-  const s=await stockQuery;
-  if(s.error)throw s.error;
-  inventoryStock=s.data||[];
+  // Multi-role: Fasilitator yang juga Admin Stockist harus melihat kedua pool stok.
+  // Setiap view tetap dilindungi RLS; hasil digabung berdasarkan unit ID agar tidak duplikat.
+  const canMergeFacilitatorAndStockist=isPartner&&inventoryCanFacilitator&&!profile?.is_management&&!isDeveloper;
+  let stockRows=[];
+  if(canMergeFacilitatorAndStockist){
+    const [facilitatorResult,stockistResult]=await Promise.all([
+      sb.from('stock_facilitator').select('*').order('status').order('received_at',{ascending:false}),
+      sb.from('stockist_inventory').select('*').order('status').order('received_at',{ascending:false})
+    ]);
+    if(facilitatorResult.error&&stockistResult.error)throw facilitatorResult.error;
+    if(facilitatorResult.error)console.warn('[HM] Pool stok Fasilitator tidak dapat dimuat:',facilitatorResult.error);
+    if(stockistResult.error)console.warn('[HM] Pool stok Stockist tidak dapat dimuat:',stockistResult.error);
+    const uniqueRows=new Map();
+    for(const row of [...(facilitatorResult.data||[]),...(stockistResult.data||[])])if(row?.id)uniqueRows.set(String(row.id),row);
+    stockRows=[...uniqueRows.values()].sort((a,b)=>String(a.status||'').localeCompare(String(b.status||''))||String(b.received_at||'').localeCompare(String(a.received_at||'')));
+  }else{
+    const stockView=(profile?.is_management||isDeveloper)?'stock_management':(isPartner?'stockist_inventory':(hasSalesInventoryRole?'stock_catalog':(inventoryCanFacilitator?'stock_facilitator':'stock_catalog')));
+    const s=await sb.from(stockView).select('*').order('status').order('received_at',{ascending:false});
+    if(s.error)throw s.error;
+    stockRows=s.data||[];
+  }
+  inventoryStock=stockRows;
 
   // Ambil metadata stok terpisah, tetapi batasi foto pada 30 unit READY pertama.
   const ids=inventoryStock.map(x=>x.id).filter(Boolean);

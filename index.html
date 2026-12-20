@@ -2195,7 +2195,8 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
  }));
  const reportRows=reportResult.data||[];
  const normalizedTeamName=String(name||'').trim().toLowerCase();
- const report=reportRows.find(x=>String(x.name||'').trim().toLowerCase()===normalizedTeamName)||{name,outlet:rows.find(x=>x.commission_type==='CS Handover'&&x.outlet)?.outlet||personalSummary?.outlet||''};
+ const reportBase=reportRows.find(x=>String(x.name||'').trim().toLowerCase()===normalizedTeamName)||{name};
+ const report={...reportBase,outlet:String(reportBase.outlet||rows.find(x=>x.commission_type==='CS Handover'&&x.outlet)?.outlet||personalSummary?.outlet||'').trim()};
  const componentTargets=report?[
    {type:'CS Handover',amount:Number(report.cs_commission||0),profit:0},
    {type:'CS Closing',amount:Number(report.cs_closing_commission||0),profit:0},
@@ -2388,7 +2389,10 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        ['Total Handover Area',handoverAchievement.areaHandover+' handover'],
        ['Porsi Handover Saya',handoverAchievement.areaHandover?(handoverAchievement.handover/handoverAchievement.areaHandover*100).toFixed(2).replace('.',',')+'%':'0%'],
        ['Kontribusi Handover (Bobot 50%)',handoverAchievement.areaHandover?(handoverAchievement.handover/handoverAchievement.areaHandover*50).toFixed(2).replace('.',',')+'%':'0%'],
-       ['Total Bobot Kontribusi Individu',((handoverAchievement.areaLeads?handoverAchievement.leads/handoverAchievement.areaLeads*50:0)+(handoverAchievement.areaHandover?handoverAchievement.handover/handoverAchievement.areaHandover*50:0)).toFixed(2).replace('.',',')+'%']
+       ['Total Bobot Kontribusi Individu',((handoverAchievement.areaLeads?handoverAchievement.leads/handoverAchievement.areaLeads*50:0)+(handoverAchievement.areaHandover?handoverAchievement.handover/handoverAchievement.areaHandover*50:0)).toFixed(2).replace('.',',')+'%'],
+       ['Nominal Kontribusi Leads (50%)',rp(handoverAchievement.areaProfit*(handoverAchievement.waTarget?Math.min(handoverAchievement.areaLeads/handoverAchievement.waTarget,1):0)*(handoverAchievement.handoverTarget?Math.min(handoverAchievement.areaHandover/handoverAchievement.handoverTarget,1):0)*0.05*0.5*(handoverAchievement.areaLeads?handoverAchievement.leads/handoverAchievement.areaLeads:0))],
+       ['Nominal Kontribusi Handover (50%)',rp(Math.round(Number(x.commission||0))-Math.round(handoverAchievement.areaProfit*(handoverAchievement.waTarget?Math.min(handoverAchievement.areaLeads/handoverAchievement.waTarget,1):0)*(handoverAchievement.handoverTarget?Math.min(handoverAchievement.areaHandover/handoverAchievement.handoverTarget,1):0)*0.05*0.5*(handoverAchievement.areaLeads?handoverAchievement.leads/handoverAchievement.areaLeads:0)))],
+       ['Total Komisi Individu',rp(x.commission)]
      ]:[]),
      ...(x.commission_type==='Content Creator'&&creatorAchievement?[
        ['Leads dari Konten Saya',creatorAchievement.leads+' lead'],

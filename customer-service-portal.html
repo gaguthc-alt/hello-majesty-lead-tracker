@@ -219,6 +219,17 @@ async function openCSView(key){
  try{
   const {data:history,error}=await sb.rpc('hm_lead_quality_history_portal_rows');if(error)throw error;
   const historyIds=(history||[]).map(x=>x.lead_uuid).filter(Boolean);
+  const candidatesByLead={};
+  if(historyIds.length){
+   try{
+    const {data:candidates,error:candidateError}=await sb.from('lead_quality_score_history')
+     .select('lead_uuid,lead_id,total_score,grade,subscores,confidence,scored_at,rubric_version,message_count,archive_reason')
+     .eq('archive_reason','management_rescore_candidate_not_official')
+     .in('lead_uuid',historyIds).order('scored_at',{ascending:false});
+    if(candidateError)throw candidateError;
+    (candidates||[]).forEach(c=>{(candidatesByLead[c.lead_uuid]||(candidatesByLead[c.lead_uuid]=[])).push(c);});
+   }catch(candidateLoadError){console.warn('[Portal CS] Kandidat evaluasi pembanding tidak termuat:',candidateLoadError.message);}
+  }
   const sourceById={};
   if(historyIds.length){
    const {data:sourceRows,error:sourceError}=await sb.from('leads').select('id,content_creator,facilitator_user_id').in('id',historyIds);
@@ -238,18 +249,18 @@ async function openCSView(key){
   const inMonth=x=>{const d=x.created_at?new Date(x.created_at):null;return !!d&&d>=monthStart&&d<nextMonth;};
   const pending=visible.filter(x=>inMonth(x)&&x.sales_handover_at&&(x.total_score===null||x.total_score===undefined));
   const rescoreTargets=visible.filter(x=>inMonth(x)&&x.sales_handover_at&&String(x.cs_name||'').trim()&&x.total_score!==null&&x.total_score!==undefined);
-  const adminTools=accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian otomatis bulan ini</b><p class="hint">Nilai lead yang belum dinilai atau jalankan penilaian ulang untuk lead yang sudah memiliki score. Penilaian ulang akan mengganti score sebelumnya dengan hasil rubric terbaru dan menyimpan riwayatnya.</p><button id="scoreAllPending" type="button" '+(pending.length?'':'disabled')+'>Nilai lead belum dinilai ('+pending.length+')</button> <button id="rescoreAll" type="button" '+(rescoreTargets.length?'':'disabled')+'>Nilai ulang semua ('+rescoreTargets.length+')</button><div id="scoreProgress" class="hint" style="margin-top:8px"></div></div>':'';
-  host.innerHTML=adminTools+(visible.map(x=>{const src=sourceById[x.lead_uuid]||{};return csLeadCard({...x,content_creator:src.content_creator||x.content_creator,facilitator_name:src.facilitator_name||''},false,x);}).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>');
+  const adminTools=accessCache.isMgmt?'<div class="section" style="margin-bottom:12px"><b>Penilaian otomatis bulan ini</b><p class="hint">Nilai lead yang belum dinilai atau buat hasil evaluasi pembanding untuk lead yang sudah memiliki score. Skor resmi tidak berubah sampai Management menyetujui hasil pembanding.</p><button id="scoreAllPending" type="button" '+(pending.length?'':'disabled')+'>Nilai lead belum dinilai ('+pending.length+')</button> <button id="rescoreAll" type="button" '+(rescoreTargets.length?'':'disabled')+'>Nilai ulang semua ('+rescoreTargets.length+')</button><div id="scoreProgress" class="hint" style="margin-top:8px"></div></div>':'';
+  host.innerHTML=adminTools+(visible.map(x=>{const src=sourceById[x.lead_uuid]||{};const quality={...x,comparisonCandidates:candidatesByLead[x.lead_uuid]||[]};return csLeadCard({...x,content_creator:src.content_creator||x.content_creator,facilitator_name:src.facilitator_name||''},false,quality);}).join('')||'<div class="empty">Tidak ada lead aktif atau riwayat pada bulan berjalan.</div>');
   const runScoring=async(targets,forceRescore)=>{
    if(!targets.length)return;
-   const actionLabel=forceRescore?'penilaian ulang':'penilaian otomatis';
-   if(!confirm('Mulai '+actionLabel+' untuk '+targets.length+' lead yang sudah handover? Proses ini menggunakan AI dan '+(forceRescore?'akan mengganti score sebelumnya serta menyimpan riwayatnya.':'akan menyimpan score baru ke database.')))return;
+   const actionLabel=forceRescore?'evaluasi pembanding':'penilaian awal';
+   if(!confirm('Mulai '+actionLabel+' untuk '+targets.length+' lead yang sudah handover? Proses ini menggunakan AI dan '+(forceRescore?'akan menyimpan hasil sebagai kandidat pembanding; skor resmi tetap.':'akan menyimpan score resmi baru untuk lead yang belum dinilai.')))return;
    const pendingBtn=$('scoreAllPending'),rescoreBtn=$('rescoreAll');if(pendingBtn)pendingBtn.disabled=true;if(rescoreBtn)rescoreBtn.disabled=true;
    let done=0,failed=[];const progress=$('scoreProgress');
    for(const lead of targets){
     try{
      const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:lead.lead_id,...(forceRescore?{force_rescore:true}:{})}});
-     if(error||!data?.persisted)throw new Error(error?.message||data?.error||'Gagal menyimpan score');
+     if(error||(!data?.persisted&&!data?.candidate))throw new Error(error?.message||data?.error||'Gagal menyimpan hasil evaluasi');
     }catch(err){failed.push(lead.lead_id+': '+(err.message||err));}
     done++;progress.textContent='Diproses '+done+'/'+targets.length+' · berhasil '+(done-failed.length)+' · gagal '+failed.length;
    }
@@ -281,7 +292,7 @@ function csLeadCard(x,action=false,quality=null,editable=false){
  const q=quality||{},hasScore=q.total_score!==null&&q.total_score!==undefined;
  const items=v=>Array.isArray(v)?v:(v==null?[]:[v]);
  const section=(title,v)=>'<div style="margin-top:8px"><b>'+title+'</b><ul style="margin:4px 0;padding-left:18px">'+(items(v).length?items(v).map(a=>'<li>'+esc(typeof a==='string'?a:JSON.stringify(a))+'</li>').join(''):'<li>Belum ada catatan.</li>')+'</ul></div>';
- const score=quality?'<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Lead Quality Score</b><strong style="color:var(--gold)">'+(hasScore?Number(q.total_score)+'/100 · Grade '+esc(q.grade):'Menunggu Penilaian')+'</strong></div>'+(hasScore?'<div class="hint" style="margin-top:4px">Confidence: '+esc(q.confidence||'—')+' · Dinilai: '+dateText(q.scored_at)+'</div><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--gold);font-weight:700">Lihat evaluasi & coaching</summary>'+section('Rincian score',Object.entries(q.subscores||{}).map(([k,v])=>k+': '+(v&&typeof v==='object'?(v.score??'—')+'/'+(v.max??'—')+' — '+(v.evidence||''):v)))+section('Hal yang sudah baik',q.good_work)+section('Kesenjangan',q.gaps)+section('Pertanyaan yang terlewat',q.questions_not_explored)+section('Rekomendasi coaching',q.coaching_recommendation)+'<p class="hint">'+esc(q.scope_note||'Penilaian interaksi CS sampai handover ke Sales.')+'</p>'+(accessCache?.isMgmt?'<button type="button" data-rescore="'+esc(q.lead_id||x.lead_id||'')+'" style="margin-top:10px">↻ Evaluasi ulang dengan Rubrik v9</button>':'')+'</details>':'<div class="hint" style="margin-top:4px">Penilaian belum tersedia untuk lead ini.</div>')+'</div>':'';
+ const score=quality?'<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Lead Quality Score</b><strong style="color:var(--gold)">'+(hasScore?Number(q.total_score)+'/100 · Grade '+esc(q.grade):'Menunggu Penilaian')+'</strong></div>'+(hasScore?'<div class="hint" style="margin-top:4px">Confidence: '+esc(q.confidence||'—')+' · Dinilai: '+dateText(q.scored_at)+'</div><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--gold);font-weight:700">Lihat evaluasi & coaching</summary>'+section('Rincian score',Object.entries(q.subscores||{}).map(([k,v])=>k+': '+(v&&typeof v==='object'?(v.score??'—')+'/'+(v.max??'—')+' — '+(v.evidence||''):v)))+section('Hal yang sudah baik',q.good_work)+section('Kesenjangan',q.gaps)+section('Pertanyaan yang terlewat',q.questions_not_explored)+section('Rekomendasi coaching',q.coaching_recommendation)+'<p class="hint">'+esc(q.scope_note||'Penilaian interaksi CS sampai handover ke Sales.')+'</p>'+(accessCache?.isMgmt?((q.comparisonCandidates||[]).length?'<div style="margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px"><b>Hasil Evaluasi Pembanding</b>'+q.comparisonCandidates.map(c=>'<div class="hint" style="margin-top:6px">Rubrik v'+esc(c.rubric_version||'—')+' · '+Number(c.total_score)+'/100 · Grade '+esc(c.grade||'—')+' · '+dateText(c.scored_at)+' · '+Number(c.message_count||0)+' pesan</div>').join('')+'<p class="hint">Hasil ini hanya pembanding. Skor resmi tetap '+Number(q.total_score)+'/100 · Grade '+esc(q.grade||'—')+'. Persetujuan perubahan skor belum tersedia di portal.</p></div>':'<p class="hint" style="margin-top:8px">Belum ada hasil evaluasi pembanding.</p>')+'<button type="button" data-rescore="'+esc(q.lead_id||x.lead_id||'')+'" style="margin-top:10px">↻ Buat evaluasi pembanding · Rubrik v9</button>':'')+'</details>':'<div class="hint" style="margin-top:4px">Penilaian belum tersedia untuk lead ini.</div>')+'</div>':'';
  const creatorLabel=String(x.content_creator||'').trim();
  const facilitatorLabel=String(x.facilitator_name||'').trim();
  const attribution=[creatorLabel?'Content Creator: '+creatorLabel:'',facilitatorLabel?'Fasilitator: '+facilitatorLabel:''].filter(Boolean).join(' · ')||'Belum tercatat';
@@ -327,12 +338,12 @@ $('workspaceContent').addEventListener('click',async e=>{
  if(rb){
   if(!accessCache?.isMgmt){alert('Hanya Management yang dapat mengevaluasi ulang.');return;}
   const leadId=rb.dataset.rescore;if(!leadId)return;
-  if(!confirm('Evaluasi ulang '+leadId+' menggunakan Rubrik CS v4? Skor lama akan dipertahankan jika proses gagal.'))return;
+  if(!confirm('Buat evaluasi pembanding '+leadId+' menggunakan Rubrik CS v9? Skor resmi tidak akan berubah.'))return;
   rb.disabled=true;rb.textContent='Menilai ulang…';
   try{
    const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:leadId,force_rescore:true}});
-   if(error||!data?.persisted)throw new Error(error?.message||data?.error||'Evaluasi ulang gagal menyimpan hasil.');
-   alert('Evaluasi ulang berhasil: '+leadId+' · '+(data.score?.total_score??'—')+'/100 · Grade '+(data.score?.grade??'—'));
+   if(error||!data?.candidate||data?.official_unchanged!==true)throw new Error(error?.message||data?.error||'Evaluasi pembanding gagal disimpan.');
+   alert('Evaluasi pembanding tersimpan: '+leadId+' · Kandidat '+(data.score?.total_score??'—')+'/100 · Grade '+(data.score?.grade??'—')+' · Skor resmi tetap '+(data.official_score?.total_score??'—')+'/100.');
    await openCSView('history');
   }catch(err){alert('Evaluasi ulang gagal: '+(err.message||err));rb.disabled=false;rb.textContent='↻ Evaluasi ulang dengan Rubrik v9';}
   return;

@@ -2262,7 +2262,11 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        sb.from('leads').select('id,content_creator,initial_data').or(leadScope+(outlet==='Hello Majesty Bali'?',outlet.eq.Majesty Plaza iPhone':outlet==='Hello Majesty Jatim'?',outlet.eq.Majesty Refill Phone':'' )).gte('created_at',startIso).lt('created_at',endIso),
        sb.from('content_creator_facilitator_assignments').select('content_creator_name,facilitator_user_id').eq('active',true)
      ]);
+     for(const [label,result] of [['Target regional',targetRes],['Leads Content Creator',creatorRes],['Leads area',teamLeadRes],['Handover area',handoverRes],['Transaksi penjualan',salesRes],['Leads atribusi',assignedLeadsRes],['Penugasan Fasilitator',assignmentRes],['Organisasi area',orgRes]]){
+       if(result?.error) throw new Error(label+': '+result.error.message);
+     }
      const target=targetRes.data||{};
+     if(!targetRes.data) throw new Error('Target regional '+outlet+' tidak ditemukan untuk '+monthStart);
      const salesRows=salesRes.data||[];
      const validSalesRows=salesRows.filter(x=>!x.is_cancelled&&!x.cancelled_at);
      const outletProfit=validSalesRows.reduce((sum,x)=>sum+Number(x.gross_profit||0),0);
@@ -2289,6 +2293,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      }
      const facilitatorShare=totalAssigned>0?facilitatorAssigned/totalAssigned:0;
      const leadTarget=Number(target.wa_target||0),handoverTarget=Number(target.qualified_target||0),unitTarget=Number(target.closing_target||0),profitTarget=Number(target.nominal_target||0);
+     if(!leadTarget||!handoverTarget||!unitTarget) throw new Error('Target Leads, Handover, atau Closing regional tidak lengkap.');
      const leadPct=leadTarget>0?Math.min(Number(teamLeadRes.count||0)/leadTarget,1):0;
      const handoverPct=handoverTarget>0?Math.min(Number(handoverRes.count||0)/handoverTarget,1):0;
      const unitPct=unitTarget>0?Math.min(outletClosing/unitTarget,1):0;

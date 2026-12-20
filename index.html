@@ -2264,7 +2264,8 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      ]);
      const target=targetRes.data||{};
      const salesRows=salesRes.data||[];
-     const validSalesRows=salesRows.filter(x=>!x.is_cancelled&&!x.cancelled_at);\n     const outletProfit=validSalesRows.reduce((sum,x)=>sum+Number(x.gross_profit||0),0);
+     const validSalesRows=salesRows.filter(x=>!x.is_cancelled&&!x.cancelled_at);
+     const outletProfit=validSalesRows.reduce((sum,x)=>sum+Number(x.gross_profit||0),0);
      const outletClosing=validSalesRows.length;
      const creatorLeads=Number(creatorRes.count||0);
      creatorAchievement={leads:creatorLeads,target:Number(target.wa_target||0),achievement:Number(target.wa_target||0)>0?Math.min(creatorLeads/Number(target.wa_target),1):0,profit:outletProfit};

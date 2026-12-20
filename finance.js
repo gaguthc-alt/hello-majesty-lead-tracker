@@ -114,11 +114,11 @@ window.loadPartnerBusinessRuleHistory=async function(){
 
 window.updatePartnerCapitalSelection=function(){
   const checks=[...document.querySelectorAll('.partner-capital-check:checked')];
-  const gross=checks.reduce((s,x)=>s+Number(x.dataset.gross||0),0);
-  const deduction=checks.reduce((s,x)=>s+Number(x.dataset.deduction||0),0);
-  const net=checks.reduce((s,x)=>s+Number(x.dataset.amount||0),0);
+  const gross=checks.reduce((sum,x)=>sum+Number(x.dataset.gross||0),0);
+  const deduction=checks.reduce((sum,x)=>sum+Number(x.dataset.deduction||0),0);
+  const net=checks.reduce((sum,x)=>sum+Number(x.dataset.amount||0),0);
   const box=document.getElementById('partnerCapitalSelectionTotal');
-  if(box)box.innerHTML='<div style="font-weight:800;font-size:15px;margin-bottom:8px">Ringkasan pilihan</div><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Unit terpilih</span><b>'+checks.length+'</b></div><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Modal / Harga Setoran</span><b>'+hmRp(gross)+'</b></div><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Pengurang kas penjualan</span><b>− '+hmRp(finance)+'</b></div><div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid #d0d5dd;padding-top:10px;margin-top:10px;font-size:15px"><b>Sisa settlement indikatif</b><b>'+hmRp(net)+'</b></div>';
+  if(box)box.innerHTML='<div style="font-weight:800;font-size:15px;margin-bottom:8px">Ringkasan pilihan</div><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Unit terpilih</span><b>'+checks.length+'</b></div><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Modal / Harga Setoran</span><b>'+hmRp(gross)+'</b></div><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Pengurang kas penjualan</span><b>− '+hmRp(deduction)+'</b></div><div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid #d0d5dd;padding-top:10px;margin-top:10px;font-size:15px"><b>Saldo settlement</b><b>'+hmRp(net)+'</b></div>';
 };
 window.sharePartnerCapitalSelectionWhatsApp=async function(){
   const checks=[...document.querySelectorAll('.partner-capital-check:checked')];
@@ -225,7 +225,7 @@ window.loadPartnerSettlementDetail=async function(outlet){
           '<div style="font-size:11px;color:#667085;margin-top:5px;overflow-wrap:anywhere">IMEI: '+esc(String(imei))+'</div>'+
           '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px">'+
           '<div style="background:#f8fafc;border-radius:9px;padding:8px"><div style="font-size:10px;color:#667085">Modal / Harga Setoran</div><div style="font-size:13px;font-weight:700;color:#101828">'+hmRp(r._gross)+'</div></div>'+
-          '<div style="background:#fff7ed;border-radius:9px;padding:8px"><div style="font-size:10px;color:#9a3412">Pengurang Finance (tercatat)</div><div style="font-size:13px;font-weight:700;color:#9a3412">− '+hmRp(r._deduction)+'</div></div>'+
+          '<div style="background:#fff7ed;border-radius:9px;padding:8px"><div style="font-size:10px;color:#9a3412">Pengurang: kas penjualan diterima Majesty Cell</div><div style="font-size:13px;font-weight:700;color:#9a3412">− '+hmRp(r._deduction)+'</div></div>'+
           '<div style="grid-column:1/-1;background:#ecfdf3;border-radius:9px;padding:9px"><div style="font-size:10px;color:#027a48">Saldo settlement (modal − kas diterima)</div><div style="font-size:16px;font-weight:800;color:#027a48">'+hmRp(r._net)+'</div></div>'+
           '</div></div></div></label>';
       }).join('')+'</div>'+
@@ -234,7 +234,7 @@ window.loadPartnerSettlementDetail=async function(outlet){
       '<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Unit terpilih</span><b>0</b></div>'+
       '<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Modal / Harga Setoran</span><b>Rp0</b></div>'+
       '<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:5px 0"><span>Pengurang Finance (tercatat)</span><b>Rp0</b></div>'+
-      '<div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid #d0d5dd;padding-top:10px;margin-top:10px;font-size:15px"><b>Sisa settlement indikatif</b><b>Rp0</b></div></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid #d0d5dd;padding-top:10px;margin-top:10px;font-size:15px"><b>Saldo settlement</b><b>Rp0</b></div></div>'+
       '<div style="background:#ecfdf3;border:1px solid #abefc6;color:#05603a;border-radius:12px;padding:11px;margin-top:12px;font-size:12px;line-height:1.45">Kewajiban ini berasal dari modal barang yang diterima. Kas hasil penjualan yang diterima langsung oleh Majesty Cell menjadi pengurang modal setoran. Saldo negatif adalah kredit stockist untuk diperhitungkan pada settlement berikutnya, bukan instruksi transfer.</div>'+
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="success" style="flex:1;min-width:180px" onclick="window.payPartnerCapitalSettlement()">🧾 Buat draft settlement unit terpilih</button><button type="button" class="primary" style="flex:1;min-width:180px" onclick="window.sharePartnerCapitalSelectionWhatsApp()">🟢 Kirim Rincian ke WhatsApp</button></div>'
     : '<div style="text-align:center;background:#f8fafc;border:1px dashed #d0d5dd;border-radius:14px;padding:24px 16px"><div style="font-size:28px">📦</div><div style="font-weight:800;color:#101828;margin-top:8px">Tidak ada settlement tertunda</div><div style="font-size:12px;color:#667085;margin-top:5px">Belum ada unit Majesty Cell yang menunggu penyelesaian untuk outlet ini.</div></div>';

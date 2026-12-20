@@ -2250,7 +2250,8 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      const end=new Date(start);end.setMonth(end.getMonth()+1);
      const startIso=start.toISOString(),endIso=end.toISOString();
      const outlet=String(report.outlet||'').trim();
-     const targetRes=await sb.from('monthly_outlet_targets').select('wa_target,qualified_target,closing_target,nominal_target,target_scope').eq('month_start',monthStart).eq('target_scope','REGION').ilike('outlet',outlet).maybeSingle();
+     const targetArea=outlet==='Majesty Plaza iPhone'?'Hello Majesty Bali':outlet==='Majesty Refill Phone'?'Hello Majesty Jatim':outlet;
+     const targetRes=await sb.from('monthly_outlet_targets').select('wa_target,qualified_target,closing_target,nominal_target,target_scope').eq('month_start',monthStart).eq('target_scope','REGION').ilike('outlet',targetArea).maybeSingle();
      const orgRes=await sb.from('operating_organizations').select('id').eq('active',true).ilike('name',outlet).limit(1).maybeSingle();
      const orgId=orgRes.data?.id||null;
      const leadScope=orgId?'outlet.eq.'+outlet+',operating_organization_id.eq.'+orgId:'outlet.eq.'+outlet;
@@ -2409,13 +2410,13 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        ['Komisi Individu',rp(creatorAchievement.commission)]
      ]:[]),
      ...(x.commission_type==='Fasilitator'&&facilitatorAchievement?[
-       ['Pencapaian Leads Tim',facilitatorAchievement.leads+' / '+(facilitatorAchievement.leadTarget||'—')+' ('+(facilitatorAchievement.leadTarget?(facilitatorAchievement.leadPct*100).toFixed(2).replace('.',',')+'%':'Belum diatur')+')'],
-       ['Pencapaian Handover Tim',facilitatorAchievement.handover+' / '+(facilitatorAchievement.handoverTarget||'—')+' ('+(facilitatorAchievement.handoverTarget?(facilitatorAchievement.handoverPct*100).toFixed(2).replace('.',',')+'%':'Belum diatur')+')'],
-       ['Pencapaian Unit Terjual',facilitatorAchievement.units+' / '+(facilitatorAchievement.unitTarget||'—')+' ('+(facilitatorAchievement.unitTarget?(facilitatorAchievement.unitPct*100).toFixed(2).replace('.',',')+'%':'Belum diatur')+')'],
-       ['Pencapaian Laba',rp(facilitatorAchievement.profit)+' / '+(facilitatorAchievement.profitTarget?rp(facilitatorAchievement.profitTarget):'Belum diatur')+' ('+(facilitatorAchievement.profitTarget?(facilitatorAchievement.profitPct*100).toFixed(2).replace('.',',')+'%':'Belum diatur')+')'],
-       ['Leads Content Creator yang Ditugaskan',facilitatorAchievement.assigned+' / '+facilitatorAchievement.totalAssigned],
-       ['Porsi Atribusi Fasilitator',(facilitatorAchievement.share*100).toFixed(2).replace('.',',')+'%'],
-       ['Komisi Dasar','10%']
+       ['Lead kreator dalam penugasan aktif',facilitatorAchievement.assigned],
+       ['Total Lead kreator dalam penugasan aktif',facilitatorAchievement.totalAssigned],
+       ['Porsi atribusi Fasilitator',(facilitatorAchievement.share*100).toFixed(2).replace('.',',')+'%'],
+       ['Target / basis atribusi',facilitatorAchievement.totalAssigned+' lead'],
+       ['Laba area',rp(facilitatorAchievement.profit)],
+       ['Komisi',rp(x.commission)],
+       ['Dasar perhitungan','Porsi Lead Content Creator yang ditugaskan kepada Fasilitator × komisi Fasilitator resmi. Tarif dasar 10%.']
      ]:[]),
      ['Rumus',formulaByType[x.commission_type]||'Mengikuti aturan komisi untuk komponen ini'],
      ...(isSummary?[]:[['Dasar Laba Area',rp(x.gross_profit)]]),

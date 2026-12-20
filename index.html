@@ -2242,29 +2242,33 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      throw new Error('Rincian CS Handover tidak dapat dimuat: '+(e?.message||String(e)));
    }
  }
- // Ambil komponen pencapaian dengan cakupan identik pada management_team_commission_report.
+ // Ambil data progres Fasilitator secara independen agar kegagalan RPC Content Creator
+ // tidak mengosongkan dasar laba dan metrik Fasilitator.
  let creatorAchievement=null,facilitatorAchievement=null;
- if(report&&report.outlet){
+ const isFacilitatorDetail=allRows.some(x=>String(x.commission_type||'')==='Fasilitator');
+ if(isFacilitatorDetail){
+   const facilitatorResult=await sb.rpc('management_facilitator_commission_progress',{p_month_start:monthStart,p_team_name:name});
+   if(facilitatorResult.error)throw new Error('Rincian Fasilitator: '+facilitatorResult.error.message);
+   const fp=facilitatorResult.data||{};
+   facilitatorAchievement={
+     leads:Number(fp.leads_actual||0),leadTarget:Number(fp.leads_target||0),
+     handover:Number(fp.handover_actual||0),handoverTarget:Number(fp.handover_target||0),
+     units:Number(fp.closing_actual||0),unitTarget:Number(fp.closing_target||0),
+     profit:Number(fp.profit_actual||0),profitTarget:Number(fp.profit_target||0),
+     leadPct:Number(fp.leads_pct||0)/100,handoverPct:Number(fp.handover_pct||0)/100,
+     unitPct:Number(fp.closing_pct||0)/100,profitPct:Number(fp.profit_pct||0)/100,
+     assigned:Number(fp.assigned_leads||0),totalAssigned:Number(fp.total_assigned_leads||0),
+     share:Number(fp.attribution_pct||0)/100
+   };
+ }
+ if(allRows.some(x=>String(x.commission_type||'')==='Content Creator')){
    try{
-     const facilitatorResult=await sb.rpc('management_facilitator_commission_progress',{p_month_start:monthStart,p_team_name:name});
-     if(facilitatorResult.error)throw new Error('Rincian Fasilitator: '+facilitatorResult.error.message);
-     const fp=facilitatorResult.data||{};
-     facilitatorAchievement={
-       leads:Number(fp.leads_actual||0),leadTarget:Number(fp.leads_target||0),
-       handover:Number(fp.handover_actual||0),handoverTarget:Number(fp.handover_target||0),
-       units:Number(fp.closing_actual||0),unitTarget:Number(fp.closing_target||0),
-       profit:Number(fp.profit_actual||0),profitTarget:Number(fp.profit_target||0),
-       leadPct:Number(fp.leads_pct||0)/100,handoverPct:Number(fp.handover_pct||0)/100,
-       unitPct:Number(fp.closing_pct||0)/100,profitPct:Number(fp.profit_pct||0)/100,
-       assigned:Number(fp.assigned_leads||0),totalAssigned:Number(fp.total_assigned_leads||0),
-       share:Number(fp.attribution_pct||0)/100
-     };
      const creatorBreakdownRes=await sb.rpc('management_content_creator_commission_breakdown_v2',{p_month_start:monthStart,p_team_name:name});
      if(creatorBreakdownRes.error)throw creatorBreakdownRes.error;
      const creatorBreakdown=(creatorBreakdownRes.data||[])[0];
      if(!creatorBreakdown)throw new Error('Rincian komisi Content Creator tidak ditemukan.');
      creatorAchievement={leads:Number(creatorBreakdown.personal_leads||0),areaLeads:Number(creatorBreakdown.area_leads||0),leadsTarget:Number(creatorBreakdown.leads_target||0),leadsAchievement:Number(creatorBreakdown.leads_achievement||0),profit:Number(creatorBreakdown.area_profit||0),pool:Number(creatorBreakdown.commission_pool||0),share:Number(creatorBreakdown.lead_share||0),commission:Number(creatorBreakdown.commission||0),area:creatorBreakdown.area_name||''};
-   }catch(e){console.warn('[HM] Pencapaian Content Creator/Fasilitator tidak termuat:',e);}
+   }catch(e){console.warn('[HM] Pencapaian Content Creator tidak termuat:',e);}
  }
  // Ambil seluruh Hunter dan Checker yang ditetapkan pada unit stok, termasuk skema multi-anggota.
  const assignmentSaleIds=[...new Set(allRows.filter(x=>x.sale_id).map(x=>x.sale_id))];

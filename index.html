@@ -2225,24 +2225,27 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      // Hello Majesty Bali adalah area; hitung aktivitas CS hanya dari outlet fisik di area tersebut.
      const aliases=isBali?['Hello Majesty Bali','Majesty Plaza iPhone']:['Hello Majesty Jatim','Hello Majesty','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
      const areaTargetName=isBali?'Hello Majesty Bali':'Hello Majesty Jatim';
-     const [leadCount,handoverCount,areaLeadCount,areaHandoverCount,targetResult]=await Promise.all([
+     const [leadCount,handoverCount,areaLeadCount,areaHandoverCount,targetResult,areaSalesResult]=await Promise.all([
        // Atribusi Leads individu harus memakai field cs, sama dengan backend komisi.
        sb.from('leads').select('id').in('outlet',aliases).ilike('cs',name).gte('created_at',startIso).lt('created_at',endIso),
        sb.from('lead_events').select('lead_id').eq('event_type','CS_HANDOVER').ilike('employee_name',name).in('outlet',aliases).gte('event_at',startIso).lt('event_at',endIso),
        sb.from('leads').select('id').in('outlet',aliases).gte('created_at',startIso).lt('created_at',endIso),
        sb.from('lead_events').select('lead_id').eq('event_type','CS_HANDOVER').in('outlet',aliases).gte('event_at',startIso).lt('event_at',endIso),
-       sb.from('monthly_outlet_targets').select('wa_target,qualified_target').eq('outlet',areaTargetName).eq('month_start',monthStart).maybeSingle()
+       sb.from('monthly_outlet_targets').select('wa_target,qualified_target').eq('outlet',areaTargetName).eq('month_start',monthStart).maybeSingle(),
+       sb.from('sales_transactions').select('gross_profit,is_cancelled,cancelled_at').in('outlet',aliases).gte('sold_at',startIso).lt('sold_at',endIso)
      ]);
-     if(!leadCount.error&&!handoverCount.error&&!areaLeadCount.error&&!areaHandoverCount.error&&!targetResult.error){
+     if(!leadCount.error&&!handoverCount.error&&!areaLeadCount.error&&!areaHandoverCount.error&&!targetResult.error&&!areaSalesResult.error){
+       const validAreaSales=(areaSalesResult.data||[]).filter(s=>!s.is_cancelled&&!s.cancelled_at);
        handoverAchievement={
          leads:new Set((leadCount.data||[]).map(x=>x.id)).size,
          handover:new Set((handoverCount.data||[]).map(x=>x.lead_id)).size,
          areaLeads:new Set((areaLeadCount.data||[]).map(x=>x.id)).size,
          areaHandover:new Set((areaHandoverCount.data||[]).map(x=>x.lead_id)).size,
+         areaProfit:validAreaSales.reduce((sum,s)=>sum+Number(s.gross_profit||0),0),
          waTarget:Number(targetResult.data?.wa_target||0),
          handoverTarget:Number(targetResult.data?.qualified_target||0)
        };
-     }else console.warn('[HM] Pencapaian CS Handover tidak lengkap:',leadCount.error||handoverCount.error||areaLeadCount.error||areaHandoverCount.error||targetResult.error);
+     }else console.warn('[HM] Pencapaian CS Handover tidak lengkap:',leadCount.error||handoverCount.error||areaLeadCount.error||areaHandoverCount.error||targetResult.error||areaSalesResult.error);
    }catch(e){console.warn('[HM] Pencapaian handover tidak termuat:',e);}
  }
  // Ambil komponen pencapaian dengan cakupan identik pada management_team_commission_report.
@@ -2372,8 +2375,9 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
      ...(x.commission_type==='CS Handover'&&handoverAchievement?[
        ['POOL KOMISI TIM • Leads Area',handoverAchievement.areaLeads+' / '+handoverAchievement.waTarget+' ('+(handoverAchievement.waTarget?Math.min(handoverAchievement.areaLeads/handoverAchievement.waTarget,1)*100:0).toFixed(2).replace('.',',')+'%)'],
        ['POOL KOMISI TIM • Handover Area',handoverAchievement.areaHandover+' / '+handoverAchievement.handoverTarget+' ('+(handoverAchievement.handoverTarget?Math.min(handoverAchievement.areaHandover/handoverAchievement.handoverTarget,1)*100:0).toFixed(2).replace('.',',')+'%)'],
-       ['Laba Aktual Area',rp(x.gross_profit)],
-       ['Pool Komisi Tim CS','10% × pencapaian Leads Area × pencapaian Handover Area × laba aktual area'],
+       ['Laba Aktual Area',rp(handoverAchievement.areaProfit)],
+       ['Perhitungan Pool Komisi Tim CS','10% × '+(handoverAchievement.waTarget?Math.min(handoverAchievement.areaLeads/handoverAchievement.waTarget,1)*100:0).toFixed(2).replace('.',',')+'% × '+(handoverAchievement.handoverTarget?Math.min(handoverAchievement.areaHandover/handoverAchievement.handoverTarget,1)*100:0).toFixed(2).replace('.',',')+'% × '+rp(handoverAchievement.areaProfit)],
+       ['Total Pool Komisi Tim CS',rp(handoverAchievement.areaProfit*(handoverAchievement.waTarget?Math.min(handoverAchievement.areaLeads/handoverAchievement.waTarget,1):0)*(handoverAchievement.handoverTarget?Math.min(handoverAchievement.areaHandover/handoverAchievement.handoverTarget,1):0)*0.10)],
        ['Lead Baru Saya',handoverAchievement.leads+' lead'],
        ['Total Leads Area',handoverAchievement.areaLeads+' lead'],
        ['Porsi Leads Saya',handoverAchievement.areaLeads?(handoverAchievement.leads/handoverAchievement.areaLeads*100).toFixed(2).replace('.',',')+'%':'0%'],

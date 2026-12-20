@@ -2380,7 +2380,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        ['Dasar Perhitungan','Pencapaian Leads × Pencapaian Handover × Pencapaian Closing × 10% × Laba Aktual Outlet × Porsi Atribusi Fasilitator']
      ]:[]),
      ['Rumus',formulaByType[x.commission_type]||'Mengikuti aturan komisi untuk komponen ini'],
-     ...(isSummary?[]:[['Dasar Laba Area',rp(x.gross_profit)]]),
+     ...(isSummary?[]:[['Dasar Laba Area',rp(x.commission_type==='Fasilitator'&&facilitatorAchievement?facilitatorAchievement.profit:x.gross_profit)]]),
      ['Komisi',rp(x.commission)]
    ]:[
      ['Outlet',x.outlet||'-'],

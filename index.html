@@ -2546,34 +2546,6 @@ async function openCommission(){
         if(!x){host.innerHTML='';return;}
         // Gunakan renderer rincian yang sama persis dengan Komisi Tim Management.
         // Ini mencegah perbedaan angka aktivitas, target, dasar laba, rumus, dan transaksi.
-        if(['CS Handover','CS Closing','Checker','Freelance Internal','Content Creator','Content Closing'].includes(String(x.role||''))){
-          host.innerHTML='<div class="box">⏳ Membuka rincian komisi Management…</div>';
-          try{
-            const client=window.sb||sb;
-            let ownName=String(data.name||window.profile?.name||profile?.name||'').trim();
-            if(!ownName){
-              const authResult=await client.auth.getUser();
-              if(authResult.error)throw authResult.error;
-              const uid=authResult.data?.user?.id;
-              if(uid){
-                const profileResult=await client.from('team_profiles').select('name,outlet').eq('user_id',uid).limit(1).maybeSingle();
-                if(profileResult.error)throw profileResult.error;
-                ownName=String(profileResult.data?.name||'').trim();
-              }
-            }
-            if(!ownName)throw new Error('Nama anggota tim tidak ditemukan pada profil akun.');
-            if(typeof openTeamCommissionDetails!=='function')throw new Error('Fungsi rincian Komisi Tim Management belum tersedia.');
-            window._teamCommissionMonthStart=monthStart;
-            await openTeamCommissionDetails(encodeURIComponent(ownName),data,host);
-            const type=x.role==='Sales'?'Sales Closing':x.role;
-            if(typeof window.hmOpenTeamCommissionType==='function')window.hmOpenTeamCommissionType(encodeURIComponent(type));
-            return;
-          }catch(err){
-            console.error('[HM Komisi Saya] Gagal membuka rincian Management:',err);
-            host.innerHTML='<div class="box" style="border:1px solid #fda29b;color:#b42318"><b>Rincian komisi gagal dibuka.</b><div class="small" style="margin-top:6px">'+esc(err?.message||String(err))+'</div><button class="secondary" type="button" style="margin-top:8px" onclick="window.hmToggleMyCommissionDetail('+index+')">↻ Coba Lagi</button></div>';
-            return;
-          }
-        }
         const team=data.team||{},targets=data.targets||{};
         const client=window.sb||sb;
         let facilitatorProgress=null;
@@ -2601,22 +2573,16 @@ async function openCommission(){
             '<div class="small" style="margin-top:8px">Pool dasar × pencapaian Leads tim × pencapaian Handover tim × pencapaian Closing tim × (30% × atribusi Leads + 30% × atribusi Handover + 40% × atribusi Closing).</div>'+
             '<div class="small" style="margin-top:6px">Pool dasar = 10% × laba aktual outlet. Setiap atribusi dihitung terpisah dari Creator yang ditugaskan dibandingkan seluruh kontribusi Creator pada indikator yang sama. Pencapaian tim dibatasi maksimal 100%.</div>'+
             '<div class="row" style="justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border,#e5e7eb)"><b>Hasil komisi tercatat</b><b>'+esc(rp(x.commission))+'</b></div></div>';
-        }else if(x.role==='Content Creator'){
-          rows+=line('WA masuk pribadi',Number(x.actual||0).toLocaleString('id-ID'))+line('Target WA outlet',Number(x.target||targets.wa||0).toLocaleString('id-ID'))+
-            line('Total laba outlet',rp(team.profit))+line('Komisi tercatat',rp(x.commission));
-        }else if(x.role==='CS Handover'){
-          rows+=line('Handover pribadi',Number(x.actual||0).toLocaleString('id-ID'))+line('Target handover outlet',Number(x.target||targets.handover||0).toLocaleString('id-ID'))+
-            line('Total laba outlet',rp(team.profit))+line('Komisi tercatat',rp(x.commission));
-        }else if(['Content Creator','CS Handover','Fasilitator'].includes(x.role)){
+        }else if(['Content Creator','CS Handover','Content Closing'].includes(x.role)){
           host.innerHTML='<div class="box">⏳ Memuat rincian aktivitas dan dasar komisi…</div>';
           const activityResult=await client.rpc('my_activity_commission_details',{p_month_start:monthStart});
           if(activityResult.error)throw activityResult.error;
           const activityRows=(activityResult.data||[]).filter(item=>{
             const role=String(item.role_name||'').toLowerCase();
-            return x.role==='Fasilitator'?role==='facilitator':x.role==='Content Creator'?['content creator','content closing'].includes(role):role.toLowerCase()===x.role.toLowerCase();
+            return role.toLowerCase()===x.role.toLowerCase();
           });
           const money=value=>'Rp'+Math.round(Number(value||0)).toLocaleString('id-ID');
-          const activityLabel=x.role==='Content Creator'?'Lead / Closing':x.role==='CS Handover'?'Lead handover unik':'Lead kreator dalam penugasan aktif';
+          const activityLabel=x.role==='Content Creator'?'Leads dari konten pribadi':x.role==='CS Handover'?'Lead handover unik':'Transaksi closing dari atribusi konten';
           const detailTable=activityRows.length
             ?'<div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th style="text-align:left;padding:8px">Area / Outlet</th><th style="text-align:right;padding:8px">'+activityLabel+'</th><th style="text-align:right;padding:8px">Target / Basis</th><th style="text-align:right;padding:8px">Laba area</th><th style="text-align:right;padding:8px">Komisi</th></tr></thead><tbody>'+activityRows.map(item=>'<tr><td style="padding:8px;border-top:1px solid var(--border,#e5e7eb)">'+esc(item.outlet||'-')+'</td><td style="padding:8px;text-align:right;border-top:1px solid var(--border,#e5e7eb)">'+Number(item.activity_count||0).toLocaleString('id-ID')+'</td><td style="padding:8px;text-align:right;border-top:1px solid var(--border,#e5e7eb)">'+Number(item.target_count||0).toLocaleString('id-ID')+'</td><td style="padding:8px;text-align:right;border-top:1px solid var(--border,#e5e7eb)">'+esc(money(item.area_profit))+'</td><td style="padding:8px;text-align:right;border-top:1px solid var(--border,#e5e7eb)"><b>'+esc(money(item.commission))+'</b></td></tr><tr><td colspan="5" style="padding:7px 8px 11px;border-bottom:1px solid var(--border,#e5e7eb);font-size:11px;color:#667085">'+esc(item.commission_basis||'')+'</td></tr>').join('')+'</tbody></table></div>'
             :'<div class="small" style="margin-top:10px">Belum ada aktivitas yang menghasilkan komisi pada periode ini.</div>';

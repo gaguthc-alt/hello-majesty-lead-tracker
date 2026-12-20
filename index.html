@@ -2429,7 +2429,25 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
    const dateLabel=isPerformance?'Periode '+new Date(monthStart+'T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'}):new Date(x.sold_at).toLocaleString('id-ID');
    return '<div class="lead hm-team-commission-detail" data-hm-commission-type="'+esc(x.commission_type)+'" style="display:none"><div class="row" style="justify-content:space-between"><b>'+esc(x.commission_type)+'</b><b>'+rp(x.commission)+'</b></div>'+
      '<div class="small" style="margin-top:5px">'+dateLabel+'</div>'+
-     fields.map(([k,v])=>'<div class="small" style="margin-top:4px;'+(k==='Rumus'?'line-height:1.45;white-space:normal':'')+'"><b>'+esc(k)+':</b> '+esc(v)+'</div>').join('')+
+     fields.map(([k,v])=>'<div class="small" style="margin-top:6px;padding:7px 9px;border-bottom:1px solid #eef0f3;'+(k==='Rumus'?'line-height:1.5;white-space:normal;background:#f8fafc;border-radius:7px':'')+'"><b>'+esc(k)+':</b> '+esc(v)+'</div>').join('')+
+     (x.commission_type==='CS Handover'&&handoverAchievement?(()=>{
+       const h=handoverAchievement;
+       const leadPct=h.areaLeads?Math.min(h.areaLeads/Math.max(h.waTarget,1),1):0;
+       const handPct=h.areaHandover?Math.min(h.areaHandover/Math.max(h.handoverTarget,1),1):0;
+       const pool=h.areaProfit*leadPct*handPct*.10;
+       const leadShare=h.areaLeads?h.leads/h.areaLeads:0;
+       const handShare=h.areaHandover?h.handover/h.areaHandover:0;
+       const leadWeight=leadShare*.5,handWeight=handShare*.5,totalWeight=leadWeight+handWeight;
+       return '<div style="margin-top:12px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e4e7ec">'+
+         '<b style="display:block;margin-bottom:8px">Cara membaca perhitungan ini</b>'+
+         '<div class="small" style="line-height:1.55;margin-bottom:9px"><b>Langkah 1 — Dana komisi tim.</b> Pencapaian Leads dan Handover area menentukan seberapa besar bagian laba yang menjadi pool komisi. Masing-masing pencapaian dibatasi maksimal 100%.</div>'+
+         '<div class="small" style="line-height:1.55;margin-bottom:9px"><b>Langkah 2 — Bagian kontribusi Anda.</b> Sistem membandingkan jumlah Leads Anda dengan total Leads area, lalu membandingkan Handover Anda dengan total Handover area. Kedua porsi diberi bobot sama besar, masing-masing 50%.</div>'+
+         '<div class="small" style="line-height:1.55;margin-bottom:9px"><b>Langkah 3 — Komisi akhir.</b> Total bobot kontribusi Anda dikalikan dengan pool komisi tim CS.</div>'+
+         '<div class="small" style="line-height:1.55"><b>Rincian bobot Anda:</b><br>Leads: '+h.leads+' ÷ '+h.areaLeads+' × 50% = '+(leadWeight*100).toFixed(2).replace('.',',')+'%<br>Handover: '+h.handover+' ÷ '+h.areaHandover+' × 50% = '+(handWeight*100).toFixed(2).replace('.',',')+'%<br><b>Total kontribusi: '+(totalWeight*100).toFixed(2).replace('.',',')+'%</b></div>'+
+         '<div class="small" style="line-height:1.55;margin-top:9px;padding-top:9px;border-top:1px solid #d0d5dd"><b>Simulasi hasil:</b><br>'+rp(pool)+' × '+(totalWeight*100).toFixed(2).replace('.',',')+'% = <b>'+rp(x.commission)+'</b></div>'+
+         '<div class="small" style="margin-top:8px;color:#667085;line-height:1.45">Catatan: Leads adalah jumlah pelanggan unik yang tercatat pada periode ini. Handover adalah jumlah lead unik yang diteruskan CS ke Sales. Porsi individu dihitung terhadap total aktivitas seluruh CS di area yang sama.</div>'+
+       '</div>';
+     })():'')+
      '</div>';
  }).join('');
  const groupedTypes=[...new Set(allRows.map(x=>x.commission_type))];

@@ -2369,13 +2369,14 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        ['Komisi Individu',rp(creatorAchievement.commission)]
      ]:[]),
      ...(x.commission_type==='Fasilitator'&&facilitatorAchievement?[
-       ['Lead kreator dalam penugasan aktif',facilitatorAchievement.assigned],
-       ['Total Lead kreator dalam penugasan aktif',facilitatorAchievement.totalAssigned],
-       ['Porsi atribusi Fasilitator',(facilitatorAchievement.share*100).toFixed(2).replace('.',',')+'%'],
-       ['Target / basis atribusi',facilitatorAchievement.totalAssigned+' lead'],
-       ['Laba area',rp(facilitatorAchievement.profit)],
-       ['Komisi',rp(x.commission)],
-       ['Dasar perhitungan','Porsi Lead Content Creator yang ditugaskan kepada Fasilitator × komisi Fasilitator resmi. Tarif dasar 10%.']
+       ['Pencapaian Leads Tim',facilitatorAchievement.leads+' / '+facilitatorAchievement.leadTarget+' ('+(facilitatorAchievement.leadPct*100).toFixed(1).replace('.',',')+'%)'],
+       ['Pencapaian Handover Tim',facilitatorAchievement.handover+' / '+facilitatorAchievement.handoverTarget+' ('+(facilitatorAchievement.handoverPct*100).toFixed(1).replace('.',',')+'%)'],
+       ['Pencapaian Closing Tim',facilitatorAchievement.units+' / '+facilitatorAchievement.unitTarget+' ('+(facilitatorAchievement.unitPct*100).toFixed(1).replace('.',',')+'%)'],
+       ['Pencapaian Laba Outlet',rp(facilitatorAchievement.profit)+' / '+rp(facilitatorAchievement.profitTarget)+' ('+(facilitatorAchievement.profitPct*100).toFixed(1).replace('.',',')+'%)'],
+       ['Laba Aktual Outlet',rp(facilitatorAchievement.profit)],
+       ['Lead Kreator yang Ditugaskan',facilitatorAchievement.assigned+' / '+facilitatorAchievement.totalAssigned],
+       ['Porsi Atribusi Fasilitator',(facilitatorAchievement.share*100).toFixed(1).replace('.',',')+'%'],
+       ['Tarif Komisi Dasar','10%']
      ]:[]),
      ['Rumus',formulaByType[x.commission_type]||'Mengikuti aturan komisi untuk komponen ini'],
      ...(isSummary?[]:[['Dasar Laba Area',rp(x.gross_profit)]]),

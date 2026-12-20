@@ -2373,10 +2373,11 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
        ['Pencapaian Handover Tim',facilitatorAchievement.handover+' / '+facilitatorAchievement.handoverTarget+' ('+(facilitatorAchievement.handoverPct*100).toFixed(1).replace('.',',')+'%)'],
        ['Pencapaian Closing Tim',facilitatorAchievement.units+' / '+facilitatorAchievement.unitTarget+' ('+(facilitatorAchievement.unitPct*100).toFixed(1).replace('.',',')+'%)'],
        ['Pencapaian Laba Outlet',rp(facilitatorAchievement.profit)+' / '+rp(facilitatorAchievement.profitTarget)+' ('+(facilitatorAchievement.profitPct*100).toFixed(1).replace('.',',')+'%)'],
-       ['Laba Aktual Outlet',rp(facilitatorAchievement.profit)],
-       ['Lead Kreator yang Ditugaskan',facilitatorAchievement.assigned+' / '+facilitatorAchievement.totalAssigned],
+       ['Leads Content Creator yang Ditugaskan',facilitatorAchievement.assigned+' / '+facilitatorAchievement.totalAssigned],
        ['Porsi Atribusi Fasilitator',(facilitatorAchievement.share*100).toFixed(1).replace('.',',')+'%'],
-       ['Tarif Komisi Dasar','10%']
+       ['Laba Aktual Outlet',rp(facilitatorAchievement.profit)],
+       ['Komisi Dasar','10%'],
+       ['Dasar Perhitungan','Pencapaian Leads × Pencapaian Handover × Pencapaian Closing × 10% × Laba Aktual Outlet × Porsi Atribusi Fasilitator']
      ]:[]),
      ['Rumus',formulaByType[x.commission_type]||'Mengikuti aturan komisi untuk komponen ini'],
      ...(isSummary?[]:[['Dasar Laba Area',rp(x.gross_profit)]]),

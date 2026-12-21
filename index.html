@@ -4433,7 +4433,6 @@ async function hmRenderManagementMessage(){
 
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar'}).format(new Date());
  const userId=String(profile?.user_id||profile?.id||'');
- const isManagement=profile?.is_management===true;
  try{
    let query=db.from('daily_management_briefings').select('user_id,employee_name,role,division,outlet,message,priority,evidence,action_items,action_status,generated_at').eq('briefing_date',today);
    if(!isManagement)query=query.eq('user_id',userId);

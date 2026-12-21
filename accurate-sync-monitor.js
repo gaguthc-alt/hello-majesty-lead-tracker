@@ -5,8 +5,9 @@
   function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function isFinanceAdmin(){
     const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
-    const developer = !!window.profile?.is_developer || roles.includes('DEVELOPER') || roles.includes('DEVELOPER APLIKASI');
-    return developer || !!window.profile?.is_management || r==='ADMIN FINANCE' || r==='ADMIN FINANCE MAJESTY CELL';
+    const normalizedRoles=roles.map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' '));
+    const developer = !!window.profile?.is_developer || normalizedRoles.includes('DEVELOPER') || normalizedRoles.includes('DEVELOPER APLIKASI');
+    return developer || !!window.profile?.is_management || normalizedRoles.includes('ADMIN FINANCE') || normalizedRoles.includes('ADMIN FINANCE MAJESTY CELL');
   }
   function openModal(title,html){
     const mt=document.getElementById('mt'),mb=document.getElementById('mb'),modal=document.getElementById('modal');

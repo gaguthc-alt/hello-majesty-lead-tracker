@@ -4413,6 +4413,7 @@ async function hmRenderManagementMessage(){
    isDeveloper=Array.isArray(activeRoles)&&activeRoles.some(x=>/DEVELOPER APLIKASI/i.test(String(x.role||'')));
  }catch(e){console.warn('[HM] Developer role check failed:',e);}
  let generateBtn=card.querySelector('[data-hm-generate-briefing]');
+ if(!isDeveloper&&generateBtn){generateBtn.remove();generateBtn=null;}
  if(isDeveloper&&!generateBtn){
    generateBtn=document.createElement('button');
    generateBtn.type='button';

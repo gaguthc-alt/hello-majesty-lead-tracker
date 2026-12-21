@@ -4398,41 +4398,51 @@ async function hmBuildManagementMessage(){
 }
 
 async function hmRenderManagementMessage(){
- const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
- const identity=String(profile?.user_id||profile?.id||profile?.name||'user');
- const cacheKey='hm_management_message_v1_'+encodeURIComponent([identity,profile?.outlet||'',roles.join(',')].join('|'));
- const now=Date.now();
+ const card=document.getElementById('hmManagementMessage');
+ if(!card||!profile)return;
+ const body=card.querySelector('.hm-message-body');
+ const foot=card.querySelector('.hm-message-foot');
+ if(body)body.textContent='Memuat briefing Management...';
+ const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;
+ if(!db){if(body)body.textContent='Data briefing belum dapat diakses. Silakan muat ulang aplikasi.';return;}
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar'}).format(new Date());
+ const userId=String(profile?.user_id||profile?.id||'');
+ const isManagement=profile?.is_management===true;
  try{
-   const saved=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
-   if(saved&&saved.expires_at>now&&saved.body){
-     const card=document.getElementById('hmManagementMessage');
-     const body=card?.querySelector('.hm-message-body');
-     if(body)body.textContent=saved.body;
-     const foot=card?.querySelector('.hm-message-foot');
-     if(foot&&saved.foot)foot.textContent=saved.foot;
+   let query=db.from('daily_management_briefings').select('user_id,employee_name,role,division,outlet,message,priority,evidence,action_items,action_status,generated_at').eq('briefing_date',today);
+   if(!isManagement)query=query.eq('user_id',userId);
+   const {data,error}=await query.order('employee_name',{ascending:true});
+   if(error)throw error;
+   const rows=Array.isArray(data)?data:[];
+   const own=rows.find(x=>String(x.user_id)===userId);
+   if(!own){
+     if(body)body.textContent='Briefing hari ini belum diterbitkan. Tidak ada penilaian otomatis yang ditampilkan sebelum data diverifikasi Management.';
+     if(foot)foot.textContent='Periode: '+today+' • Menunggu briefing harian';
      return;
    }
- }catch(_e){}
- if(window.__hmManagementMessagePromise){
-   try{await window.__hmManagementMessagePromise;}catch(_e){}
-   return;
+   let html='<div style="white-space:pre-wrap;line-height:1.65">'+String(own.message||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>';
+   const actions=Array.isArray(own.action_items)?own.action_items:[];
+   if(actions.length){
+     html+='<div style="margin-top:12px;font-weight:700">Tindakan yang perlu dikerjakan</div><ol style="margin:6px 0 0 20px;padding:0">';
+     for(const a of actions){const t=String(a.action||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const target=String(a.target_date||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const result=String(a.expected_result||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');html+='<li style="margin:5px 0">'+t+(target?' <small>('+target+')</small>':'')+(result?'<div style="opacity:.8;font-size:12px">Hasil: '+result+'</div>':'')+'</li>';}
+     html+='</ol>';
+   }
+   if(isManagement&&rows.length>1){
+     html+='<div style="margin-top:16px;font-weight:700">Briefing tim ('+(rows.length-1)+' anggota lainnya)</div><div style="margin-top:6px;display:grid;gap:8px">';
+     for(const r of rows.filter(x=>String(x.user_id)!==userId)){
+       const nm=String(r.employee_name||'Anggota').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+       const msg=String(r.message||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+       html+='<details style="padding:8px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:8px"><summary style="cursor:pointer;font-weight:600">'+nm+' • '+String(r.priority||'NORMAL')+'</summary><div style="white-space:pre-wrap;margin-top:8px;line-height:1.5">'+msg+'</div></details>';
+     }
+     html+='</div>';
+   }
+   if(body){body.innerHTML=html;}
+   if(foot)foot.textContent='Briefing '+today+' • Prioritas '+String(own.priority||'NORMAL')+' • Data tersimpan, bukan dibuat ulang saat halaman dibuka.';
+ }catch(e){
+   console.error('[HM] Gagal membaca briefing tersimpan:',e);
+   if(body)body.textContent='Briefing belum dapat dimuat. Periksa koneksi atau hak akses, lalu muat ulang.';
+   if(foot)foot.textContent='Pesan belum tersedia dari database.';
  }
- const work=(async()=>{
-   await hmBuildManagementMessage();
-   const card=document.getElementById('hmManagementMessage');
-   const body=card?.querySelector('.hm-message-body');
-   if(!body)return;
-   const foot=card?.querySelector('.hm-message-foot');
-   try{
-     sessionStorage.setItem(cacheKey,JSON.stringify({
-       expires_at:Date.now()+10*60*1000,
-       body:body.textContent||'',
-       foot:foot?.textContent||''
-     }));
-   }catch(_e){}
- })();
- window.__hmManagementMessagePromise=work;
- try{await work;}finally{if(window.__hmManagementMessagePromise===work)window.__hmManagementMessagePromise=null;}
 }
 
 async function hmRenderHomePerformance(){

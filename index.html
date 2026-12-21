@@ -4430,7 +4430,7 @@ async function hmRenderManagementMessage(){
      }finally{generateBtn.disabled=false;}
    });
  }
-
+ const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar'}).format(new Date());
  const userId=String(profile?.user_id||profile?.id||'');
  try{
@@ -4445,24 +4445,53 @@ async function hmRenderManagementMessage(){
      if(foot)foot.textContent='Periode: '+today+' • Menunggu briefing harian';
      return;
    }
-   let html='<div style="white-space:pre-wrap;line-height:1.65">'+String(own.message||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>';
+   let html='<section style="white-space:pre-wrap;line-height:1.65">'+esc(own.message||'')+'</section>';
    const actions=Array.isArray(own.action_items)?own.action_items:[];
    if(actions.length){
-     html+='<div style="margin-top:12px;font-weight:700">Tindakan yang perlu dikerjakan</div><ol style="margin:6px 0 0 20px;padding:0">';
-     for(const a of actions){const t=String(a.action||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const target=String(a.target_date||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const result=String(a.expected_result||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');html+='<li style="margin:5px 0">'+t+(target?' <small>('+target+')</small>':'')+(result?'<div style="opacity:.8;font-size:12px">Hasil: '+result+'</div>':'')+'</li>';}
+     html+='<div style="margin-top:12px;font-weight:700">Tindakan Management</div><ol style="margin:6px 0 0 20px;padding:0">';
+     for(const a of actions){html+='<li style="margin:5px 0">'+esc(a.action||'')+(a.target_date?' <small>('+esc(a.target_date)+')</small>':'')+(a.expected_result?'<div style="opacity:.8;font-size:12px">Hasil: '+esc(a.expected_result)+'</div>':'')+'</li>';}
      html+='</ol>';
    }
-   if(isManagement&&rows.length>1){
-     html+='<div style="margin-top:16px;font-weight:700">Briefing tim ('+(rows.length-1)+' anggota lainnya)</div><div style="margin-top:6px;display:grid;gap:8px">';
-     for(const r of rows.filter(x=>String(x.user_id)!==userId)){
-       const nm=String(r.employee_name||'Anggota').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-       const msg=String(r.message||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-       html+='<details style="padding:8px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:8px"><summary style="cursor:pointer;font-weight:600">'+nm+' • '+String(r.priority||'NORMAL')+'</summary><div style="white-space:pre-wrap;margin-top:8px;line-height:1.5">'+msg+'</div></details>';
+   if(isManagement){
+     const team=rows.filter(x=>String(x.user_id)!==userId);
+     const priorityOf=r=>{const p=String(r.priority||'NORMAL').toUpperCase();return ['HIGH','NORMAL','LOW'].includes(p)?p:'NORMAL';};
+     const groups={HIGH:team.filter(r=>priorityOf(r)==='HIGH'),NORMAL:team.filter(r=>priorityOf(r)==='NORMAL'),LOW:team.filter(r=>priorityOf(r)==='LOW')};
+     html+='<div style="margin-top:18px;border-top:1px solid var(--border-color,rgba(128,128,128,.25));padding-top:14px">';
+     html+='<div style="font-weight:800;font-size:16px">Ringkasan Prioritas Tim</div>';
+     html+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px">';
+     for(const p of ['HIGH','NORMAL','LOW']){
+       const color=p==='HIGH'?'#dc5656':p==='NORMAL'?'#c58a24':'#6b9b78';
+       html+='<div style="padding:10px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:9px;min-width:0"><div style="font-size:12px;font-weight:700;color:'+color+'">'+p+'</div><div style="font-size:23px;font-weight:800;line-height:1.25">'+groups[p].length+'</div><div style="font-size:11px;opacity:.7">anggota</div></div>';
+     }
+     html+='</div><div style="font-size:12px;opacity:.7;margin-top:7px">Total anggota: '+team.length+' • Prioritas adalah kebutuhan perhatian, bukan ranking kinerja.</div>';
+     if(groups.HIGH.length){
+       html+='<div style="margin-top:16px;font-weight:800">Perlu Perhatian — HIGH</div><div style="display:grid;gap:8px;margin-top:7px">';
+       for(const r of groups.HIGH){
+         const nm=esc(r.employee_name||'Anggota');
+         html+='<details open style="padding:10px;border:1px solid rgba(220,86,86,.45);border-radius:9px"><summary style="cursor:pointer;font-weight:700">'+nm+' <span style="color:#dc5656;font-size:11px">HIGH</span></summary><div style="white-space:pre-wrap;margin-top:8px;line-height:1.55">'+esc(r.message||'Briefing belum memiliki uraian.')+'</div></details>';
+       }
+       html+='</div>';
+     }else{
+       html+='<div style="margin-top:14px;padding:10px;border-radius:8px;background:var(--surface);font-size:13px">Tidak ada anggota dengan prioritas HIGH hari ini.</div>';
+     }
+     for(const p of ['NORMAL','LOW']){
+       html+='<details style="margin-top:12px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:9px;padding:10px">';
+       html+='<summary style="cursor:pointer;font-weight:800">'+p+' — '+groups[p].length+' anggota</summary>';
+       if(groups[p].length){
+         html+='<div style="display:grid;gap:6px;margin-top:9px">';
+         for(const r of groups[p]){
+           const msg=String(r.message||'');
+           const short=msg.replace(/\s+/g,' ').slice(0,180)+(msg.length>180?'…':'');
+           html+='<details style="padding:8px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:7px"><summary style="cursor:pointer;font-weight:600">'+esc(r.employee_name||'Anggota')+' <span style="font-size:11px;opacity:.7">• buka detail</span><div style="font-size:12px;font-weight:400;opacity:.75;margin-top:3px">'+esc(short)+'</div></summary><div style="white-space:pre-wrap;margin-top:8px;line-height:1.5">'+esc(msg||'Briefing belum memiliki uraian.')+'</div></details>';
+         }
+         html+='</div>';
+       }else html+='<div style="font-size:13px;opacity:.7;margin-top:8px">Tidak ada anggota pada kategori ini.</div>';
+       html+='</details>';
      }
      html+='</div>';
    }
-   if(body){body.innerHTML=html;}
-   if(foot)foot.textContent='Briefing '+today+' • Prioritas '+String(own.priority||'NORMAL')+' • Data tersimpan, bukan dibuat ulang saat halaman dibuka.';
+   if(body)body.innerHTML=html;
+   if(foot)foot.textContent='Briefing '+today+' • Prioritas Management '+String(own.priority||'NORMAL')+' • Data tersimpan, bukan dibuat ulang saat halaman dibuka.';
  }catch(e){
    console.error('[HM] Gagal membaca briefing tersimpan:',e);
    if(body)body.textContent='Briefing belum dapat dimuat. Periksa koneksi atau hak akses, lalu muat ulang.';

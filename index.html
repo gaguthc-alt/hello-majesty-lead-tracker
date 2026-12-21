@@ -4456,8 +4456,9 @@ async function hmRenderManagementMessage(){
      const team=rows.filter(x=>String(x.user_id)!==userId);
      const priorityOf=r=>{const p=String(r.priority||'NORMAL').toUpperCase();return ['HIGH','NORMAL','LOW'].includes(p)?p:'NORMAL';};
      const groups={HIGH:team.filter(r=>priorityOf(r)==='HIGH'),NORMAL:team.filter(r=>priorityOf(r)==='NORMAL'),LOW:team.filter(r=>priorityOf(r)==='LOW')};
-     html+='<div style="margin-top:18px;border-top:1px solid var(--border-color,rgba(128,128,128,.25));padding-top:14px">';
-     html+='<div style="font-weight:800;font-size:16px">Ringkasan Prioritas Tim</div>';
+     html+='<details style="margin-top:18px;border-top:1px solid var(--border-color,rgba(128,128,128,.25));padding-top:14px">';
+     html+='<summary style="cursor:pointer;list-style-position:inside;font-weight:800;font-size:15px;padding:7px 0">Ringkasan Prioritas Tim · '+team.length+' anggota · HIGH '+groups.HIGH.length+' · NORMAL '+groups.NORMAL.length+' · LOW '+groups.LOW.length+' <span style="font-size:12px;font-weight:500;opacity:.7">— ketuk untuk buka</span></summary>';
+     html+='<div style="padding-top:8px">';
      html+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px">';
      for(const p of ['HIGH','NORMAL','LOW']){
        const color=p==='HIGH'?'#dc5656':p==='NORMAL'?'#c58a24':'#6b9b78';
@@ -4488,7 +4489,7 @@ async function hmRenderManagementMessage(){
        }else html+='<div style="font-size:13px;opacity:.7;margin-top:8px">Tidak ada anggota pada kategori ini.</div>';
        html+='</details>';
      }
-     html+='</div>';
+     html+='</div></details>';
    }
    if(body)body.innerHTML=html;
    if(foot)foot.textContent='Briefing '+today+' • Prioritas Management '+String(own.priority||'NORMAL')+' • Data tersimpan, bukan dibuat ulang saat halaman dibuka.';

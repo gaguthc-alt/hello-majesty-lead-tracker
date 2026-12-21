@@ -4406,8 +4406,14 @@ async function hmRenderManagementMessage(){
  const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;
  if(!db){if(body)body.textContent='Data briefing belum dapat diakses. Silakan muat ulang aplikasi.';return;}
  const isManagement=profile?.is_management===true;
+ const userId=String(profile?.user_id||profile?.id||'');
+ let isDeveloper=false;
+ try{
+   const {data:activeRoles}=await db.from('team_role_assignments').select('role').eq('user_id',userId).eq('active',true);
+   isDeveloper=Array.isArray(activeRoles)&&activeRoles.some(x=>/DEVELOPER APLIKASI/i.test(String(x.role||'')));
+ }catch(e){console.warn('[HM] Developer role check failed:',e);}
  let generateBtn=card.querySelector('[data-hm-generate-briefing]');
- if(isManagement&&!generateBtn){
+ if(isDeveloper&&!generateBtn){
    generateBtn=document.createElement('button');
    generateBtn.type='button';
    generateBtn.dataset.hmGenerateBriefing='1';
@@ -4432,7 +4438,6 @@ async function hmRenderManagementMessage(){
  }
  const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar'}).format(new Date());
- const userId=String(profile?.user_id||profile?.id||'');
  try{
    let query=db.from('daily_management_briefings').select('user_id,employee_name,role,division,outlet,message,priority,evidence,action_items,action_status,generated_at').eq('briefing_date',today);
    if(!isManagement)query=query.eq('user_id',userId);

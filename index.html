@@ -4405,6 +4405,32 @@ async function hmRenderManagementMessage(){
  if(body)body.textContent='Memuat briefing Management...';
  const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;
  if(!db){if(body)body.textContent='Data briefing belum dapat diakses. Silakan muat ulang aplikasi.';return;}
+ const isManagement=profile?.is_management===true;
+ let generateBtn=card.querySelector('[data-hm-generate-briefing]');
+ if(isManagement&&!generateBtn){
+   generateBtn=document.createElement('button');
+   generateBtn.type='button';
+   generateBtn.dataset.hmGenerateBriefing='1';
+   generateBtn.textContent='Buat / Perbarui Briefing Hari Ini';
+   generateBtn.style.cssText='margin-top:10px;padding:9px 13px;border-radius:8px;border:1px solid var(--border-color,rgba(128,128,128,.35));background:var(--button-bg,var(--surface));color:inherit;cursor:pointer;font-weight:600';
+   const host=card.querySelector('.hm-message-foot')||card;
+   host.insertAdjacentElement('afterend',generateBtn);
+   generateBtn.addEventListener('click',async()=>{
+     generateBtn.disabled=true;generateBtn.textContent='Sedang menyusun briefing...';
+     try{
+       const {data,error}=await db.functions.invoke('hello-majesty-daily-briefings-worker',{body:{source:'management-home'}});
+       if(error)throw error;
+       if(!data?.ok)throw new Error(data?.error||'Generator belum berhasil.');
+       generateBtn.textContent='Berhasil dibuat: '+data.generated+' briefing';
+       await hmRenderManagementMessage();
+     }catch(e){
+       console.error('[HM] Generate briefing gagal:',e);
+       generateBtn.textContent='Gagal — coba lagi';
+       if(body)body.textContent='Briefing belum berhasil dibuat: '+String(e?.message||e);
+     }finally{generateBtn.disabled=false;}
+   });
+ }
+
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar'}).format(new Date());
  const userId=String(profile?.user_id||profile?.id||'');
  const isManagement=profile?.is_management===true;

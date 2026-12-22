@@ -178,13 +178,8 @@
     const failed=queue.filter(x=>normStatus(x.status)==='FAILED').length+standaloneRecords.filter(x=>normStatus(x.status)==='FAILED').length;
     const pending=queue.filter(x=>['PENDING','PROCESSING'].includes(normStatus(x.status))).length+standaloneRecords.filter(x=>['PENDING','PROCESSING'].includes(normStatus(x.status))).length;
     const synced=queue.filter(x=>normStatus(x.status)==='SYNCED').length+standaloneRecords.filter(x=>normStatus(x.status)==='SYNCED').length;
-    const overall=conflicts.length?'CONFLICT':failed?'FAILED':pending?'PENDING':'SYNCED';
     openModal('🔗 Accurate Sync Monitor',
       '<div class="row" style="margin:0 0 10px"><button class="secondary" type="button" data-hm-accurate-reconnect onclick="window.hmReconnectAccurate()">🔐 Hubungkan Ulang Accurate</button></div>'+
-      '<div class="box" style="background:linear-gradient(145deg,#07111f,#12302a);color:#fff;border:0">'+
-      '<div style="font-size:12px;opacity:.8">STATUS SINKRONISASI</div><div style="font-size:25px;font-weight:800;margin-top:4px">'+
-      (overall==='SYNCED'?'🟢 SEMUA SINKRON':overall==='CONFLICT'?'🟠 ADA KONFLIK':overall==='FAILED'?'🔴 ADA GAGAL':'🟡 ADA DATA TERTUNDA')+
-      '</div><div class="small" style="color:#cbd5e1;margin-top:5px">Monitor dua arah Hello Majesty ↔ Accurate</div></div>'+
       '<div class="stats" style="margin-top:10px">'+
       '<div class="stat"><div class="small">🟢 Sinkron</div><div class="num">'+synced+'</div></div>'+
       '<div class="stat"><div class="small">🟡 Tertunda</div><div class="num">'+pending+'</div></div>'+

@@ -44,6 +44,7 @@ Deno.serve(async (req: Request) => {
     const postResp = await fetch(supabaseUrl + "/rest/v1/content_posts?content_id=eq." + contentId + "&select=content_id", {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
     });
+    objectPath = requestedPath;
     const posts = await postResp.json();
     if (!postResp.ok || !Array.isArray(posts) || !posts.length) return json({ error: "Laporan konten tidak ditemukan." }, 404);
 

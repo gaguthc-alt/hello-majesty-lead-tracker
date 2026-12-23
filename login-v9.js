@@ -155,15 +155,24 @@
           headers.set('Authorization','Bearer '+activeSession.access_token);
           return await fetch(input,{...init,headers});
         }catch(refreshError){
-          console.warn('[HM] Auth token rejected; require fresh login:',refreshError);
-          try{
-            localStorage.removeItem('hm_auth_session');
-            localStorage.removeItem('hm_auth_session_backup');
-            sessionStorage.removeItem('hm_auth_session');
-            localStorage.setItem('hm_auth_logout_marker','1');
-          }catch(storageError){console.warn('[HM] clear rejected session',storageError);}
-          // One reload to show login; the persisted session has been cleared first.
-          setTimeout(()=>location.reload(),0);
+          console.warn('[HM] Auth token refresh failed; preserve persisted session for retry:',refreshError);
+          // A 401 can coincide with a temporary network failure or a refresh race.
+          // Never erase the user's only persisted session unless Supabase explicitly
+          // confirms that the refresh token is invalid/revoked.
+          const message=String(refreshError?.message||refreshError||'');
+          const confirmedInvalid=/invalid.*refresh|refresh.*(expired|revoked|not found)|refresh token.*invalid|sesi login sudah tidak tersedia/i.test(message);
+          if(confirmedInvalid){
+            try{
+              localStorage.removeItem('hm_auth_session');
+              localStorage.removeItem('hm_auth_session_backup');
+              sessionStorage.removeItem('hm_auth_session');
+              localStorage.setItem('hm_auth_logout_marker','1');
+            }catch(storageError){console.warn('[HM] clear confirmed invalid session',storageError);}
+            setTimeout(()=>location.reload(),0);
+          }else{
+            window.hmAuthRecoveryError=message||'Koneksi belum stabil saat memperbarui sesi.';
+            window.dispatchEvent(new CustomEvent('hm-auth-refresh-failed',{detail:{message:window.hmAuthRecoveryError}}));
+          }
           return response;
         }
       }},

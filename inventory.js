@@ -1169,7 +1169,39 @@ async function hmRequestStockTransfer(stockId){
  if(selection.transferType==='OWNERSHIP_TRANSFER'&&!confirm('Alihkan kepemilikan kepada '+selection.target+'? Setelah disetujui, sistem akan membuat kewajiban settlement modal kepada pemilik sebelumnya.'))return;
  const result=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:stockId,p_to_outlet:selection.target,p_transfer_type:selection.transferType});
  if(result.error)return alert('Pengajuan mutasi gagal: '+result.error.message);
- alert('Pengajuan '+(selection.transferType==='OWNERSHIP_TRANSFER'?'pengalihan kepemilikan':'pindah lokasi')+' berhasil. Stok dikunci sampai pihak berwenang menyetujui.');
+ // Samakan alur dengan Barang Masuk: setelah request tersimpan, siapkan pesan WhatsApp
+ // agar pembuat dapat langsung meminta persetujuan. Stok tetap terkunci sampai approval.
+ const productLabel=[s.product,s.variant,s.color].filter(Boolean).join(' — ')||'Produk';
+ const transferId=String(result.data?.transfer_id||result.data?.id||result.data?.transfer_no||'');
+ const approvalUrl='https://app.hello-majesty.com/';
+ const nl=String.fromCharCode(10);
+ const transferKind=selection.transferType==='OWNERSHIP_TRANSFER'?'PENGALIHAN KEPEMILIKAN':'PINDAH LOKASI SAJA';
+ const waMessage=[
+  '🔔 *PENGAJUAN PERSETUJUAN MUTASI STOK*',
+  '',
+  'Pengaju: '+(profile?.name||'-'),
+  'Jenis Mutasi: *'+transferKind+'*',
+  'Produk: '+productLabel,
+  'IMEI: '+(s.imei_1||'-'),
+  'Lokasi Asal: '+sourceOutlet,
+  'Lokasi Tujuan: '+selection.target,
+  ...(transferId?['Nomor/ID Mutasi: '+transferId]:[]),
+  'Status: *MENUNGGU PERSETUJUAN*',
+  '',
+  '🔗 *BUKA HELLO MAJESTY UNTUK PERSETUJUAN*',
+  approvalUrl,
+  '',
+  'Mohon Management/Admin yang berwenang membuka menu Persetujuan Mutasi untuk memeriksa dan menyetujui atau menolak pengajuan ini.',
+  '',
+  '— *HELLO MAJESTY*',
+  '_Built on Trust._'
+ ].join(nl);
+ window.hmStockTransferWhatsAppMessage=waMessage;
+ if(window.HelloMajestyNative&&typeof window.HelloMajestyNative.openWhatsAppMessage==='function'){
+  window.HelloMajestyNative.openWhatsAppMessage(waMessage);
+ }else{
+  window.location.href='https://wa.me/?text='+encodeURIComponent(waMessage);
+ }
  await loadInventoryData();renderInventoryBody();
 }
 async function hmLoadTransferInbox(){

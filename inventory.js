@@ -2327,32 +2327,33 @@ async function openSalesTransactionEdit(id){
  const r=(window.hmSalesReportRows||[]).find(x=>String(x.id)===String(id));
  if(!r)return alert('Data transaksi tidak ditemukan. Muat ulang Laporan Penjualan.');
  $('mt').textContent='✏️ Edit Transaksi Penjualan';
- $('mb').innerHTML='<div class="lead"><b>'+esc(r.display_product||'Produk')+'</b><div class="small">Outlet: '+esc(r.outlet||'-')+' • Tanggal: '+new Date(r.sold_at).toLocaleDateString('id-ID')+'</div><div class="small">Harga jual saat ini: <b>Rp'+Number(r.sale_price||0).toLocaleString('id-ID')+'</b></div><div class="small">Modal: Rp'+Number(r.cost||0).toLocaleString('id-ID')+' • Diskon: Rp'+Number(r.discount||0).toLocaleString('id-ID')+'</div><div class="small">Laba saat ini: Rp'+Number(r.gross_profit||0).toLocaleString('id-ID')+'</div></div><label>Harga jual baru (Rp)</label><input id="hmEditSalePrice" type="number" min="1" step="1" value="'+Number(r.sale_price||0)+'" style="width:100%;margin:6px 0 12px"><label>Catatan koreksi (opsional)</label><textarea id="hmEditSaleNote" rows="2" placeholder="Alasan perubahan harga" style="width:100%"></textarea><div class="notice" style="margin-top:10px">Laba dan komisi berbasis laba yang belum dibayar dihitung ulang. Komisi Hunter/Checker/mitra yang sudah dibayar harus dikoreksi terpisah dan akan ditolak oleh sistem. Accurate tidak diubah; lakukan koreksi manual di Accurate. Modal dan diskon tidak diubah.</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="secondary" onclick="closeModal()">Batal</button><button class="success" onclick="saveSalesTransactionPrice(&quot;'+r.id+'&quot;)">Simpan Perubahan</button></div>';
+ $('mb').innerHTML='<div class="lead"><b>'+esc(r.display_product||'Produk')+'</b><div class="small">Outlet: '+esc(r.outlet||'-')+' • Tanggal: '+new Date(r.sold_at).toLocaleDateString('id-ID')+'</div><div class="small">Harga jual saat ini: <b>Rp'+Number(r.sale_price||0).toLocaleString('id-ID')+'</b></div><div class="small">Modal saat ini: Rp'+Number(r.cost||0).toLocaleString('id-ID')+' • Diskon: Rp'+Number(r.discount||0).toLocaleString('id-ID')+'</div><div class="small">Laba saat ini: Rp'+Number(r.gross_profit||0).toLocaleString('id-ID')+'</div></div><label>Harga jual baru (Rp)</label><input id="hmEditSalePrice" type="number" min="1" step="1" value="'+Number(r.sale_price||0)+'" style="width:100%;margin:6px 0 12px"><label>Modal / Harga beli baru (Rp)</label><input id="hmEditSaleCost" type="number" min="0" step="1" value="'+Number(r.cost||0)+'" style="width:100%;margin:6px 0 12px"><label>Catatan koreksi (opsional)</label><textarea id="hmEditSaleNote" rows="2" placeholder="Alasan perubahan harga jual atau modal" style="width:100%"></textarea><div class="notice" style="margin-top:10px">Laba dihitung ulang dari harga jual − diskon − modal. Komisi CS/Checker dan komisi mitra yang belum dibayar disesuaikan. Transaksi dengan komisi terkait yang sudah dibayar ditolak untuk mencegah selisih. Accurate tidak diubah otomatis; koreksi Accurate dilakukan manual.</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="secondary" onclick="closeModal()">Batal</button><button class="success" onclick="saveSalesTransactionPrice(&quot;'+r.id+'&quot;)">Simpan Perubahan</button></div>';
  $('modal').classList.remove('hidden');
 }
 async function saveSalesTransactionPrice(id){
  if(!profile?.is_management)return alert('Hanya Management yang dapat mengedit transaksi penjualan.');
- const price=Number($('hmEditSalePrice')?.value);
+ const price=Number($('hmEditSalePrice')?.value),cost=Number($('hmEditSaleCost')?.value);
  if(!Number.isFinite(price)||price<=0)return alert('Masukkan harga jual yang valid.');
+ if(!Number.isFinite(cost)||cost<0)return alert('Masukkan modal yang valid (minimal Rp0).');
  const r=(window.hmSalesReportRows||[]).find(x=>String(x.id)===String(id));
  if(!r)return alert('Data transaksi tidak ditemukan.');
- const profit=price-Number(r.discount||0)-Number(r.cost||0);
+ const profit=price-Number(r.discount||0)-cost;
  const note=$('hmEditSaleNote')?.value||null;
- if(!confirm('Simpan harga jual Rp'+price.toLocaleString('id-ID')+'? Laba baru menjadi Rp'+profit.toLocaleString('id-ID')+'. Komisi berbasis laba akan diperbarui.'))return;
+ if(!confirm('Simpan perubahan transaksi?\\nHarga jual: Rp'+price.toLocaleString('id-ID')+'\\nModal: Rp'+cost.toLocaleString('id-ID')+'\\nLaba baru: Rp'+profit.toLocaleString('id-ID')+'.\\n\\nLaba dan komisi yang belum dibayar akan dihitung ulang.'))return;
  const buttons=[...document.querySelectorAll('#mb button')];buttons.forEach(b=>b.disabled=true);
  try{
-  const result=await sb.rpc('update_sales_transaction_price',{p_sale_id:id,p_new_sale_price:price,p_note:note});
+  const result=await sb.rpc('update_sales_transaction_financials',{p_sale_id:id,p_new_sale_price:price,p_new_cost:cost,p_note:note});
   if(result.error)throw result.error;
   const data=result.data||{};
-  const updatedPrice=Number(data.new_sale_price??price),updatedProfit=Number(data.new_profit??profit);
-  window.hmSalesReportRows=(window.hmSalesReportRows||[]).map(row=>String(row.id)===String(id)?{...row,sale_price:updatedPrice,gross_profit:updatedProfit}:row);
+  const updatedPrice=Number(data.new_sale_price??price),updatedCost=Number(data.new_cost??cost),updatedProfit=Number(data.new_profit??profit);
+  window.hmSalesReportRows=(window.hmSalesReportRows||[]).map(row=>String(row.id)===String(id)?{...row,sale_price:updatedPrice,cost:updatedCost,gross_profit:updatedProfit}:row);
   closeModal();
   renderInventorySalesReport();
   if(window.__hmStockOutCorrectionActive&&typeof window.loadStockOutReport==='function'){
    window.__hmStockOutCorrectionActive=false;
    await window.loadStockOutReport();
   }
-  alert('Harga transaksi berhasil diperbarui.\nHarga jual: Rp'+Number(data.new_sale_price??price).toLocaleString('id-ID')+'\nLaba baru: Rp'+Number(data.new_profit??profit).toLocaleString('id-ID')+'\n\nKomisi berbasis laba akan mengikuti perhitungan terbaru.'+(data.accurate_sync_status==='FAILED'?'\n\nCatatan: Sinkronisasi Accurate masih FAILED. Perbaiki mapping produk sebelum sinkronisasi ulang.':''));
+  alert('Transaksi berhasil diperbarui.\\nHarga jual: Rp'+updatedPrice.toLocaleString('id-ID')+'\\nModal: Rp'+updatedCost.toLocaleString('id-ID')+'\\nLaba baru: Rp'+updatedProfit.toLocaleString('id-ID')+'\\n\\nCatatan: jika transaksi sudah tersinkron ke Accurate, lakukan koreksi manual di Accurate.');
  }catch(e){
   buttons.forEach(b=>b.disabled=false);
   alert('Gagal mengubah transaksi: '+(e?.message||e));

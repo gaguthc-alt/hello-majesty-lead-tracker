@@ -746,8 +746,16 @@ async function load(quiet=false,force=false){
     rows=(data||[]).map(c=>({...c,...(previousPreviewById.get(String(c.id))||{})}));
     const activeCutoff=Date.now()-7*24*60*60*1000;
     rows=rows.filter(c=>{
+      const status=String(c.status||'').trim().toUpperCase();
+      if(status==='CLOSED')return false;
+      // Once Sales or CS has claimed a conversation, keep it visible to its
+      // owner until it is explicitly closed. The 7-day window applies only
+      // to unowned/available inbox traffic, not an active PIC's work queue.
+      const ownedByCurrentUser=String(c.sales_claimed_by||'')===String(me.id)
+        ||String(c.claimed_by||'')===String(me.id);
+      if(ownedByCurrentUser)return true;
       const t=Date.parse(c.last_inbound_at||c.first_inbound_at||c.created_at||'');
-      return Number.isFinite(t)&&t>activeCutoff&&String(c.status||'').trim().toUpperCase()!=='CLOSED';
+      return Number.isFinite(t)&&t>activeCutoff;
     });
     if(canInboxTechnician)rows.forEach(c=>{c._isAssignedService=!!c.lead_id&&assignedServiceLeadIds.has(String(c.lead_id));});
 

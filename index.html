@@ -7870,43 +7870,87 @@ async function hmSalesClaimMessage(l){
  return salesClaimMessage(l,facilitatorName||'-');
 }
 async function shareSalesClaim(id){const l=leads.find(x=>x.lead_id===id);if(!l)return alert('Lead tidak ditemukan. Silakan refresh terlebih dahulu.');waShare(await hmSalesClaimMessage(l));}
+let hmHandoverBusyLeadId = null;
+function hmShowHandoverProgress(step,detail){
+ let el=document.getElementById('hm-handover-progress');
+ if(!el){
+  el=document.createElement('div');
+  el.id='hm-handover-progress';
+  el.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(4,12,25,.72);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)';
+  el.innerHTML='<div style="width:min(440px,100%);background:#10243b;color:#fff;border:1px solid #4b83b8;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.4)"><div class="hm-handover-spinner" style="width:42px;height:42px;border:4px solid rgba(255,255,255,.22);border-top-color:#39d5a0;border-radius:50%;margin:0 auto 16px;animation:hmHandoverSpin .8s linear infinite"></div><div style="font-size:18px;font-weight:800;margin-bottom:8px">Mohon tunggu, handover sedang diproses</div><div id="hm-handover-step" style="font-size:14px;font-weight:700;color:#7ce7c2;margin-bottom:7px"></div><div id="hm-handover-detail" style="font-size:12px;line-height:1.5;color:#d4dfeb">Jangan tutup halaman atau tekan tombol handover kembali.</div><div style="height:6px;background:#29415b;border-radius:9px;overflow:hidden;margin-top:18px"><div style="height:100%;width:45%;background:linear-gradient(90deg,#25b989,#8af0c7);border-radius:9px;animation:hmHandoverPulse 1.4s ease-in-out infinite alternate"></div></div></div>';
+  const style=document.createElement('style');
+  style.id='hm-handover-progress-style';
+  style.textContent='@keyframes hmHandoverSpin{to{transform:rotate(360deg)}}@keyframes hmHandoverPulse{from{width:25%}to{width:92%}}';
+  if(!document.getElementById(style.id))document.head.appendChild(style);
+  document.body.appendChild(el);
+ }
+ const stepEl=document.getElementById('hm-handover-step');
+ const detailEl=document.getElementById('hm-handover-detail');
+ if(stepEl)stepEl.textContent=step||'Sedang diproses';
+ if(detailEl)detailEl.textContent=detail||'Proses berjalan. Mohon tunggu dan jangan mengulang handover.';
+}
+function hmHideHandoverProgress(){
+ document.getElementById('hm-handover-progress')?.remove();
+}
 async function handoverSales(id){
  const leadId=String(id||'').trim();
  const before=leads.find(v=>String(v.lead_id)===leadId);
  if(!before)return alert('Lead tidak ditemukan. Silakan refresh Lead Tracker.');
  if(String(before.sales_claimed_by||'').trim())return alert('Lead sudah di-claim oleh Sales '+before.sales_claimed_by+'. Tidak perlu handover ulang.');
- // Jika handover belum tercatat, jalankan satu kali. Bila respons koneksi hilang,
- // verifikasi status database; jangan mengulang RPC secara otomatis.
- if(!before.sales_handover_at){
-  let x;
-  try{x=await sb.rpc('handover_lead_to_sales',{p_lead_id:leadId});}
-  catch(requestError){x={error:requestError};}
-  if(x?.error){
-   let verify;
-   try{verify=await sb.from('leads').select('lead_id,sales_handover_at,sales_claimed_by').eq('lead_id',leadId).maybeSingle();}
-   catch(readError){verify={error:readError};}
-   if(verify?.error||!verify?.data?.sales_handover_at){
-    return alert('Handover belum dapat diverifikasi. Link belum dibagikan. Refresh data terlebih dahulu; jangan lakukan handover berulang sebelum status database jelas. Detail: '+(x.error.message||String(x.error)));
-   }
-   if(String(verify.data.sales_claimed_by||'').trim())return alert('Lead sudah di-claim oleh Sales '+verify.data.sales_claimed_by+'.');
-   console.warn('[HM] Handover RPC response lost; handover verified from database:',leadId);
-  }
- }
- try{await loadLeads();}catch(refreshError){console.warn('[HM] Refresh after handover failed:',refreshError);}
- let fresh=leads.find(v=>String(v.lead_id)===leadId);
- if(!fresh?.sales_handover_at){
-  const verify=await sb.from('leads').select('*').eq('lead_id',leadId).maybeSingle();
-  if(verify.error||!verify.data?.sales_handover_at)return alert('Handover belum terverifikasi di database. Link tidak dibagikan. Refresh data dan coba lagi.');
-  fresh=verify.data;
- }
- if(String(fresh.sales_claimed_by||'').trim())return alert('Lead sudah di-claim oleh Sales '+fresh.sales_claimed_by+'.');
- // Jalankan AI Scoring setelah handover terkonfirmasi. Kegagalan scoring tidak boleh membatalkan handover.
+ if(hmHandoverBusyLeadId)return alert('Proses handover lain masih berjalan. Mohon tunggu sampai selesai.');
+ hmHandoverBusyLeadId=leadId;
+ hmShowHandoverProgress('1/4 • Menyimpan handover','Sistem sedang memastikan lead masuk ke antrean Sales. Mohon jangan tutup halaman.');
  try{
-  const scoring=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:leadId}});
-  if(scoring.error||scoring.data?.ok!==true)console.warn('[HM] AI Scoring pending:',scoring.error||scoring.data);
- }catch(scoringError){console.warn('[HM] AI Scoring gagal; handover tetap sah:',scoringError);}
- // Database sudah mengonfirmasi handover; siapkan pesan WhatsApp dengan grade tersimpan atau status pending.
- share(leadId);
+  // Jalankan RPC satu kali. Jika respons terputus, verifikasi status database sebelum melanjutkan.
+  if(!before.sales_handover_at){
+   let x;
+   try{x=await sb.rpc('handover_lead_to_sales',{p_lead_id:leadId});}
+   catch(requestError){x={error:requestError};}
+   if(x?.error){
+    let verify;
+    try{verify=await sb.from('leads').select('lead_id,sales_handover_at,sales_claimed_by').eq('lead_id',leadId).maybeSingle();}
+    catch(readError){verify={error:readError};}
+    if(verify?.error||!verify?.data?.sales_handover_at){
+     alert('Handover belum dapat diverifikasi. Link belum dibagikan. Refresh data terlebih dahulu; jangan lakukan handover berulang sebelum status database jelas. Detail: '+(x.error.message||String(x.error)));
+     return;
+    }
+    if(String(verify.data.sales_claimed_by||'').trim()){
+     alert('Lead sudah di-claim oleh Sales '+verify.data.sales_claimed_by+'.');
+     return;
+    }
+    console.warn('[HM] Handover RPC response lost; handover verified from database:',leadId);
+   }
+  }
+  hmShowHandoverProgress('2/4 • Memperbarui Lead Tracker','Handover sudah disimpan. Sistem sedang menyegarkan data lead.');
+  try{await loadLeads();}catch(refreshError){console.warn('[HM] Refresh after handover failed:',refreshError);}
+  let fresh=leads.find(v=>String(v.lead_id)===leadId);
+  if(!fresh?.sales_handover_at){
+   const verify=await sb.from('leads').select('*').eq('lead_id',leadId).maybeSingle();
+   if(verify.error||!verify.data?.sales_handover_at){
+    alert('Handover belum terverifikasi di database. Link tidak dibagikan. Refresh data dan coba lagi.');
+    return;
+   }
+   fresh=verify.data;
+  }
+  if(String(fresh.sales_claimed_by||'').trim()){
+   alert('Lead sudah di-claim oleh Sales '+fresh.sales_claimed_by+'.');
+   return;
+  }
+  hmShowHandoverProgress('3/4 • AI sedang menilai kualitas lead','Handover sudah aman tersimpan. AI Scoring sedang berjalan; proses ini dapat memerlukan beberapa saat. Mohon tetap tunggu.');
+  // Scoring is supplemental: its failure never rolls back a verified handover.
+  try{
+   const scoring=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:leadId}});
+   if(scoring.error||scoring.data?.ok!==true)console.warn('[HM] AI Scoring pending:',scoring.error||scoring.data);
+  }catch(scoringError){console.warn('[HM] AI Scoring gagal; handover tetap sah:',scoringError);}
+  hmShowHandoverProgress('4/4 • Menyiapkan pesan WhatsApp','Penilaian selesai atau berstatus tertunda. Sistem sedang menyiapkan grade dan informasi untuk Sales.');
+  await share(leadId);
+ }catch(e){
+  console.error('[HM] Handover gagal:',e);
+  alert('Terjadi kendala saat memproses handover. Periksa status lead sebelum mencoba kembali. Detail: '+(e?.message||e));
+ }finally{
+  hmHideHandoverProgress();
+  hmHandoverBusyLeadId=null;
+ }
 }
 function serviceHandoverMessage(l){
  const link='https://app.hello-majesty.com/?claim='+encodeURIComponent(l.lead_id)+'&type=SERVICE';

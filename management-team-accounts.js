@@ -30,7 +30,7 @@
      const p=document.createElement('p');p.textContent='Berikan password ini secara pribadi kepada '+(result.name||'anggota tim')+'. Setelah login, anggota wajib membuat password baru.';
      const code=document.createElement('code');code.style.cssText='display:block;padding:12px;background:#fff;border:1px solid #bbf7d0;border-radius:8px;font-size:18px;overflow-wrap:anywhere';code.textContent=result.temporary_password;
      const copy=document.createElement('button');copy.textContent='Salin Password';copy.style.marginTop='10px';copy.onclick=async()=>{try{await navigator.clipboard.writeText(result.temporary_password);copy.textContent='Tersalin';}catch(_){alert('Tidak dapat menyalin otomatis. Silakan salin password secara manual.');}};
-     wrap.append(h,p,code,copy);body.prepend(wrap);btn.textContent='Reset Berhasil';
+     wrap.append(h,p,code,copy);btn.insertAdjacentElement('afterend',wrap);wrap.scrollIntoView({behavior:'smooth',block:'center'});btn.textContent='Reset Berhasil';
     }catch(e){alert(e.message);btn.disabled=false;btn.textContent='Reset Password Sementara';}
    }));
   }catch(e){body.innerHTML='<div class="box"><b>Gagal memuat Akun Tim</b><p>'+esc(e.message)+'</p><button type="button" onclick="window.hmOpenTeamAccounts()">Coba Lagi</button></div>';}

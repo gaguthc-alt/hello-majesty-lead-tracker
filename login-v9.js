@@ -120,9 +120,13 @@
     if(!activeSession?.access_token)throw new Error('Sesi login tidak tersedia. Silakan login kembali.');
     if((activeSession.expires_at||0)-Math.floor(Date.now()/1000)<90){
       // Jangan biarkan dashboard menunggu lock refresh dari tab/browser lain tanpa batas.
+      // Refresh token can take longer on mobile networks and may wait for
+      // another tab's Web Lock. Do not fail the app after 6 seconds while the
+      // refresh request is still retrying; that transient error was surfaced
+      // by callers as an apparent logout. Keep the persisted session intact.
       await Promise.race([
         refreshAccessToken(),
-        new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pembaruan sesi login tertahan lebih dari 6 detik. Tutup tab Hello Majesty lain, lalu tekan Coba lagi.')),6000))
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error('Koneksi sedang lambat saat memperbarui sesi. Sesi tetap disimpan; periksa internet lalu coba muat ulang.')),30000))
       ]);
     }
     return activeSession.access_token;

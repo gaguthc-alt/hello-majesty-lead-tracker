@@ -222,6 +222,40 @@
     throw new Error('Modul dashboard belum siap. Refresh sekali lalu coba LOGIN lagi.');
   }
 
+  async function requirePasswordChange(session){
+    if(session?.user?.user_metadata?.must_change_password!==true)return false;
+    const overlay=document.createElement('div');overlay.id='hmForcedPasswordChange';
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:18px;background:#07111f;color:#f8fafc;font-family:system-ui,sans-serif;';
+    const card=document.createElement('div');card.style.cssText='width:100%;max-width:440px;padding:24px;box-sizing:border-box;border:1px solid #475569;border-radius:18px;background:#142238;';
+    const h=document.createElement('h2');h.textContent='Buat Password Pribadi';h.style.marginTop='0';
+    const p=document.createElement('p');p.textContent='Password sementara hanya untuk login pertama. Buat password baru untuk melanjutkan ke Hello Majesty.';
+    const a=document.createElement('input');a.type='password';a.autocomplete='new-password';a.placeholder='Password baru (minimal 8 karakter)';
+    const b=document.createElement('input');b.type='password';b.autocomplete='new-password';b.placeholder='Ulangi password baru';
+    [a,b].forEach(x=>x.style.cssText='width:100%;padding:13px;margin:8px 0;background:#0b1728;color:white;border:1px solid #64748b;border-radius:9px;');
+    const status=document.createElement('div');status.style.cssText='min-height:22px;margin:8px 0;color:#fca5a5;font-size:13px;';
+    const save=document.createElement('button');save.type='button';save.textContent='Simpan Password dan Lanjutkan';save.style.cssText='width:100%;padding:13px;background:#16a34a;color:white;border:0;border-radius:9px;font-weight:700;';
+    card.append(h,p,a,b,status,save);overlay.appendChild(card);document.body.appendChild(overlay);
+    await new Promise(resolve=>{
+      const submit=async()=>{
+        if(a.value.length<8){status.textContent='Password minimal 8 karakter.';return;}
+        if(a.value!==b.value){status.textContent='Konfirmasi password belum sama.';return;}
+        save.disabled=true;save.textContent='Menyimpan…';status.textContent='';
+        try{
+          const response=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:a.value,data:{...(session.user.user_metadata||{}),must_change_password:false}}),cache:'no-store'});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok)throw new Error(data.message||data.msg||'Password gagal diperbarui.');
+          session.user=data;session.user.user_metadata={...(data.user_metadata||{}),must_change_password:false};
+          const stored=JSON.parse(localStorage.getItem('hm_auth_session')||'{}');stored.user=session.user;localStorage.setItem('hm_auth_session',JSON.stringify(stored));
+          const done=await fetch(SUPABASE_URL+'/functions/v1/management-team-accounts',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'complete_password_change'}),cache:'no-store'});
+          if(!done.ok){const d=await done.json().catch(()=>({}));throw new Error(d.error||'Password berubah, tetapi status wajib ganti belum terkonfirmasi. Hubungi Management.');}
+          overlay.remove();resolve();
+        }catch(ex){status.textContent=ex.message||'Terjadi kesalahan.';save.disabled=false;save.textContent='Simpan Password dan Lanjutkan';}
+      };
+      save.addEventListener('click',submit);b.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});a.addEventListener('keydown',e=>{if(e.key==='Enter')b.focus();});
+    });
+    return true;
+  }
+
   async function doLogin(){
     const err=el('loginErr');
     const btn=el('loginBtn');
@@ -248,6 +282,7 @@
       // This avoids the browser Auth-JS lock path that can hang on mobile.
       const session=await restPasswordLogin(email,password);
       const sb=await getClient(session);
+      await requirePasswordChange(session);
       window.sb=sb;
       try{
         const packed=JSON.stringify(session);
@@ -356,6 +391,7 @@
       }catch(e){console.warn('[HM] persist restored session',e);}
       const sb=await getClient(session);
       window.sb=sb;
+      await requirePasswordChange(session);
       const starter=await waitForAppStarter();
       const loginPage=document.getElementById('login');
       const appPage=document.getElementById('app');

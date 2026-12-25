@@ -6911,6 +6911,12 @@ function hmHasOperatingOrg(orgId){
  return ids.includes(String(orgId||''));
 }
 function hmLeadScopeAllows(lead){
+ // Management memantau seluruh area operasional; jangan batasi antrean
+ // berdasarkan operating_org_ids milik akun Management.
+ const roles=(typeof getActiveRoles==='function'?getActiveRoles():[])
+  .map(r=>String(r||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '));
+ const isManagement=!!profile?.is_management||roles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI','DIVISI'].includes(r));
+ if(isManagement)return true;
  const orgId=String(lead?.operating_organization_id||'');
  if(!orgId)return false;
  return hmHasOperatingOrg(orgId);

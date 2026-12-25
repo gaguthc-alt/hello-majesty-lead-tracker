@@ -1299,7 +1299,7 @@ function renderChatMessages(data){
   let contextHtml='';
   if(isStatusReply||replyId){
    const label=isStatusReply?'Membalas Status WhatsApp':'Membalas pesan WhatsApp';
-   const previewText=isStatusReply?String(meta.status_caption||''):(quoted?.message||'');
+   const previewText=isStatusReply?String(meta.status_caption||''):(quoted?.message||meta.reply_context_preview||'');
    const previewMedia=isStatusReply?(statusMedia||quotedMedia):quotedMedia;
    contextHtml='<div class="hm-reply-context" style="border-left:3px solid #0b8b78;background:#edf6f3;border-radius:8px;padding:7px 9px;margin-bottom:7px;font-size:12px;color:#52616b"><b style="display:block;color:#087f70;margin-bottom:3px">'+label+'</b>'+(previewText?'<div>'+esc(previewText.slice(0,220))+'</div>':'')+(previewMedia?'<img src="'+esc(previewMedia)+'" alt="" loading="lazy" style="display:block;max-width:min(220px,100%);max-height:180px;object-fit:contain;border-radius:7px;margin-top:6px" onerror="this.closest(\'.hm-reply-context\').remove()">':'')+(!previewText&&!previewMedia?'<span>Konteks asli belum tersedia dari penyedia pesan.</span>':'')+'</div>';
   }

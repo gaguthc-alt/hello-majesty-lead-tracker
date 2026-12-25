@@ -175,7 +175,7 @@ window.loadPartnerSettlementDetail=async function(outlet){
   if(outlet==='Majesty Plaza iPhone'){
     const [histRep,activeRep]=await Promise.all([
       sb.from('partner_historical_stock_details').select('*').eq('outlet',outlet).eq('partner_name','Majesty Cell').eq('sold_status','SOLD').order('created_at',{ascending:true}),
-      sb.rpc('partner_capital_due_detail',{p_outlet:outlet})
+      sb.rpc('partner_capital_due_detail_v2',{p_outlet:outlet})
     ]);
     if(histRep.error||activeRep.error){box.innerHTML='<div class="small">Gagal memuat rincian settlement Plaza: '+esc(String(histRep.error?.message||activeRep.error?.message||'Kesalahan query'))+'</div>';return;}
     const historical=(histRep.data||[]).map(r=>({...r,_source:'historical',_id:r.id,_cost:Number(r.cost||0),_settled:!!r.settlement_id,_product:r.product_name||'Produk historis',_variant:r.storage_gb?(r.storage_gb+'GB'):'',_color:r.color||'',_imei:r.imei_1||''}));
@@ -192,13 +192,13 @@ window.loadPartnerSettlementDetail=async function(outlet){
       :'<div class="small">Belum ada unit terjual Majesty Cell yang menunggu settlement di Plaza.</div>';
     return;
   }
-  const {data:rows,error}=await sb.rpc('partner_capital_due_detail',{p_outlet:outlet});
+  const {data:rows,error}=await sb.rpc('partner_capital_due_detail_v2',{p_outlet:outlet});
   if(error){box.innerHTML='<div class="small">Gagal memuat rincian modal Cell: '+esc(String(error.message||error))+'</div>';return;}
   const units=rows||[];
   // Pengurang modal adalah kas hasil penjualan yang diterima langsung oleh stockist.
   // Modal setoran tetap capital_due; harga jual dikurangkan penuh dari kewajiban unit SOLD.
   const rowsForDisplay=units.map(r=>{
-    const deduction=Number(r.sale_price||0);
+    const deduction=Number(r.deduction_amount||0);
     const gross=Number(r.capital_due||0);
     const net=gross-deduction;
     return {...r,_deduction:deduction,_gross:gross,_net:net};

@@ -4452,6 +4452,7 @@ async function hmRenderManagementMessage(){
      return;
    }
    let html='<section style="white-space:pre-wrap;line-height:1.65">'+esc(own.message||'')+'</section>';
+   html+='<style>.hm-team-briefing-item[open] > summary .hm-team-briefing-preview{display:none}</style>';
    const actions=Array.isArray(own.action_items)?own.action_items:[];
    if(actions.length){
      html+='<div style="margin-top:12px;font-weight:700">Tindakan Management</div><ol style="margin:6px 0 0 20px;padding:0">';
@@ -4497,7 +4498,7 @@ async function hmRenderManagementMessage(){
          for(const r of groups[p]){
            const msg=String(r.message||'');
            const short=msg.replace(/\s+/g,' ').slice(0,180)+(msg.length>180?'…':'');
-           html+='<details style="padding:8px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:7px"><summary style="cursor:pointer;font-weight:600">'+esc(r.employee_name||'Anggota')+' <span style="font-size:11px;opacity:.7">• buka detail</span><div style="font-size:12px;font-weight:400;opacity:.75;margin-top:3px">'+esc(short)+'</div></summary><div style="white-space:pre-wrap;margin-top:8px;line-height:1.5">'+esc(msg||'Briefing belum memiliki uraian.')+'</div></details>';
+           html+='<details class="hm-team-briefing-item" style="padding:8px;border:1px solid var(--border-color,rgba(128,128,128,.2));border-radius:7px"><summary style="cursor:pointer;font-weight:600">'+esc(r.employee_name||'Anggota')+' <span style="font-size:11px;opacity:.7">• buka detail</span><div class="hm-team-briefing-preview" style="font-size:12px;font-weight:400;opacity:.75;margin-top:3px">'+esc(short)+'</div></summary><div style="white-space:pre-wrap;margin-top:8px;line-height:1.5">'+esc(msg||'Briefing belum memiliki uraian.')+'</div></details>';
          }
          html+='</div>';
        }else html+='<div style="font-size:13px;opacity:.7;margin-top:8px">Tidak ada anggota pada kategori ini.</div>';

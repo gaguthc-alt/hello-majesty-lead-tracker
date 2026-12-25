@@ -4461,7 +4461,7 @@ async function hmRenderManagementMessage(){
    if(isManagement){
      // Briefing pribadi Management tetap ditampilkan pada bagian atas,
      // tetapi personel Management tidak boleh masuk ke rekap prioritas anggota operasional.
-     const isManagementBriefingRole=r=>/^(management|business leader|business leadership|management team|manajemen)$/i
+     const isManagementBriefingRole=r=>/(^|\\b)(management|manajemen|business leader|business leadership)(\\b|$)/i
        .test(String(r.role||'').trim());
      const team=rows.filter(x=>String(x.user_id)!==userId&&!isManagementBriefingRole(x));
      const priorityOf=r=>{const p=String(r.priority||'NORMAL').toUpperCase();return ['HIGH','NORMAL','LOW'].includes(p)?p:'NORMAL';};

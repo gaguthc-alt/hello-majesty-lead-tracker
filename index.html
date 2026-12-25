@@ -4459,7 +4459,11 @@ async function hmRenderManagementMessage(){
      html+='</ol>';
    }
    if(isManagement){
-     const team=rows.filter(x=>String(x.user_id)!==userId);
+     // Briefing pribadi Management tetap ditampilkan pada bagian atas,
+     // tetapi personel Management tidak boleh masuk ke rekap prioritas anggota operasional.
+     const isManagementBriefingRole=r=>/^(management|business leader|business leadership|management team|manajemen)$/i
+       .test(String(r.role||'').trim());
+     const team=rows.filter(x=>String(x.user_id)!==userId&&!isManagementBriefingRole(x));
      const priorityOf=r=>{const p=String(r.priority||'NORMAL').toUpperCase();return ['HIGH','NORMAL','LOW'].includes(p)?p:'NORMAL';};
      const groups={HIGH:team.filter(r=>priorityOf(r)==='HIGH'),NORMAL:team.filter(r=>priorityOf(r)==='NORMAL'),LOW:team.filter(r=>priorityOf(r)==='LOW')};
      html+='<details style="margin-top:18px;border-top:1px solid var(--border-color,rgba(128,128,128,.25));padding-top:14px">';

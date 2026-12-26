@@ -384,14 +384,14 @@ $('workspaceContent').addEventListener('click',async e=>{
  if(rb){
   if(!accessCache?.isMgmt){alert('Hanya Management yang dapat mengevaluasi ulang.');return;}
   const leadId=rb.dataset.rescore;if(!leadId)return;
-  if(!confirm('Buat evaluasi pembanding '+leadId+' menggunakan Rubrik CS v9? Skor resmi tidak akan berubah.'))return;
+  if(!confirm('Nilai ulang '+leadId+' menggunakan Rubrik CS v9? Hasil terbaru akan menggantikan skor aktif dan memperbarui Total Score serta ranking. Skor sebelumnya tetap disimpan sebagai arsip.'))return;
   rb.disabled=true;rb.textContent='Menilai ulang…';
   try{
    const {data,error}=await sb.functions.invoke('hello-majesty-lead-quality',{body:{lead_id:leadId,force_rescore:true}});
-   if(error||!data?.candidate||data?.official_unchanged!==true)throw new Error(error?.message||data?.error||'Evaluasi pembanding gagal disimpan.');
-   alert('Evaluasi pembanding tersimpan: '+leadId+' · Kandidat '+(data.score?.total_score??'—')+'/100 · Grade '+(data.score?.grade??'—')+' · Skor resmi tetap '+(data.official_score?.total_score??'—')+'/100.');
+   if(error||data?.persisted!==true||!data?.score)throw new Error(error?.message||data?.error||'Skor terbaru gagal disimpan sebagai skor aktif.');
+   alert('Penilaian ulang berhasil: '+leadId+' · Skor aktif terbaru '+(data.score?.total_score??'—')+'/100 · Grade '+(data.score?.grade??'—')+'. Total Score dan ranking akan memakai skor terbaru.');
    await openCSView('history');
-  }catch(err){alert('Evaluasi ulang gagal: '+(err.message||err));rb.disabled=false;rb.textContent='↻ Evaluasi ulang dengan Rubrik v9';}
+  }catch(err){alert('Penilaian ulang gagal: '+(err.message||err));rb.disabled=false;rb.textContent='↻ Nilai ulang dengan Rubrik v9';}
   return;
  }
  const b=e.target.closest('[data-handover]');if(!b)return;if(!confirm('Serahkan lead ini kepada Sales?'))return;b.disabled=true;try{const {error}=await sb.rpc('handover_lead_to_sales',{p_lead_id:b.dataset.handover});if(error)throw error;const {data,error:re}=await sb.from('leads').select('id,lead_id,customer,cs,cs_claimed_by,status_lead,sales_result,created_at,last_inbound_at,sales_handover_at,sales_handover_by,sales_pic,sales_claimed_by,content_creator,need_type,product,outlet,operating_organization_id,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000);if(re)throw re;portalRows=data||[];openCSView('handover');alert('Handover berhasil.');}catch(err){alert(err.message||'Handover gagal.');b.disabled=false;}});

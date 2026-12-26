@@ -427,11 +427,13 @@ function renderSemester(){
   const historicalSettlementRows=reportRows
     .map(x=>({month_start:String(x.month_start||'').slice(0,10),html:'<tr><td>'+esc(monthLabel(x.month_start))+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td><b>'+money(x.allocated_amount)+'</b></td><td>'+money(0)+'</td><td>'+money(x.allocated_amount)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>'}));
   const historicalByInvestor=portfolioRows.map(p=>{
-    const legacy=reportRows
-      .filter(x=>x.investor_id===p.investor_id&&['2026-08','2026-09'].includes(String(x.month_start||'').slice(0,7)))
+    // Total hak dihitung satu kali dari seluruh rincian bulanan semester II.
+    // semesterRows dipakai hanya untuk nilai pembayaran, karena alokasinya
+    // dapat sudah mencakup bulan historis yang juga ada di reportRows.
+    const allocated=reportRows
+      .filter(x=>x.investor_id===p.investor_id&&String(x.month_start||'').slice(0,7)>='2026-07'&&String(x.month_start||'').slice(0,7)<='2026-12')
       .reduce((sum,x)=>sum+Number(x.allocated_amount||0),0);
     const current=semesterRows.filter(x=>x.investor_id===p.investor_id&&Number(x.fiscal_year)===2026&&Number(x.semester)===2);
-    const allocated=legacy+current.reduce((sum,x)=>sum+Number(x.allocated_amount||0),0);
     const paid=current.reduce((sum,x)=>sum+Number(x.paid_amount||0),0);
     const remaining=Math.max(0,allocated-paid);
     const status=remaining<=0?'LUNAS':'BELUM DITERIMA';

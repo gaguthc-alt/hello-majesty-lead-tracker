@@ -425,7 +425,7 @@ function renderSemester(){
   // Rincian bulanan hanya memakai sumber investor_monthly_report.
   // investor_semester_report adalah agregat semester; jangan tampilkan sebagai baris bulanan.
   const historicalSettlementRows=reportRows
-    .map(x=>({month_start:String(x.month_start||'').slice(0,10),html:'<tr><td>'+esc(monthLabel(x.month_start))+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td><b>'+money(x.allocated_amount)+'</b></td><td>'+money(0)+'</td><td>'+money(x.allocated_amount)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>'}));
+    .map(x=>({month_start:String(x.month_start||'').slice(0,10),investor_name:x.investor_name||'',html:'<tr><td>'+esc(monthLabel(x.month_start))+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td><b>'+money(x.allocated_amount)+'</b></td><td>'+money(0)+'</td><td>'+money(x.allocated_amount)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>'}));
   const historicalByInvestor=portfolioRows.map(p=>{
     // Total hak dihitung satu kali dari seluruh rincian bulanan semester II.
     // semesterRows dipakai hanya untuk nilai pembayaran, karena alokasinya

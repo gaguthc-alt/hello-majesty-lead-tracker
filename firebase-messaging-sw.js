@@ -2,6 +2,15 @@
  * Custom click handler is registered before Firebase SDK so the exact in-app
  * destination wins over generic notification-click behavior.
  */
+// Activate the corrected worker promptly so iOS Home Screen apps do not
+// keep running an older notification handler after a deployment.
+self.addEventListener('install',(event)=>{
+  event.waitUntil(self.skipWaiting());
+});
+self.addEventListener('activate',(event)=>{
+  event.waitUntil(self.clients.claim());
+});
+
 self.addEventListener('notificationclick',(event)=>{
   event.notification.close();
   const ndata=event.notification.data||{};

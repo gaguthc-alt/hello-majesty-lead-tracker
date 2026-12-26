@@ -440,7 +440,12 @@ function renderSemester(){
     return '<tr><td>'+esc(p.investor_name||p.investor_alias)+'</td><td><b>'+money(allocated)+'</b></td><td>'+money(paid)+'</td><td><b>'+money(remaining)+'</b></td><td>'+statusPill(status)+'</td></tr>';
   });
   const orderedMonthlyRows=historicalSettlementRows
-    .sort((a,b)=>a.month_start.localeCompare(b.month_start))
+    .sort((a,b)=>{
+      const monthOrder=a.month_start.localeCompare(b.month_start);
+      if(monthOrder!==0)return monthOrder;
+      const investorOrder=name=>(String(name||'').toLowerCase().includes('budi')||String(name||'').toLowerCase().includes('titis'))?0:1;
+      return investorOrder(a.investor_name)-investorOrder(b.investor_name);
+    })
     .map(x=>x.html);
   $('semesterTable').innerHTML='<h3 style="margin:0 0 8px">Rincian pendapatan bulanan</h3>'+table(['Periode','Investor','Laba Management','Pool 10%','Hak investor','Dibayar','Sisa','Status'],orderedMonthlyRows)+'<h3 style="margin:18px 0 8px">Total hak investor semester berjalan</h3>'+table(['Investor','Total hak','Sudah dibayar','Sisa hak','Status'],historicalByInvestor);
 }

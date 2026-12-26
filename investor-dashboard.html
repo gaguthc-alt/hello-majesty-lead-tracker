@@ -366,7 +366,12 @@ function renderReports(){
     // Seluruh periode historis, termasuk Agustus dan September 2026, dibaca dari investor_monthly_report.
     const found=reportRows.filter(x=>String(x.month_start||'').slice(0,7)===m.key);
     // Prioritaskan laporan final jika sudah diterbitkan; jangan tambahkan estimasi kedua.
-    if(found.length)return found.map(x=>'<tr><td>'+esc(m.label)+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td>'+Number(x.investment_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(x.allocated_amount)+'</b></td></tr>');
+    if(found.length)return found.map(x=>{
+      const investor=portfolioRows.find(p=>p.investor_id===x.investor_id)||{};
+      const investorName=investor.investor_name||investor.investor_alias||x.investor_name||x.investor_alias||'-';
+      const investorRank=(String(investorName).toLowerCase().includes('budi')||String(investorName).toLowerCase().includes('titis'))?0:1;
+      return {investorRank,html:'<tr><td>'+esc(m.label)+'</td><td>'+esc(investorName)+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td>'+Number(x.investment_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(x.allocated_amount)+'</b></td></tr>'};
+    }).sort((a,b)=>a.investorRank-b.investorRank).map(x=>x.html);
     // Bulan berjalan ditampilkan real-time sebagai estimasi sementara, bukan alokasi final/settlement.
     if(m.key===key){
       const liveProfit=Math.max(0,Number(liveAllocation?.management_month_profit||0));

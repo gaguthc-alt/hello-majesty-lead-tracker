@@ -187,7 +187,8 @@ async function loadData(access){
  }
 
 }
-async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));if(!access.isCS&&!access.isMgmt){$('homeTiles').querySelectorAll('[data-view="commission"]').forEach(el=>el.remove());}if(access.isFac&&!access.isCS&&!access.isMgmt){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(el.dataset.view!=='history')el.remove();});}await loadData(access);}
+async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));// Semua anggota tim dapat melihat komisi CS miliknya sendiri; RPC scoped membatasi data non-Management.
+ if(access.isFac&&!access.isCS&&!access.isMgmt){$('homeTiles').querySelectorAll('[data-view="commission"]').forEach(el=>el.remove());}if(access.isFac&&!access.isCS&&!access.isMgmt){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(el.dataset.view!=='history')el.remove();});}await loadData(access);}
 
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
@@ -207,7 +208,7 @@ async function openCSView(key){
  }
  const host=$('workspaceContent');
  if(key==='commission'){
-  if(!accessCache?.isMgmt&&!accessCache?.isCS){host.innerHTML='<div class="empty">Menu Komisi CS hanya tersedia untuk Customer Service dan Management.</div>';return;}
+  // Non-Management hanya menerima baris komisi milik sendiri dari RPC scoped.
   host.innerHTML='<div class="empty">Memuat akumulasi komisi bulan berjalan…</div>';
   try{
    const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);

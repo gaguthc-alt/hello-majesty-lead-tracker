@@ -360,16 +360,7 @@ function renderReports(){
   if(!currentHtml.length)currentHtml.push('<tr><td colspan="'+(isManagement?7:6)+'">Belum ada modal pemilik modal aktif untuk periode ini.</td></tr>');
   $('currentMonthReport').innerHTML=table(['Pemilik Modal','Periode','Laba Management','Alokasi 10%','Porsi modal','Hak bagi hasil',...(isManagement?['Aksi']:[])],currentHtml);
   const monthRows=semesterMonths.flatMap(m=>{
-    if(m.key==='2026-08'||m.key==='2026-09'){
-      return portfolioRows.filter(p=>m.key!=='2026-08'||p.investor_alias!=='Investor B').map(p=>{
-        const isA=p.investor_alias==='Investor A',isB=p.investor_alias==='Investor B';
-        const profit=m.key==='2026-08'?7657227.14:23153925.47;
-        const pool=m.key==='2026-08'?765723:2315392;
-        const pct=m.key==='2026-08'?(isA?100:0):(isA?90.9091:(isB?9.0909:0));
-        const amount=m.key==='2026-08'?(isA?765723:0):(isA?2104902:(isB?210490:0));
-        return '<tr><td>'+esc(m.label)+'</td><td>'+esc(p.investor_name||p.investor_alias)+'</td><td>'+money(profit)+'</td><td>'+money(pool)+'</td><td>'+pct.toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(amount)+'</b></td></tr>';
-      });
-    }
+    // Seluruh periode historis, termasuk Agustus dan September 2026, dibaca dari investor_monthly_report.
     const found=reportRows.filter(x=>String(x.month_start||'').slice(0,7)===m.key);
     // Prioritaskan laporan final jika sudah diterbitkan; jangan tambahkan estimasi kedua.
     if(found.length)return found.map(x=>'<tr><td>'+esc(m.label)+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td>'+Number(x.investment_share_pct||0).toLocaleString('id-ID',{maximumFractionDigits:4})+'%</td><td><b>'+money(x.allocated_amount)+'</b></td></tr>');
@@ -398,17 +389,7 @@ function sendInvestorWhatsApp(investorId,investorName){
   const own=portfolioRows.find(p=>p.investor_id===investorId);
   const rows=reportRows.filter(x=>x.investor_id===investorId).map(x=>({...x,month_key:String(x.month_start||'').slice(0,7)}));
   const alias=own?.investor_alias;
-  // Agustus dan September 2026 adalah data historis yang ditampilkan dashboard
-  // dari catatan legacy, bukan dari investor_monthly_report.
-  const historical=[
-    {month_key:'2026-08',profit:7657227.14,pool:765723,share:alias==='Investor A'?100:0,amount:alias==='Investor A'?765723:0},
-    {month_key:'2026-09',profit:23153925.47,pool:2315392,share:alias==='Investor A'?90.9091:(alias==='Investor B'?9.0909:0),amount:alias==='Investor A'?2104902:(alias==='Investor B'?210490:0)}
-  ];
-  for(const h of historical){
-    if(!rows.some(x=>x.month_key===h.month_key)&&h.amount>0){
-      rows.push({month_start:h.month_key+'-01',month_key:h.month_key,management_profit:h.profit,investor_pool:h.pool,allocation_rate:10,investment_share_pct:h.share,allocated_amount:h.amount});
-    }
-  }
+  // Riwayat Agustus dan September kini dibaca dari investor_monthly_report seperti bulan lainnya.
   const totalCapital=portfolioRows.reduce((sum,p)=>sum+Math.max(0,Number(p.net_investment||0)),0);
   const liveProfit=Number(liveAllocation?.management_month_profit||0);
   const livePool=Number(liveAllocation?.investor_pool_estimate??Math.max(0,liveProfit)*0.10);
@@ -442,17 +423,13 @@ function renderSemester(){
     const period=monthLabel(x.period_start);
     return '<tr><td>'+esc(period)+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.total_management_profit)+'</td><td>'+money(x.total_investor_pool)+'</td><td>'+money(x.allocated_amount)+'</td><td>'+money(x.paid_amount)+'</td><td>'+money(x.remaining_amount)+'</td><td>'+(String(x.settlement_status||'').toUpperCase()==='DRAFT'?'<span class="pill gold">BELUM DITERIMA</span>':statusPill(x.settlement_status))+'</td></tr>';
   });
-  const historicalSettlementRows=portfolioRows.flatMap(p=>{
-    const a=p.investor_alias==='Investor A',b=p.investor_alias==='Investor B';
-    const aug=a?765723:0,sep=a?2104902:(b?210490:0);
-    const out=[];
-    if(aug)out.push('<tr><td>Agustus 2026</td><td>'+esc(p.investor_name||p.investor_alias)+'</td><td>'+money(7657227.14)+'</td><td>'+money(765723)+'</td><td><b>'+money(aug)+'</b></td><td>'+money(0)+'</td><td>'+money(aug)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>');
-    out.push('<tr><td>September 2026</td><td>'+esc(p.investor_name||p.investor_alias)+'</td><td>'+money(23153925.47)+'</td><td>'+money(2315392)+'</td><td><b>'+money(sep)+'</b></td><td>'+money(0)+'</td><td>'+money(sep)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>');
-    return out;
-  });
+  const historicalSettlementRows=reportRows
+    .filter(x=>['2026-08','2026-09'].includes(String(x.month_start||'').slice(0,7)))
+    .map(x=>'<tr><td>'+esc(monthLabel(x.month_start))+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td><b>'+money(x.allocated_amount)+'</b></td><td>'+money(0)+'</td><td>'+money(x.allocated_amount)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>');
   const historicalByInvestor=portfolioRows.map(p=>{
-    const a=p.investor_alias==='Investor A',b=p.investor_alias==='Investor B';
-    const legacy=(a?765723+2104902:0)+(b?210490:0);
+    const legacy=reportRows
+      .filter(x=>x.investor_id===p.investor_id&&['2026-08','2026-09'].includes(String(x.month_start||'').slice(0,7)))
+      .reduce((sum,x)=>sum+Number(x.allocated_amount||0),0);
     const current=semesterRows.filter(x=>x.investor_id===p.investor_id&&Number(x.fiscal_year)===2026&&Number(x.semester)===2);
     const allocated=legacy+current.reduce((sum,x)=>sum+Number(x.allocated_amount||0),0);
     const paid=current.reduce((sum,x)=>sum+Number(x.paid_amount||0),0);

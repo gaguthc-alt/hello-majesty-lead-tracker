@@ -126,7 +126,7 @@ async function loadProfile(){
  const isMgmt=p.is_management===true;
  const isCS=roles.has('CS')||roles.has('CUSTOMER SERVICE');
  const isFac=roles.has('FASILITATOR')||roles.has('FACILITATOR');
- if(!isMgmt&&!isCS&&!isFac)throw new Error('Akses Portal Customer Service ditolak. Diperlukan role CS, Facilitator, atau Management yang aktif.');
+ if(!isMgmt&&!isCS)throw new Error('Akses Portal Customer Service ditolak. Hanya role CS dan Management yang aktif dapat login.');
  if(isCS&&!isMgmt&&!assignments.some(x=>['CS','CUSTOMER SERVICE'].includes(String(x.role||'').toUpperCase().replace(/[_-]/g,' '))&&String(x.scope_type||'').toUpperCase()==='AREA'&&x.organization_id))throw new Error('Role CS aktif belum memiliki penugasan area. Hubungi Management.');
  return {isMgmt,isCS,isFac,orgs:o||[]};
 }
@@ -187,8 +187,8 @@ async function loadData(access){
  }
 
 }
-async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));// Semua anggota tim dapat melihat komisi CS miliknya sendiri; RPC scoped membatasi data non-Management.
- if(access.isFac&&!access.isCS&&!access.isMgmt){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(!['history','commission'].includes(el.dataset.view))el.remove();});}await loadData(access);}
+async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':'Customer Service';$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));// Seluruh akun CS dan Management dapat melihat akumulasi komisi seluruh tim CS.
+ await loadData(access);}
 
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
@@ -214,7 +214,7 @@ async function openCSView(key){
    const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);
    const monthKey=monthStart.getFullYear()+'-'+String(monthStart.getMonth()+1).padStart(2,'0')+'-01';
    const [{data:commissionRows,error:commissionError},{data:roleRows,error:roleError}]=await Promise.all([
-    sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthKey}),
+    sb.rpc('hm_cs_team_commission_report_v1',{p_month_start:monthKey}),
     accessCache.isMgmt?sb.from('team_role_assignments').select('user_id,role').eq('active',true):Promise.resolve({data:[],error:null})
    ]);
    if(commissionError)throw commissionError;
@@ -238,15 +238,14 @@ async function openCSView(key){
     }
    }
    let visible=[...totals.values()];
-   if(!accessCache.isMgmt)visible=visible.filter(r=>norm(r.name)===norm(profile.name));
    visible=visible.map(r=>({...r,total:Number(r.cs_commission||0)+Number(r.cs_closing_commission||0)})).filter(r=>r.total>0).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'id'));
    const sum=key=>visible.reduce((s,r)=>s+Number(r[key]||0),0);
    const totalHandover=sum('cs_commission'),totalClosing=sum('cs_closing_commission'),total=totalHandover+totalClosing;
    const commissionValue=v=>Number(v||0)>0?money(v):'—';
    const period=monthStart.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
    const summary='<div class="commission-summary"><div class="metric"><small>Total Komisi CS</small><strong>'+commissionValue(total)+'</strong><div class="hint">Akumulasi bulan berjalan</div></div><div class="metric"><small>Komisi Handover</small><strong>'+commissionValue(totalHandover)+'</strong><div class="hint">Mengikuti rumus komisi Handover</div></div><div class="metric"><small>Komisi Closing</small><strong>'+commissionValue(totalClosing)+'</strong><div class="hint">Akumulasi closing valid</div></div></div>';
-   const table=visible.length?'<div class="table-wrap"><table class="commission-table"><thead><tr>'+(accessCache.isMgmt?'<th>Rank</th>':'')+'<th>Nama CS</th><th>Handover</th><th>Closing</th><th>Total Komisi</th></tr></thead><tbody>'+visible.map((r,i)=>'<tr>'+(accessCache.isMgmt?'<td>'+(i+1)+'</td>':'')+'<td><b>'+esc(r.name)+'</b>'+(!accessCache.isMgmt?' · Anda':'')+'</td><td>'+commissionValue(r.cs_commission)+'</td><td>'+commissionValue(r.cs_closing_commission)+'</td><td>'+commissionValue(r.total)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada komisi CS tercatat untuk periode ini.</div>';
-   host.innerHTML='<p class="muted">Periode '+esc(period)+'. Nilai merupakan akumulasi otomatis dari catatan komisi resmi; tidak ada perhitungan ulang dan tidak ditampilkan per tanggal.</p>'+summary+(accessCache.isMgmt?'<h3 style="margin:18px 0 10px">🏆 Ranking Komisi CS</h3>':'')+table+'<p class="hint" style="margin-top:12px">Komisi Handover mengikuti nilai dinamis pada sistem komisi. Komisi Closing mengikuti akumulasi komisi closing yang tercatat. Koreksi hanya mengikuti perubahan transaksi atau catatan komisi resmi.</p>';
+   const table=visible.length?'<div class="table-wrap"><table class="commission-table"><thead><tr><th>Rank</th><th>Nama CS</th><th>Handover</th><th>Closing</th><th>Total Komisi</th></tr></thead><tbody>'+visible.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(r.name)+'</b>'+ (norm(r.name)===norm(profile.name)?' · Anda':'')+'</td><td>'+commissionValue(r.cs_commission)+'</td><td>'+commissionValue(r.cs_closing_commission)+'</td><td>'+commissionValue(r.total)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada komisi CS tercatat untuk periode ini.</div>';
+   host.innerHTML='<p class="muted">Periode '+esc(period)+'. Nilai merupakan akumulasi otomatis dari catatan komisi resmi; tidak ada perhitungan ulang dan tidak ditampilkan per tanggal.</p>'+summary+'<h3 style="margin:18px 0 10px">🏆 Ranking Komisi Seluruh CS</h3>'+table+'<p class="hint" style="margin-top:12px">Komisi Handover mengikuti nilai dinamis pada sistem komisi. Komisi Closing mengikuti akumulasi komisi closing yang tercatat. Koreksi hanya mengikuti perubahan transaksi atau catatan komisi resmi.</p>';
   }catch(err){host.innerHTML='<div class="empty">Komisi CS gagal dimuat: '+esc(err.message||err)+'</div>';}
  }
  else if(key==='active'){

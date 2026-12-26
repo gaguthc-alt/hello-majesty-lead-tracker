@@ -560,7 +560,7 @@ $('stockStatus').addEventListener('change',renderStock);$('salesMonth').value=th
      const [months,items,investors]=await Promise.all([
        sb.from('investor_semester_settlement_months').select('month_start').eq('settlement_id',settlement.id).order('month_start'),
        sb.from('investor_semester_settlement_items').select('id,investor_id,allocated_amount,paid_amount,payment_status').eq('settlement_id',settlement.id),
-       sb.from('investors').select('id,investor_name,investor_alias')
+       sb.from('investors').select('id,investor_name')
      ]);
      if(months.error)throw months.error;if(items.error)throw items.error;if(investors.error)throw investors.error;
      const names=Object.fromEntries((investors.data||[]).map(x=>[x.id,x.investor_name||x.investor_alias||'Investor']));

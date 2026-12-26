@@ -70,6 +70,7 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(54,83,122,.48),transpar
 .cs-ranking td:first-child{color:var(--gold);font-weight:850}
 .cs-ranking td.score{font-weight:900;color:#f5e7c5;font-variant-numeric:tabular-nums}
 .cs-ranking td:not(:nth-child(2)){font-variant-numeric:tabular-nums}
+.commission-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 18px}.commission-summary .metric{min-width:0}.commission-summary .metric strong{font-size:clamp(19px,3vw,27px);color:#f5e7c5}.commission-table{width:100%;border-collapse:collapse;min-width:560px}.commission-table th,.commission-table td{padding:13px 11px;border-bottom:1px solid rgba(174,189,208,.13);text-align:right;white-space:nowrap}.commission-table th:first-child,.commission-table td:first-child{text-align:left}.commission-table th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.06em}.commission-table td:last-child{font-weight:850;color:#f5e7c5}.commission-table tr:last-child td{border-bottom:0}@media(max-width:560px){.commission-summary{grid-template-columns:1fr}.commission-summary .metric{padding:13px}.commission-summary .metric strong{font-size:22px}}
 @media(max-width:650px){
  .table-wrap{overflow:visible;border:0;background:transparent}
  .cs-ranking,.cs-ranking tbody{display:block;width:100%}
@@ -101,6 +102,7 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(54,83,122,.48),transpar
 <section id="scorePanel" class="section hidden"><h2>⭐ Score Saya</h2><div class="grid" id="scoreCard" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="metric"><small>Total Score Saya</small><strong id="myQualityScore">—</strong><div class="hint" id="myQualityGrade">Memuat total skor…</div></div><div class="metric"><small>Total Score Tim</small><strong id="teamQualityScore">—</strong><div class="hint" id="teamQualityGrade">Memuat total skor tim…</div></div></div></section><section id="comparisonPanel" class="section hidden"><h2 id="comparisonHeading">Kinerja Saya vs Semua Tim</h2><div class="grid" id="comparisonColumns" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div><p class="hint">Periode: bulan berjalan · Semua area Hello Majesty Bali + Jatim.</p></section><section id="leaderboardPanel" class="section hidden"><h2>🏆 Peringkat Kinerja Customer Service</h2><p class="rank-note">Urutan berdasarkan akumulasi total score kualitas layanan. Data mencakup seluruh area Hello Majesty Bali + Jatim pada bulan berjalan. CS Closing hanya menghitung closing dari lead yang diatribusikan kepada CS; closing walk-in tanpa atribusi CS tetap dihitung pada Dashboard Utama, bukan pada ranking CS.</p><div class="table-wrap"><table class="cs-ranking"><thead><tr><th>Rank</th><th>Nama CS</th><th>Total Score</th><th>CS Claim</th><th>Leads</th><th>Handover</th><th>CS Closing</th></tr></thead><tbody id="leaderboard"></tbody></table></div></section><div id="metrics" class="grid hidden"><div class="metric"><small>Lead milik saya</small><strong id="myLeads">—</strong></div><div class="metric"><small>Lead aktif</small><strong id="activeLeads">—</strong><div class="hint">Dalam masa aktif 7 hari</div></div><div class="metric"><small>Handover ke Sales</small><strong id="handover">—</strong><div class="hint">Lead yang sudah diserahkan</div></div><div class="metric"><small>Lead bulan ini</small><strong id="monthly">—</strong><div class="hint">Berdasarkan tanggal pembuatan</div></div></div>
 <section id="homeTiles" class="tiles">
 <button class="tile" type="button" data-view="history"><div class="ico">🕘</div><h3>Riwayat Lead</h3><p>Tinjau hasil penanganan pelanggan, penilaian kualitas layanan, dan arahan pengembangan.</p></button>
+<button class="tile" type="button" data-view="commission"><div class="ico">💰</div><h3>Komisi CS</h3><p>Lihat akumulasi komisi Handover dan Closing pada bulan berjalan.</p></button>
 </section>
 <section id="workspacePanel" class="section hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="workspaceTitle">Workspace</h2><button id="workspaceBack" type="button">← Dashboard Portal CS</button></div><div id="workspaceContent"></div></section>
 
@@ -183,7 +185,7 @@ async function loadData(access){
  }
 
 }
-async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));if(access.isFac&&!access.isCS&&!access.isMgmt){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(el.dataset.view!=='history')el.remove();});}await loadData(access);}
+async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));if(!access.isCS&&!access.isMgmt){$('homeTiles').querySelectorAll('[data-view="commission"]').forEach(el=>el.remove());}if(access.isFac&&!access.isCS&&!access.isMgmt){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(el.dataset.view!=='history')el.remove();});}await loadData(access);}
 
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
@@ -191,7 +193,7 @@ async function openCSView(key){
   if(accessCache?.isFac&&!accessCache.isCS&&!accessCache.isMgmt&&key!=='history'){alert('Akun Facilitator hanya dapat melihat Riwayat Lead dan Penilaian sesuai cakupan tanggung jawabnya.');return;}
  if(key==='whatsapp'){try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}location.href='/whatsapp/?return=customer-service';return;}
  $('homeTiles').classList.add('hidden');$('metrics').classList.add('hidden');$('workspacePanel').classList.remove('hidden');
- const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS'};
+ const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS',commission:'Komisi CS'};
  $('workspaceTitle').textContent=names[key]||'Workspace';
  const mine=portalRows.filter(x=>String(x.cs_claimed_by||x.cs||'').trim().toLowerCase()===String(profile.name||'').trim().toLowerCase());
  const orgIds=assignments.map(x=>x.organization_id).filter(Boolean);
@@ -202,7 +204,48 @@ async function openCSView(key){
   rows=scoped||[];
  }
  const host=$('workspaceContent');
- if(key==='active'){
+ if(key==='commission'){
+  if(!accessCache?.isMgmt&&!accessCache?.isCS){host.innerHTML='<div class="empty">Menu Komisi CS hanya tersedia untuk Customer Service dan Management.</div>';return;}
+  host.innerHTML='<div class="empty">Memuat akumulasi komisi bulan berjalan…</div>';
+  try{
+   const monthStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+   const monthKey=monthStart.getFullYear()+'-'+String(monthStart.getMonth()+1).padStart(2,'0')+'-01';
+   const [{data:commissionRows,error:commissionError},{data:roleRows,error:roleError}]=await Promise.all([
+    sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthKey}),
+    accessCache.isMgmt?sb.from('team_role_assignments').select('user_id,role').eq('active',true):Promise.resolve({data:[],error:null})
+   ]);
+   if(commissionError)throw commissionError;
+   if(roleError)throw roleError;
+   const money=v=>'Rp '+Number(v||0).toLocaleString('id-ID',{maximumFractionDigits:0});
+   const norm=v=>String(v||'').trim().toLocaleLowerCase('id-ID');
+   const totals=new Map();
+   (commissionRows||[]).forEach(r=>{
+    const key=norm(r.name);if(!key)return;
+    const item=totals.get(key)||{name:r.name,cs_commission:0,cs_closing_commission:0};
+    item.cs_commission+=Number(r.cs_commission||0);
+    item.cs_closing_commission+=Number(r.cs_closing_commission||0);
+    totals.set(key,item);
+   });
+   if(accessCache.isMgmt){
+    const csIds=[...new Set((roleRows||[]).filter(r=>['CS','CUSTOMER SERVICE'].includes(String(r.role||'').trim().toUpperCase().replace(/[_-]/g,' '))).map(r=>r.user_id).filter(Boolean))];
+    if(csIds.length){
+     const {data:csProfiles,error:profilesError}=await sb.from('team_profiles').select('user_id,name,active').in('user_id',csIds).eq('active',true);
+     if(profilesError)throw profilesError;
+     (csProfiles||[]).forEach(p=>{const key=norm(p.name);if(key&&!totals.has(key))totals.set(key,{name:p.name,cs_commission:0,cs_closing_commission:0});});
+    }
+   }
+   let visible=[...totals.values()];
+   if(!accessCache.isMgmt)visible=visible.filter(r=>norm(r.name)===norm(profile.name));
+   visible=visible.map(r=>({...r,total:Number(r.cs_commission||0)+Number(r.cs_closing_commission||0)})).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'id'));
+   const sum=key=>visible.reduce((s,r)=>s+Number(r[key]||0),0);
+   const totalHandover=sum('cs_commission'),totalClosing=sum('cs_closing_commission'),total=totalHandover+totalClosing;
+   const period=monthStart.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+   const summary='<div class="commission-summary"><div class="metric"><small>Total Komisi CS</small><strong>'+money(total)+'</strong><div class="hint">Akumulasi bulan berjalan</div></div><div class="metric"><small>Komisi Handover</small><strong>'+money(totalHandover)+'</strong><div class="hint">Mengikuti rumus komisi Handover</div></div><div class="metric"><small>Komisi Closing</small><strong>'+money(totalClosing)+'</strong><div class="hint">Akumulasi closing valid</div></div></div>';
+   const table=visible.length?'<div class="table-wrap"><table class="commission-table"><thead><tr>'+(accessCache.isMgmt?'<th>Rank</th>':'')+'<th>Nama CS</th><th>Handover</th><th>Closing</th><th>Total Komisi</th></tr></thead><tbody>'+visible.map((r,i)=>'<tr>'+(accessCache.isMgmt?'<td>'+(i+1)+'</td>':'')+'<td><b>'+esc(r.name)+'</b>'+(!accessCache.isMgmt?' · Anda':'')+'</td><td>'+money(r.cs_commission)+'</td><td>'+money(r.cs_closing_commission)+'</td><td>'+money(r.total)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Belum ada komisi CS tercatat untuk periode ini.</div>';
+   host.innerHTML='<p class="muted">Periode '+esc(period)+'. Nilai merupakan akumulasi otomatis dari catatan komisi resmi; tidak ada perhitungan ulang dan tidak ditampilkan per tanggal.</p>'+summary+(accessCache.isMgmt?'<h3 style="margin:18px 0 10px">🏆 Ranking Komisi CS</h3>':'')+table+'<p class="hint" style="margin-top:12px">Komisi Handover mengikuti nilai dinamis pada sistem komisi. Komisi Closing mengikuti akumulasi komisi closing yang tercatat. Koreksi hanya mengikuti perubahan transaksi atau catatan komisi resmi.</p>';
+  }catch(err){host.innerHTML='<div class="empty">Komisi CS gagal dimuat: '+esc(err.message||err)+'</div>';}
+ }
+ else if(key==='active'){
   const activeRows=rows.filter(x=>!expiredLead(x)&&!['CLOSING','GAGAL','LOST'].includes(String(x.sales_result||'').toUpperCase()));
   leadChatByLead={};
   const activeIds=activeRows.map(x=>x.id).filter(Boolean);

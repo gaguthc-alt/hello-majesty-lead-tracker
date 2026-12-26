@@ -44,12 +44,14 @@ firebase.initializeApp({
 });
 const messaging=firebase.messaging();
 
-messaging.onBackgroundMessage((payload)=>{
-  // Always render a user-visible notification. Safari revokes Web Push
-  // permission when a push is received but no notification is presented.
-  // With a custom onBackgroundMessage handler, do not rely on FCM's automatic
-  // display path for notification payloads.
-  const notification=payload?.notification||{};
+messaging.onBackgroundMessage(async (payload)=>{
+  // FCM automatically displays messages that contain a notification payload.
+  // Calling showNotification() again for those messages creates a duplicate
+  // notification. Only data-only messages need manual display here.
+  if(payload?.notification){
+    return;
+  }
+
   const data=payload?.data||{};
   let url=data.url||data.link||'';
   const type=String(data.type||data.notification_type||'').toUpperCase();
@@ -60,16 +62,18 @@ messaging.onBackgroundMessage((payload)=>{
     url='/?claim='+encodeURIComponent(data.lead_id);
   else if(!url)url=data.route||'/';
 
-  const title=notification.title||data.title||'Hello Majesty';
-  const body=notification.body||data.body||'Ada aktivitas baru.';
-  const tag=String(notification.tag||data.tag||data.message_id||data.conversation_id||data.lead_uuid||'hello-majesty-alert');
+  const title=data.title||'Hello Majesty';
+  const body=data.body||'Ada aktivitas baru.';
+  const tag=String(data.tag||data.message_id||data.conversation_id||data.lead_uuid||('hm-'+Date.now()));
 
-  return self.registration.showNotification(title,{
+  // Await the display promise so the service worker remains alive until the
+  // visible notification has actually been requested from the browser.
+  await self.registration.showNotification(title,{
     body,
-    icon:notification.icon||data.icon||'/favicon.ico',
-    badge:notification.badge||data.badge||'/favicon.ico',
+    icon:data.icon||'/favicon.ico',
+    badge:data.badge||'/favicon.ico',
     tag,
-    renotify:true,
+    renotify:false,
     requireInteraction:true,
     data:{...data,url}
   });

@@ -1503,7 +1503,7 @@ function renderComposer(){
     updateWhatsAppWindowUI();
     return;
   }
-  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="openChatForms" class="hm-media-add" title="Kirim form" aria-label="Kirim form"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 11h8M8 15h8M8 19h5"/></svg></button><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><button type="button" id="shareChatLocation" class="hm-media-add" aria-label="Bagikan lokasi" title="Bagikan lokasi">⌖</button><input id="chatMediaFiles" type="file" accept="image/*,video/*,.mp4,.mov,.m4v,.3gp" multiple hidden><span class="hm-media-hint">Foto/video · Bagikan lokasi</span></div><div id="chatLocationPanel" class="hm-location-panel" style="display:none"></div><div id="chatFormsPanel" class="hm-location-panel" style="display:none"></div><div id="chatMediaPreview" class="hm-media-preview"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
+  el.innerHTML='<div id="waWindowStatus" class="wa-window-status"></div><div id="waTemplatePanel" class="wa-template-panel" style="display:none"></div><div class="hm-media-tools"><button type="button" id="openChatForms" class="hm-media-add" title="Kirim form" aria-label="Kirim form"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 11h8M8 15h8M8 19h5"/></svg></button><button type="button" id="addChatMedia" class="hm-media-add" aria-label="Tambah foto atau video" title="Kirim foto atau video">+</button><button type="button" id="shareChatLocation" class="hm-media-add" aria-label="Bagikan lokasi" title="Bagikan lokasi">⌖</button><input id="chatMediaFiles" type="file" accept="image/*,video/*,.mp4,.mov,.m4v,.3gp" multiple hidden><span class="hm-media-hint">Foto/video · Bagikan lokasi</span></div><div id="chatLocationPanel" class="hm-location-panel" style="display:none"></div><div id="chatFormsPanel" class="hm-location-panel" style="display:none"></div><div id="chatMediaPreview" class="hm-media-preview"></div><div id="chatSendStatus" role="status" aria-live="polite" style="display:none;margin:6px 0;padding:9px 11px;border-radius:8px;font-size:13px;line-height:1.45;background:#eef3f8;color:#24364b"></div><div class="compose"><textarea id="replyText" data-mode="reply" maxlength="1000" placeholder="Ketik balasan atau caption…"></textarea><button id="sendReply" class="btn">Kirim</button></div>';
   const input=$('replyText');const button=$('sendReply');
   input.value=draft;
   $('openChatForms').onclick=showChatFormsPanel;
@@ -1703,6 +1703,12 @@ async function offerApprovedWhatsAppTemplate(){
 }
 let replySendInFlight=false;
 let replyBlockedAfterUnknown=false;
+function setChatSendStatus(message,kind='info'){
+ const el=$('chatSendStatus');if(!el)return;
+ el.textContent=String(message||'');el.style.display=message?'block':'none';
+ el.style.background=kind==='error'?'#fff0f0':kind==='success'?'#edf8f0':kind==='warning'?'#fff7e8':'#eef3f8';
+ el.style.color=kind==='error'?'#9b1c1c':kind==='success'?'#17643a':kind==='warning'?'#8a5200':'#24364b';
+}
 window.hmPendingStockShare=window.hmPendingStockShare||null;
 async function sendReply(){
   const input=$('replyText'),button=$('sendReply');if(!input||!button||!active)return;
@@ -1710,6 +1716,7 @@ async function sendReply(){
   const message=input.value.trim();const filesToSend=selectedChatFiles.slice();if(!message&&!filesToSend.length){alert('Tulis pesan atau pilih foto/video terlebih dahulu.');return;}
   if(message.length>1000){alert('Pesan maksimal 1.000 karakter.');return;}
   // Temporary pause: no local 24-hour pre-block. Provider still enforces WhatsApp policy.
+  setChatSendStatus(filesToSend.length?'Menyiapkan '+filesToSend.length+' foto/video…':'Mengirim pesan…');
   replySendInFlight=true;
   button.disabled=true;button.textContent='Mengirim…';
   try{
@@ -1717,7 +1724,9 @@ async function sendReply(){
     const mediaUrls=pendingStock&&pendingStock.media_urls?.length?pendingStock.media_urls:[];
     if(pendingStock?.stock_id&&!mediaUrls.length)throw new Error('Foto stok belum siap. Pesan tidak dikirim agar tidak hanya deskripsi yang terkirim. Buka ulang Kirim ke Leads Chat dari detail stok.');
     const uploadedMedia=[];
-    for(const originalFile of filesToSend){
+    for(let mediaIndex=0;mediaIndex<filesToSend.length;mediaIndex++){
+      const originalFile=filesToSend[mediaIndex];
+      setChatSendStatus('Memproses media '+(mediaIndex+1)+' dari '+filesToSend.length+'…');
       const file=getChatMediaKind(originalFile)==='image'
         ? await normalizeChatImageForWhatsApp(originalFile)
         : originalFile;
@@ -1726,12 +1735,14 @@ async function sendReply(){
       const ext=isVideo?videoFormat.ext:'jpg';
       const contentType=isVideo?videoFormat.mime:'image/jpeg';
       const path=me.id+'/'+active.id+'/'+crypto.randomUUID()+'.'+ext;
+      setChatSendStatus('Mengunggah media '+(mediaIndex+1)+' dari '+filesToSend.length+'…');
       const {error:uploadError}=await sb.storage.from('chat-media').upload(path,file,{contentType,upsert:false});
       if(uploadError)throw new Error('Gagal mengunggah '+originalFile.name+': '+uploadError.message);
       const {data:publicData}=sb.storage.from('chat-media').getPublicUrl(path);
       if(!publicData?.publicUrl)throw new Error('URL media tidak berhasil dibuat.');
       uploadedMedia.push({media_url:publicData.publicUrl,message_type:isVideo?'video':'image'});
     }
+    setChatSendStatus(filesToSend.length?'Foto berhasil diunggah. Meneruskan ke WhatsApp…':'Meneruskan pesan ke WhatsApp…');
     const {data,error}=await sb.functions.invoke('sambungan-whatsapp-send',{body:{conversation_id:active.id,message,media_urls:mediaUrls,media_items:uploadedMedia,stock_id:pendingStock?.stock_id||null}});
     if(error) {
       // A transport failure can happen after the messaging provider accepted the message.
@@ -1760,12 +1771,19 @@ async function sendReply(){
         replyBlockedAfterUnknown=true;
         button.textContent='Periksa Status Pesan';
         button.disabled=true;
+        setChatSendStatus('Status pengiriman belum dapat dipastikan. Jangan kirim ulang dulu. Periksa WhatsApp pelanggan, lalu muat ulang Inbox.','warning');
         alert('Status pengiriman belum dapat dipastikan. Jangan kirim ulang dulu agar tidak terjadi pesan ganda. Periksa percakapan WhatsApp pelanggan, lalu muat ulang Inbox.');
         return;
       }
       throw new Error([serverError||data?.error||error.message||'Pesan ditolak.',serverGuidance].filter(Boolean).join('\n\n'));
     }
     if(!data?.success)throw new Error(data?.error||'Pesan gagal dikirim.');
+    const confirmedMedia=Number(data.media_sent||0);
+    if(filesToSend.length&&confirmedMedia<filesToSend.length){
+      setChatSendStatus('Server menerima permintaan, tetapi konfirmasi media ('+confirmedMedia+'/'+filesToSend.length+') belum lengkap. Periksa chat WhatsApp pelanggan sebelum mengirim ulang.','warning');
+    }else{
+      setChatSendStatus(filesToSend.length?'✓ '+confirmedMedia+' foto/video berhasil dikirim ke WhatsApp.':'✓ Pesan berhasil dikirim.','success');
+    }
     input.value='';
     if(filesToSend.length){selectedChatFiles=[];renderChatMediaPreview();}
     if(pendingStock){try{sessionStorage.removeItem(pendingStock.key);}catch(_e){}window.hmPendingStockShare=null;}
@@ -1781,6 +1799,7 @@ async function sendReply(){
     if(data.warning)alert(data.warning);
     if(data.media_sent>0)alert(data.media_sent+' media berhasil dikirim ke pelanggan.');
   }catch(e){
+    setChatSendStatus('Pengiriman gagal: '+(e?.message||'Kesalahan tidak diketahui.'),'error');
     alert(e.message||'Pesan gagal dikirim.');
     const current=$('sendReply');
     if(current){current.disabled=false;current.textContent='Kirim';}

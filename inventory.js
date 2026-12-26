@@ -2441,7 +2441,7 @@ try{hmApplyProductMasterAccess();}catch(_e){}
       lead:null
     };
     try{
-      const x=await sb.functions.invoke('hello-majesty-ai-gemini',{body:payload});
+      const x=await sb.functions.invoke('hello-majesty-ai-openai',{body:payload});
       if(x.error){
         let detail=x.error?.message||String(x.error);
         try{if(x.error?.context){const t=await x.error.context.text();detail=t||detail;}}catch(_e){}

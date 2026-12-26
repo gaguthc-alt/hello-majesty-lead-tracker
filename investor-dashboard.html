@@ -565,7 +565,7 @@ $('stockStatus').addEventListener('change',renderStock);$('salesMonth').value=th
  $('paymentAdminArea').addEventListener('click',async e=>{
    const action=e.target.closest('[data-record-payment]');if(!action||!isManagement)return;
    const id=action.dataset.recordPayment;
-   const amountInput=$('[data-payment-amount="'+id+'"]'),refInput=$('[data-payment-ref="'+id+'"]'),noteInput=$('[data-payment-note="'+id+'"]');
+   const amountInput=document.querySelector('[data-payment-amount="'+id+'"]'),refInput=document.querySelector('[data-payment-ref="'+id+'"]'),noteInput=document.querySelector('[data-payment-note="'+id+'"]');
    const amount=Number(amountInput?.value);
    if(!Number.isFinite(amount)||amount<=0){$('settlementAdminMessage').textContent='Masukkan nominal pembayaran yang valid.';return;}
    if(!confirm('Catat pembayaran sebesar '+money(amount)+'? Pastikan dana benar-benar sudah ditransfer.'))return;

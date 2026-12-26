@@ -419,12 +419,9 @@ function renderSemester(){
     if(!value)return 'Periode tidak tersedia';
     return new Date(String(value).slice(0,10)+'T00:00:00').toLocaleDateString('id-ID',{year:'numeric',month:'long'});
   };
-  const rows=semesterRows.map(x=>{
-    const period=monthLabel(x.period_start);
-    return {month_start:String(x.period_start||'').slice(0,10),html:'<tr><td>'+esc(period)+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.total_management_profit)+'</td><td>'+money(x.total_investor_pool)+'</td><td>'+money(x.allocated_amount)+'</td><td>'+money(x.paid_amount)+'</td><td>'+money(x.remaining_amount)+'</td><td>'+(String(x.settlement_status||'').toUpperCase()==='DRAFT'?'<span class="pill gold">BELUM DITERIMA</span>':statusPill(x.settlement_status))+'</td></tr>'};
-  });
+  // Rincian bulanan hanya memakai sumber investor_monthly_report.
+  // investor_semester_report adalah agregat semester; jangan tampilkan sebagai baris bulanan.
   const historicalSettlementRows=reportRows
-    .filter(x=>['2026-08','2026-09'].includes(String(x.month_start||'').slice(0,7)))
     .map(x=>({month_start:String(x.month_start||'').slice(0,10),html:'<tr><td>'+esc(monthLabel(x.month_start))+'</td><td>'+esc(x.investor_name||'-')+'</td><td>'+money(x.management_profit)+'</td><td>'+money(x.investor_pool)+'</td><td><b>'+money(x.allocated_amount)+'</b></td><td>'+money(0)+'</td><td>'+money(x.allocated_amount)+'</td><td><span class="pill gold">BELUM DITERIMA</span></td></tr>'}));
   const historicalByInvestor=portfolioRows.map(p=>{
     const legacy=reportRows
@@ -437,7 +434,7 @@ function renderSemester(){
     const status=remaining<=0?'LUNAS':'BELUM DITERIMA';
     return '<tr><td>'+esc(p.investor_name||p.investor_alias)+'</td><td><b>'+money(allocated)+'</b></td><td>'+money(paid)+'</td><td><b>'+money(remaining)+'</b></td><td>'+statusPill(status)+'</td></tr>';
   });
-  const orderedMonthlyRows=historicalSettlementRows.concat(rows)
+  const orderedMonthlyRows=historicalSettlementRows
     .sort((a,b)=>a.month_start.localeCompare(b.month_start))
     .map(x=>x.html);
   $('semesterTable').innerHTML='<h3 style="margin:0 0 8px">Rincian pendapatan bulanan</h3>'+table(['Periode','Investor','Laba Management','Pool 10%','Hak investor','Dibayar','Sisa','Status'],orderedMonthlyRows)+'<h3 style="margin:18px 0 8px">Total hak investor semester berjalan</h3>'+table(['Investor','Total hak','Sudah dibayar','Sisa hak','Status'],historicalByInvestor);

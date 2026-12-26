@@ -188,12 +188,12 @@ async function loadData(access){
 
 }
 async function openPortal(){clientForSession();const access=await loadProfile();accessCache=access;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('greeting').textContent='Halo, '+(profile.name||'Tim CS');$('rolePill').textContent=access.isMgmt?'Management':(access.isCS?'Customer Service':'Facilitator');$('scopeText').textContent=access.isFac&&!access.isCS?'AKSES PEMANTAUAN RIWAYAT LEAD & PENILAIAN SESUAI AREA TANGGUNG JAWAB':(access.isCS?'CUSTOMER SERVICE':(access.isMgmt?'MANAGEMENT':'CUSTOMER SERVICE'));// Semua anggota tim dapat melihat komisi CS miliknya sendiri; RPC scoped membatasi data non-Management.
- if(access.isFac&&!access.isCS&&!access.isMgmt){$('homeTiles').querySelectorAll('[data-view="commission"]').forEach(el=>el.remove());}if(access.isFac&&!access.isCS&&!access.isMgmt){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(el.dataset.view!=='history')el.remove();});}await loadData(access);}
+ if(access.isFac&&!access.isCS&&!access.isMgmt){$('scorePanel').classList.add('hidden');$('comparisonPanel').classList.add('hidden');$('metrics').classList.add('hidden');$('homeTiles').querySelectorAll('[data-view]').forEach(el=>{if(!['history','commission'].includes(el.dataset.view))el.remove();});}await loadData(access);}
 
 function expiredLead(x){const t=x.last_inbound_at||x.created_at;return !!t&&Date.now()-new Date(t).getTime()>=604800000;}
 function resultLead(x){const s=String(x.sales_result||'').toUpperCase();return ['CLOSING','GAGAL','LOST'].includes(s)?s:expiredLead(x)?'EXPIRED':x.sales_handover_at?'HANDOVER':'AKTIF';}
 async function openCSView(key){
-  if(accessCache?.isFac&&!accessCache.isCS&&!accessCache.isMgmt&&key!=='history'){alert('Akun Facilitator hanya dapat melihat Riwayat Lead dan Penilaian sesuai cakupan tanggung jawabnya.');return;}
+  if(accessCache?.isFac&&!accessCache.isCS&&!accessCache.isMgmt&&!['history','commission'].includes(key)){alert('Akun Facilitator hanya dapat melihat Riwayat Lead dan Komisi miliknya sendiri sesuai cakupan akses.');return;}
  if(key==='whatsapp'){try{sessionStorage.setItem('hm_return_to_customer_service','1')}catch(e){}location.href='/whatsapp/?return=customer-service';return;}
  $('homeTiles').classList.add('hidden');$('metrics').classList.add('hidden');$('workspacePanel').classList.remove('hidden');
  const names={active:'Lead Aktif',handover:'Handover CS',history:'Riwayat Lead',performance:'Performa Saya',targets:'Target CS',commission:'Komisi CS'};

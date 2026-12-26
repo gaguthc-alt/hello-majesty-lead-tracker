@@ -208,10 +208,33 @@
     });
     html+='</tbody></table></div></div>';
     host.innerHTML=html;
-    // Nama dikunci oleh CSS position:sticky pada kolom pertama.
-    // Jangan menerjemahkan sel dengan JavaScript karena akan bertabrakan
-    // dengan sticky dan membuat kolom Nama tampak bergeser ke tengah.
+    // Kunci kolom Nama secara konsisten pada browser mobile.
+    // CSS sticky tetap menjadi mekanisme utama; transform scroll menjadi fallback
+    // agar kolom identitas tidak ikut keluar dari viewport saat tabel digeser.
     const tableWrap=host.querySelector('.hm-team-commission-wrap');
+    const tableScroll=host.querySelector('.hm-team-commission-scroll');
+    const pinNameColumn=()=>{
+      if(!tableScroll)return;
+      const offset=tableScroll.scrollLeft||0;
+      const cells=tableScroll.querySelectorAll(
+        '.hm-team-commission-table thead th:first-child, .hm-team-commission-table tbody tr.hm-team-person td:first-child'
+      );
+      cells.forEach((cell)=>{
+        cell.style.setProperty('position','sticky','important');
+        cell.style.setProperty('left','0px','important');
+        cell.style.setProperty('z-index',cell.tagName==='TH'?'60':'50','important');
+        cell.style.setProperty('transform',offset?'translate3d('+offset+'px,0,0)':'translate3d(0,0,0)','important');
+        cell.style.setProperty('min-width','150px','important');
+        cell.style.setProperty('width','150px','important');
+        cell.style.setProperty('max-width','150px','important');
+        cell.style.setProperty('background',cell.tagName==='TH'?'#203b5b':(cell.parentElement.matches(':nth-child(even)')?'#f3f7fb':'#fff'),'important');
+        cell.style.setProperty('box-shadow','3px 0 8px rgba(15,23,42,.18)','important');
+      });
+    };
+    if(tableScroll){
+      pinNameColumn();
+      tableScroll.addEventListener('scroll',pinNameColumn,{passive:true});
+    }
     if(tableWrap){
       tableWrap.addEventListener('click',ev=>{
         const button=ev.target.closest('[data-hm-team-detail]');

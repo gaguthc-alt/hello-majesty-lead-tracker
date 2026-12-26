@@ -161,7 +161,7 @@ body{background:radial-gradient(ellipse at 78% -8%,rgba(185,151,91,.19),transpar
     </form>
   </section>
   <main id="dashboard" class="hidden">
-    <section id="reportAdmin" class="panel hidden"><h2>Pengelolaan Laporan Bulanan</h2><div class="hint">Khusus Management. Hitung ulang laporan DRAFT berdasarkan transaksi stok sumber MANAGEMENT yang tidak dibatalkan. Batch settlement DRAFT akan ikut disinkronkan; batch final atau yang sudah dibayar tetap terkunci.</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="rebuildMonth" class="filter" type="month" value="2026-11"><button id="rebuildMonthBtn" class="btn primary" type="button">Hitung ulang laporan</button></div><div id="rebuildMonthMessage" class="hint" role="status" style="margin-top:10px"></div></section><section id="prospectAdmin" class="panel hidden"><h2>Akses Calon Investor</h2><div class="hint">Buat akun baca-saja selama 7 hari. Akun dapat diperpanjang 7 hari atau dicabut kapan saja.</div><form id="prospectForm" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label>Email calon investor</label><input id="prospectEmail" type="email" required></div><div class="field"><label>Password awal (minimal 10 karakter)</label><input id="prospectPassword" type="password" minlength="10" required></div><div><button class="btn primary" id="prospectCreate">Buat akun 7 hari</button></div><div id="prospectMessage" class="hint" role="status"></div></form><div id="prospectList" class="hint">Memuat akun…</div></section><section class="hero">
+    <section id="settlementAdmin" class="panel hidden"><h2>Persetujuan Settlement Investor</h2><div class="hint">Khusus Management. Periksa total hak dan rincian investor sebelum mengubah status menjadi siap dibayar. Persetujuan tidak mencatat pembayaran.</div><div id="settlementAdminSummary" class="hint">Memuat settlement…</div><button id="approveInvestorSettlementBtn" class="btn primary" type="button" disabled>Setujui · Siap Dibayar</button><div id="settlementAdminMessage" class="hint" role="status" style="margin-top:10px"></div></section><section id="reportAdmin" class="panel hidden"><h2>Pengelolaan Laporan Bulanan</h2><div class="hint">Khusus Management. Hitung ulang laporan DRAFT berdasarkan transaksi stok sumber MANAGEMENT yang tidak dibatalkan. Batch settlement DRAFT akan ikut disinkronkan; batch final atau yang sudah dibayar tetap terkunci.</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="rebuildMonth" class="filter" type="month" value="2026-11"><button id="rebuildMonthBtn" class="btn primary" type="button">Hitung ulang laporan</button></div><div id="rebuildMonthMessage" class="hint" role="status" style="margin-top:10px"></div></section><section id="prospectAdmin" class="panel hidden"><h2>Akses Calon Investor</h2><div class="hint">Buat akun baca-saja selama 7 hari. Akun dapat diperpanjang 7 hari atau dicabut kapan saja.</div><form id="prospectForm" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label>Email calon investor</label><input id="prospectEmail" type="email" required></div><div class="field"><label>Password awal (minimal 10 karakter)</label><input id="prospectPassword" type="password" minlength="10" required></div><div><button class="btn primary" id="prospectCreate">Buat akun 7 hari</button></div><div id="prospectMessage" class="hint" role="status"></div></form><div id="prospectList" class="hint">Memuat akun…</div></section><section class="hero">
       <div class="eyebrow">INVESTOR DASHBOARD</div>
       <h1 id="investorName">Dashboard Investor</h1>
     </section>
@@ -324,7 +324,7 @@ async function loadDashboard(user){
     $('positionSummary').innerHTML='<div class="grid" style="margin:0"><div class="metric"><small>Total investasi seluruh investor</small><strong>'+money(totalCapital)+'</strong></div><div class="metric"><small>Pool investor 10%</small><strong>'+money(livePool)+'</strong></div><div class="metric"><small>Modal bersih Anda</small><strong>'+money(netInvestment)+'</strong></div><div class="metric"><small>Hak keuntungan berjalan Anda</small><strong>'+money(ownEstimate)+'</strong></div></div><div class="hint">Porsi modal Anda '+pct.toLocaleString('id-ID',{maximumFractionDigits:4})+'%. Status berjalan, belum final atau dibayarkan.</div>';
   }
   renderStock();renderSales();renderReports();renderSemester();renderCapitalPosition(netInvestment);renderProfitTrend();
-  if(isManagement){$('reportAdmin').classList.remove('hidden');$('prospectAdmin').classList.remove('hidden');await loadProspectAdmin();}
+  if(isManagement){$('reportAdmin').classList.remove('hidden');$('settlementAdmin').classList.remove('hidden');$('prospectAdmin').classList.remove('hidden');await loadProspectAdmin();await loadInvestorSettlementAdmin();}
   if(isProspect){$('investorName').textContent='Calon Investor — Simulasi Bisnis';const expiry=await sb.from('investor_user_access').select('expires_at').eq('id',accessRowId).maybeSingle();if(expiry.data?.expires_at){const p=document.createElement('p');p.className='pill gold';p.textContent='AKSES PRESENTASI BERAKHIR '+new Date(expiry.data.expires_at).toLocaleString('id-ID');document.querySelector('.hero').appendChild(p);}}
   if(isManagement){$('investorName').textContent='Management — Monitoring Seluruh Investor';document.querySelector('.hero .eyebrow').textContent='MANAGEMENT DASHBOARD';}
   $('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');
@@ -534,6 +534,40 @@ document.querySelectorAll('[data-period-tab]').forEach(b=>b.addEventListener('cl
   $('period-semester').classList.toggle('hidden',b.dataset.periodTab!=='semester');
 }));
 $('stockStatus').addEventListener('change',renderStock);$('salesMonth').value=thisMonth();$('salesMonth').addEventListener('change',renderSales);
+ async function loadInvestorSettlementAdmin(){
+   const box=$('settlementAdminSummary'),btn=$('approveInvestorSettlementBtn');
+   try{
+     const q=await sb.from('investor_semester_settlements').select('id,fiscal_year,semester,period_start,period_end,total_management_profit,total_investor_pool,total_payable,status,batch_number').eq('fiscal_year',2026).eq('semester',2).order('batch_number',{ascending:true}).limit(1).maybeSingle();
+     if(q.error)throw q.error;
+     if(!q.data){box.textContent='Belum ada settlement semester 2 tahun 2026.';btn.disabled=true;return;}
+     const s=q.data;
+     const [months,items]=await Promise.all([
+       sb.from('investor_semester_settlement_months').select('month_start').eq('settlement_id',s.id).order('month_start'),
+       sb.from('investor_semester_settlement_items').select('id,investor_id,allocated_amount,paid_amount,payment_status').eq('settlement_id',s.id)
+     ]);
+     if(months.error)throw months.error;if(items.error)throw items.error;
+     const names=portfolioRows.reduce((m,p)=>(m[p.investor_id]=p.investor_name||p.investor_alias,m),{});
+     const lines=(items.data||[]).map(x=>'<tr><td>'+esc(names[x.investor_id]||'Investor')+'</td><td>'+money(x.allocated_amount)+'</td><td>'+money(x.paid_amount)+'</td><td>'+money(Number(x.allocated_amount)-Number(x.paid_amount))+'</td></tr>');
+     box.innerHTML='<p><b>Semester '+s.semester+' · '+s.fiscal_year+'</b> — Batch '+s.batch_number+' · '+statusPill(s.status)+'</p><p>Periode laporan: '+esc((months.data||[]).map(x=>String(x.month_start).slice(0,7)).join(', '))+'</p><p>Total laba Management: <b>'+money(s.total_management_profit)+'</b><br>Pool 10%: <b>'+money(s.total_investor_pool)+'</b></p>'+table(['Investor','Hak','Dibayar','Sisa'],lines);
+     btn.dataset.settlementId=s.id;
+     btn.disabled=!['DRAFT','READY_TO_SETTLE'].includes(String(s.status).toUpperCase());
+     btn.textContent=String(s.status).toUpperCase()==='READY_TO_SETTLE'?'Sudah Disetujui · Siap Dibayar':'Setujui · Siap Dibayar';
+   }catch(err){box.textContent='Gagal memuat settlement: '+(err.message||'Kesalahan');btn.disabled=true;}
+ }
+ $('approveInvestorSettlementBtn').addEventListener('click',async()=>{
+   if(!isManagement)return;
+   const btn=$('approveInvestorSettlementBtn'),id=btn.dataset.settlementId;
+   if(!id)return;
+   if(!confirm('Setujui settlement ini menjadi SIAP DIBAYAR? Pastikan total dan rincian investor sudah benar.'))return;
+   btn.disabled=true;$('settlementAdminMessage').textContent='Memproses persetujuan Management…';
+   try{
+     const r=await sb.rpc('set_investor_semester_settlement_ready',{p_settlement_id:id});
+     if(r.error)throw r.error;
+     $('settlementAdminMessage').textContent='Settlement berhasil disetujui dan siap dibayar.';
+     await loadInvestorSettlementAdmin();
+     const session=await sb.auth.getSession();if(session.data.session)await loadDashboard(session.data.session.user);
+   }catch(err){$('settlementAdminMessage').textContent='Gagal menyetujui: '+(err.message||'Kesalahan');btn.disabled=false;}
+ });
  $('rebuildMonthBtn').addEventListener('click',async()=>{
    if(!isManagement){$('rebuildMonthMessage').textContent='Akses Management diperlukan.';return;}
    const value=$('rebuildMonth').value;

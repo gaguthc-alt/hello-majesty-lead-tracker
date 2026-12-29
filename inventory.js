@@ -655,7 +655,7 @@ async function renderStandaloneHunterStock(){
    (displayRows.length?'<div style="margin-top:12px">'+displayRows.map((x,i)=>{
       const photos=[x.photo_1,x.photo_2,x.photo_3,x.photo_4,x.photo_5].filter(Boolean);
       const img=photos[0]?'<img src="'+esc(photos[0])+'" alt="Foto '+esc(x.product||'Produk')+'" style="width:100%;max-height:190px;object-fit:contain;border-radius:10px;background:#f3f4f6;margin-bottom:8px">':'';
-      const age=x.received_at?Math.max(0,Math.floor((Date.now()-new Date(x.received_at).getTime())/86400000)):null;
+      const age=x.received_at?Math.max(0,Math.floor((Date.now()-new Date(x.received_at).getTime())/86400000)):null;const receivedDate=x.received_at?new Date(x.received_at).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Tanggal masuk tidak tercatat';
       const hunterNames=String(x.hunter_names||'').trim();
       const checkerNames=String(x.checker_names||'').trim();
       const isHunter=!!hunterNames,isChecker=!!checkerNames;
@@ -667,7 +667,7 @@ async function renderStandaloneHunterStock(){
        (hunterNames?'<div class="small">🏹 Hunter: <b>'+esc(hunterNames)+'</b></div>':'')+
        (checkerNames?'<div class="small">🔎 Checker: <b>'+esc(checkerNames)+'</b></div>':'')+
        '<div style="margin-top:5px">Harga jual: <b>Rp'+Number(x.asking_price||0).toLocaleString('id-ID')+'</b></div>'+
-       '<div class="small">📍 '+esc(x.outlet||'-')+(age!==null?' • '+age+' hari di stock':'')+'</div>'+
+       '<div class="small">📅 Masuk: '+esc(receivedDate)+'</div><div class="small">📍 '+esc(x.outlet||'-')+(age!==null?' • '+age+' hari di stock':'')+'</div>'+
        '<div class="small" style="margin-top:5px">🟢 READY — belum laku</div></div>';
     }).join('')+'</div>':'<div class="box" style="text-align:center;margin-top:12px"><b>Belum ada stok Hunter atau Checker yang menunggu closing.</b><div class="small" style="margin-top:5px">Unit yang sudah terjual tidak ditampilkan lagi di daftar READY.</div></div>');
  }catch(e){

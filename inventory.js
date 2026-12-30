@@ -1129,6 +1129,7 @@ async function hmRequestStockTransfer(stockId){
 
  const canTransferOwnership=Boolean(profile?.is_management);
  const sourceOutlet=String(s.outlet||'').trim();
+ if(sourceOutlet.toLowerCase()==='hello majesty')return alert('Lokasi stok tercatat sebagai Hello Majesty. Hello Majesty adalah nama platform, bukan outlet. Perbaiki data lokasi stok ke outlet fisik yang benar sebelum mengajukan mutasi.');
  const jatimOutlets=['Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget'];
  const baliOutlets=['Majesty Plaza iPhone'];
  const areaTargets=jatimOutlets.includes(sourceOutlet)?jatimOutlets:(baliOutlets.includes(sourceOutlet)?baliOutlets:[]);

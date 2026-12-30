@@ -44,7 +44,7 @@
     if(!(await canMoveStock()))return alert('Mutasi stok hanya dapat diajukan oleh Admin lokasi asal atau tujuan.');
     const r=await sb.from('stock_units').select('outlet').not('outlet','is',null);
     if(r.error)throw r.error;
-    const allLocations=[...new Set(['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store',...(r.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean)])];
+    const allLocations=[...new Set(['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store',...(r.data||[]).map(x=>String(x.outlet||'').trim()).filter(x=>x&&x.toLowerCase()!=='hello majesty')])];
     const locations=allLocations.filter(Boolean).sort((x,y)=>x.localeCompare(y,'id'));
     const options=locations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
     const ownershipField=window.profile?.is_management?'<label>Jenis Mutasi</label><select id="hmMutasiType"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select>':'';

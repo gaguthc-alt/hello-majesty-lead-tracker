@@ -13,6 +13,10 @@
   }
   function canSeeFullImei(){const rs=activeRoles();return !!window.profile?.is_management||rs.includes('MANAGEMENT')||rs.includes('FASILITATOR');}
   function displayImei(imei){const value=String(imei||'');if(!value)return '-';return canSeeFullImei()?value:'••••'+value.slice(-4);}
+  const PARTNER_STOCKIST_LOCATIONS=['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'];
+  let mutationLocations=[];
+  const isPartnerLocation=value=>PARTNER_STOCKIST_LOCATIONS.includes(String(value||'').trim().toUpperCase());
+  const mutationDestinations=from=>mutationLocations.filter(x=>x.trim().toUpperCase()!==String(from||'').trim().toUpperCase()&&(!isPartnerLocation(from)||!isPartnerLocation(x)));
   function panel(title,html){
     const p=document.getElementById('hmMenuPanel'),b=document.getElementById('hmMenuPanelBody'),t=document.getElementById('hmMenuPanelTitle');
     if(!p||!b) throw new Error('Panel Menu Utama belum siap.');
@@ -44,25 +48,35 @@
     if(!(await canMoveStock()))return alert('Mutasi stok hanya dapat diajukan oleh Admin lokasi asal atau tujuan.');
     const r=await sb.from('stock_units').select('outlet').not('outlet','is',null);
     if(r.error)throw r.error;
-    const allLocations=[...new Set(['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store',...(r.data||[]).map(x=>String(x.outlet||'').trim()).filter(x=>x&&x.toLowerCase()!=='hello majesty')])];
-    const locations=allLocations.filter(Boolean).sort((x,y)=>x.localeCompare(y,'id'));
-    const options=locations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
+    mutationLocations=[...new Set(['Central Stock','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Gadget','Majesty Store',...(r.data||[]).map(x=>String(x.outlet||'').trim()).filter(x=>x&&x.toLowerCase()!=='hello majesty')])].filter(Boolean).sort((x,y)=>x.localeCompare(y,'id'));
+    const options=mutationLocations.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
     const ownershipField=window.profile?.is_management?'<label>Jenis Mutasi</label><select id="hmMutasiType"><option value="LOCATION_ONLY">Pindah lokasi saja — pemilik tetap</option><option value="OWNERSHIP_TRANSFER">Pengalihan kepemilikan — buat settlement</option></select>':'';
-    const html='<div class="small" style="margin-bottom:10px">Admin lokasi asal maupun tujuan boleh mengajukan mutasi. Persetujuan dilakukan oleh Admin lokasi asal stok. Mutasi lokasi tidak mengubah pemilik/stockist barang.</div>'+
-      '<div class="box"><label>Lokasi Asal</label><select id="hmMutasiFrom" onchange="hmReloadMutasi()"><option value="">— pilih lokasi asal —</option>'+options+'</select><label>Lokasi Tujuan</label><select id="hmMutasiDefault" onchange="hmReloadMutasi()"><option value="">— pilih lokasi tujuan —</option>'+options+'</select>'+ownershipField+'<div id="hmMutasiSourceHint" class="small" style="margin-top:7px"></div></div>'+
+    const html='<div class="small" style="margin-bottom:10px">Admin lokasi asal maupun tujuan boleh mengajukan mutasi. Mutasi dari Mitra Stockist hanya dapat menuju Central Stock atau outlet internal; mutasi antar-Mitra Stockist tidak diperbolehkan. Mutasi lokasi tidak mengubah pemilik/stockist barang.</div>'+
+      '<div class="box"><label>Lokasi Asal</label><select id="hmMutasiFrom" onchange="hmUpdateMutasiDestinations();hmReloadMutasi()"><option value="">— pilih lokasi asal —</option>'+options+'</select><label>Lokasi Tujuan</label><select id="hmMutasiDefault" onchange="hmReloadMutasi()"><option value="">— pilih lokasi tujuan —</option></select>'+ownershipField+'<div id="hmMutasiSourceHint" class="small" style="margin-top:7px"></div></div>'+
       '<div id="hmMutasiList"><div class="box">Pilih lokasi asal dan tujuan terlebih dahulu.</div></div>';
     panel('🔄 Mutasi Stok',html);
   }
 
+  window.hmUpdateMutasiDestinations=function(){
+    const from=document.getElementById('hmMutasiFrom')?.value||'';
+    const target=document.getElementById('hmMutasiDefault');
+    if(!target)return;
+    const choices=mutationDestinations(from);
+    target.innerHTML='<option value="">— pilih lokasi tujuan —</option>'+choices.map(x=>'<option value="'+escx(x)+'">'+escx(x)+'</option>').join('');
+    const hint=document.getElementById('hmMutasiSourceHint');
+    if(hint&&isPartnerLocation(from))hint.textContent='Sumber '+from+': tujuan Mitra Stockist lain disembunyikan. Pilih Central Stock atau outlet internal.';
+  };
+
   window.hmReloadMutasi=async function(){
-    const currentRole=role();
+    const list=document.getElementById('hmMutasiList'),hint=document.getElementById('hmMutasiSourceHint');
+    if(!list)return;
     if(!(await canMoveStock())){list.innerHTML='<div class="box">Akses mutasi stok tidak diizinkan.</div>';return;}
     const from=document.getElementById('hmMutasiFrom')?.value||'';
     const to=document.getElementById('hmMutasiDefault')?.value||'';
-    const list=document.getElementById('hmMutasiList'),hint=document.getElementById('hmMutasiSourceHint');
-    if(!list)return;
-    if(!from||!to){if(hint)hint.textContent='';list.innerHTML='<div class="box">Pilih lokasi asal dan tujuan terlebih dahulu.</div>';return;}
+    if(!from){if(hint)hint.textContent='';list.innerHTML='<div class="box">Pilih lokasi asal terlebih dahulu.</div>';return;}
+    if(!to){list.innerHTML='<div class="box">Pilih lokasi tujuan. '+(isPartnerLocation(from)?'Tujuan Mitra Stockist lain tidak tersedia untuk sumber ini.':'')+'</div>';return;}
     if(from===to){if(hint)hint.textContent='';list.innerHTML='<div class="box">Lokasi asal dan tujuan harus berbeda.</div>';return;}
+    if(isPartnerLocation(from)&&isPartnerLocation(to)){if(hint)hint.textContent='';list.innerHTML='<div class="box">⛔ Mutasi antar-Mitra Stockist tidak diperbolehkan.</div>';return;}
     if(hint)hint.textContent='Stok READY dari '+from+' akan dipindahkan ke '+to+'.';
     const stockQuery=sb.from('stock_units').select('id,product_id,outlet,color,imei_1,asking_price,battery_health,status,source_type,partner_name').eq('status','READY').eq('outlet',from);const r=await stockQuery.order('created_at',{ascending:false});
     if(r.error){list.innerHTML='<div class="box"><b>Gagal memuat stok.</b><div class="small">'+escx(r.error.message)+'</div></div>';return;}
@@ -79,7 +93,7 @@
     const stockCheck=await sb.from('stock_units').select('source_type').eq('id',id).maybeSingle();
     if(stockCheck.error)throw stockCheck.error;
     const isStockist=['STOCKIST','MAJESTY_CELL','MAJESTY_GADGET','MAJESTY_STORE'].includes(String(stockCheck.data?.source_type||'').trim().toUpperCase());
-    if(isStockist&&['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'].includes(to.trim().toUpperCase()))return alert('Stok milik Mitra Stockist tidak boleh dimutasi ke Mitra Stockist lain.');
+    if((isPartnerLocation(from)||isStockist)&&isPartnerLocation(to))return alert('Mutasi dari Mitra Stockist ke Mitra Stockist lain tidak diperbolehkan. Pilih Central Stock atau outlet internal.');
     const transferType=window.profile?.is_management?(document.getElementById('hmMutasiType')?.value||'LOCATION_ONLY'):'LOCATION_ONLY';
     if(transferType==='OWNERSHIP_TRANSFER'&&!confirm('Alihkan kepemilikan stok kepada '+to+'? Setelah disetujui, sistem akan membuat kewajiban settlement modal kepada pemilik sebelumnya.'))return;
     if(btn){btn.disabled=true;btn.textContent='⏳ Memproses mutasi...';}

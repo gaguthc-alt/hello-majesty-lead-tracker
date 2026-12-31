@@ -60,7 +60,7 @@
       const endDate=dateKey(new Date(end.getFullYear(),end.getMonth(),end.getDate()-1));
       const outlets=[
         {card:'Hello Majesty Bali',sources:['Majesty Plaza iPhone']},
-        {card:'Hello Majesty Jatim',sources:['Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget']}
+        {card:'Hello Majesty Jatim',sources:['Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store']}
       ];
       const totals=await Promise.all(outlets.map(async item=>{
         const values=await Promise.all(item.sources.map(async source=>{

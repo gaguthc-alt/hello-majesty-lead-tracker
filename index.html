@@ -8325,8 +8325,13 @@ async function salesResult(id){
    if(isPayLater){
      const financeOutlet=String($('stockOutlet')?.value||rows.find(x=>String(x.id)===String($('ss')?.value||''))?.outlet||currentOutlet||'').trim().toLowerCase();
      const isJatimOutlet=['majesty refill phone','majesty space','majesty cell','majesty store','majesty gadget'].includes(financeOutlet);
-     const targetAccountName=isJatimOutlet?'Kas Majesty Cell':financeOutlet==='majesty plaza iphone'?'Kas MNG Majesty Plaza':'';
-     const financeAccount=targetAccountName?accountRows.find(o=>String(o.name||'').trim().toLowerCase()===targetAccountName.toLowerCase()):null;
+     const providerOption=$('payLaterProvider')?.selectedOptions?.[0];
+     const providerText=String(providerOption?.textContent||'').toUpperCase();
+     const rawProviderCode=String(providerOption?.dataset?.code||'').toUpperCase();
+     const providerCode=['KREDIVO','AKULAKU','SPAYLATER'].includes(rawProviderCode)?rawProviderCode:
+       (providerText.includes('KREDIVO')?'KREDIVO':providerText.includes('AKULAKU')?'AKULAKU':providerText.includes('SPAY')?'SPAYLATER':rawProviderCode);
+     const providerAccountCode={KREDIVO:'110301',AKULAKU:'110302',SPAYLATER:'110303'}[providerCode]||'';
+     const financeAccount=providerAccountCode?accountRows.find(o=>String(o.code||'').trim()===providerAccountCode&&o.active!==false):null;
      if(financeAccount)acc.value=financeAccount.id;
      else acc.value='';
      box.classList.add('hidden');box.style.display='none';
@@ -8623,8 +8628,13 @@ async function submitStockClosingApproval(id){
  const payNow=paymentMode!=='PIUTANG';
  const financeOutlet=String($('stockOutlet')?.value||'').trim().toLowerCase();
  const isJatimFinanceOutlet=['majesty refill phone','majesty space','majesty cell','majesty store','majesty gadget'].includes(financeOutlet);
- const financeAccountName=isJatimFinanceOutlet?'Kas Majesty Cell':financeOutlet==='majesty plaza iphone'?'Kas MNG Majesty Plaza':'';
- const financeAccountResult=financeAccountName?await sb.from('financial_accounts').select('id,name').eq('active',true).ilike('name',financeAccountName).maybeSingle():{data:null};
+ const providerOption=$('payLaterProvider')?.selectedOptions?.[0];
+ const providerText=String(providerOption?.textContent||'').toUpperCase();
+ const rawProviderCode=String(providerOption?.dataset?.code||'').toUpperCase();
+ const providerCode=['KREDIVO','AKULAKU','SPAYLATER'].includes(rawProviderCode)?rawProviderCode:
+   (providerText.includes('KREDIVO')?'KREDIVO':providerText.includes('AKULAKU')?'AKULAKU':providerText.includes('SPAY')?'SPAYLATER':rawProviderCode);
+ const providerAccountCode={KREDIVO:'110301',AKULAKU:'110302',SPAYLATER:'110303'}[providerCode]||'';
+ const financeAccountResult=providerAccountCode?await sb.from('financial_accounts').select('id,name,code').eq('active',true).eq('code',providerAccountCode).maybeSingle():{data:null};
  const financeAccount=financeAccountResult?.data||null;
  const paymentMethodCode=String($('salePayment')?.selectedOptions?.[0]?.dataset?.code||paymentMode||'').trim().toUpperCase();
  const isCashPayment=paymentMethodCode==='CASH';
@@ -8874,8 +8884,10 @@ async function saveS(id){
    const payNow=paymentMode!=='PIUTANG';
    const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
  const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
- const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
- const financeAccountResult=financeAccountName?await sb.from('financial_accounts').select('id,name').eq('active',true).ilike('name',financeAccountName).maybeSingle():{data:null};
+ const normalizedProviderCode=['KREDIVO','AKULAKU','SPAYLATER'].includes(providerCode)?providerCode:
+   (providerName.includes('KREDIVO')?'KREDIVO':providerName.includes('AKULAKU')?'AKULAKU':providerName.includes('SPAY')?'SPAYLATER':'');
+ const providerAccountCode={KREDIVO:'110301',AKULAKU:'110302',SPAYLATER:'110303'}[normalizedProviderCode]||'';
+ const financeAccountResult=providerAccountCode?await sb.from('financial_accounts').select('id,name,code').eq('active',true).eq('code',providerAccountCode).maybeSingle():{data:null};
   const financeAccount=financeAccountResult?.data||null;
  const paymentMethodCode=String($('salePayment')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
  const isCashPayment=paymentMethodCode==='CASH';

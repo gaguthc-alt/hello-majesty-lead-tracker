@@ -7146,9 +7146,10 @@ async function renderTargetBoard(){
   const amount=no=>Number(rows.find(x=>String(x.accountNo)===no&&!x.isParent)?.amount||0);
   labaByOutlet['Majesty Plaza iPhone']=(amount('410101')-amount('4301'))+amount('410105')+(amount('410102')-amount('4302'));
   labaByOutlet['Majesty Refill Phone']=amount('410201'); labaByOutlet['Hello Majesty']=amount('410201');
-   // Target Area memakai nama wilayah, sedangkan akun Accurate dipetakan melalui outlet operasional.
-   // Jatim mengambil margin Refill (410201); Bali mengambil laba Plaza sesuai akun 410101/410102/410105 dikurangi HPP 4301/4302.
-   labaByOutlet['Hello Majesty Jatim']=labaByOutlet['Hello Majesty'];
+   // Target Area memakai nama wilayah, sedangkan akun Accurate dipetakan melalui akun pendapatan wilayah.
+   // Jatim mencakup Margin Konsinyasi Refill (410201) + Margin Konsinyasi Space (410301).
+   // Bali memakai laba Plaza sesuai akun 410101/410102/410105 dikurangi HPP 4301/4302.
+   labaByOutlet['Hello Majesty Jatim']=amount('410201')+amount('410301');
    labaByOutlet['Hello Majesty Bali']=labaByOutlet['Majesty Plaza iPhone'];
    accurateProfitLoaded=true;
  }catch(e){console.error('[HM] Target Area Accurate profit:',e);}

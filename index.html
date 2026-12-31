@@ -8542,14 +8542,22 @@ async function shareWalkinApprovalWA(stockId,salePrice,submittedApprovalId='',pa
    const lookupIds=[...new Set([...ids,...(requestedBy?[requestedBy]:[])])];
    if(lookupIds.length && typeof sb.rpc==='function'){
      const n=await sb.rpc('get_team_profile_names',{p_user_ids:lookupIds});
-     if(!n.error && Array.isArray(n.data)){
-       const map=new Map(n.data.map(x=>[String(x.user_id),x.name]));
-       requesterName=requestedBy?String(map.get(String(requestedBy))||''):'';
-       // requested_by adalah Sales utama/pengaju. team_member_ids adalah
-       // anggota Sales tambahan; keluarkan pengaju dari daftar tambahan.
-       additionalSalesNames=[...new Set(ids.filter(id=>String(id)!==String(requestedBy)).map(id=>map.get(String(id))).filter(Boolean))];
-       salesNames=[...new Set([requesterName,...additionalSalesNames].filter(Boolean))];
+     let people=(!n.error && Array.isArray(n.data))?n.data:[];
+     // RPC nama dapat mengembalikan hasil parsial untuk role tertentu.
+     // Ambil nama yang belum terpetakan langsung dari team_profiles agar
+     // Sales Pendamping yang sudah tersimpan tidak hilang dari pesan WhatsApp.
+     const missingIds=lookupIds.filter(uid=>!people.some(x=>String(x.user_id)===String(uid)&&String(x.name||'').trim()));
+     if(missingIds.length){
+       const direct=await sb.from('team_profiles').select('user_id,name').in('user_id',missingIds);
+       if(!direct.error && Array.isArray(direct.data))people=people.concat(direct.data);
+       else console.warn('[HM] Fallback nama Sales Walk-In gagal:',direct.error);
      }
+     const map=new Map(people.map(x=>[String(x.user_id),String(x.name||'').trim()]));
+     requesterName=requestedBy?String(map.get(String(requestedBy))||''):'';
+     // requested_by adalah Sales utama/pengaju. team_member_ids adalah
+     // anggota Sales tambahan; keluarkan pengaju dari daftar tambahan.
+     additionalSalesNames=[...new Set(ids.filter(id=>String(id)!==String(requestedBy)).map(id=>map.get(String(id))).filter(Boolean))];
+     salesNames=[...new Set([requesterName,...additionalSalesNames].filter(Boolean))];
    }
  }catch(e){console.warn('[HM] gagal membaca data persetujuan Walk-In:',e);}
  if(!requesterName)requesterName=profile?.name||'Sales';

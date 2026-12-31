@@ -2231,6 +2231,12 @@ async function saveEditStock(id){
  }catch(e){console.error('[HM] Stock history load failed',e);host.innerHTML='<p style="color:#b42318">Gagal memuat histori: '+esc(e?.message||e)+'</p>';}
 }
 function hmNormalizePhone(v){return String(v||'').replace(/[^0-9]/g,'').replace(/^0+/,'');}
+function hmSalesAreaForOutlet(value){
+ const n=String(value||'').trim().toLowerCase();
+ if(['majesty plaza iphone','hello majesty bali','plaza refill'].includes(n))return 'Hello Majesty Bali';
+ if(['majesty refill phone','majesty space','majesty cell','majesty gadget','majesty store','hello majesty jatim','refill engine nongkojajar'].includes(n))return 'Hello Majesty Jatim';
+ return '';
+}
 async function openSalesReport(){
  const isAdminFinance=hmInventoryHasAnyRole('ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL');
  const x=await sb.rpc('get_sales_report_rows');
@@ -2275,17 +2281,11 @@ async function openSalesReport(){
  }
 
  const stockMap=Object.fromEntries(stocks.map(s=>[s.id,s]));
- const salesAreaForOutlet=value=>{
-   const n=String(value||'').trim().toLowerCase();
-   if(['majesty plaza iphone','hello majesty bali','plaza refill'].includes(n))return 'Hello Majesty Bali';
-   if(['majesty refill phone','majesty space','majesty cell','majesty gadget','majesty store','hello majesty jatim','refill engine nongkojajar'].includes(n))return 'Hello Majesty Jatim';
-   return '';
- };
  window.hmSalesReportRows=rows.map(r=>{
    const st=stockMap[r.stock_unit_id]||{},pm=productMap[st.product_id]||{},lead=leadMap[hmNormalizePhone(r.customer_phone)]||null;
    return {
      ...r,
-     area:salesAreaForOutlet(r.outlet),
+     area:hmSalesAreaForOutlet(r.outlet),
      display_product:[st.product||pm.product||r.product_name||'Produk tidak ditemukan',st.variant||pm.variant].filter(Boolean).join(' — '),
      display_product_details:[st.color?'Warna: '+st.color:'',st.grade?'Grade: '+st.grade:'',st.battery_health?'BH: '+st.battery_health:'',st.imei_1?'IMEI akhir: '+String(st.imei_1).replace(/\D/g,'').slice(-4):''].filter(Boolean).join(' • '),
      display_cs:r.customer_source==='WALK-IN'?'Walk-In':(r.lead_id?(r.cs_closing||r.cs_pic||peopleMap[r.id]?.cs_name||lead?.cs||lead?.cs_claimed_by||'-'):(peopleMap[r.id]?.cs_name||r.cs_closing||lead?.cs||lead?.cs_claimed_by||'-')),
@@ -2295,7 +2295,7 @@ async function openSalesReport(){
  });
  // Area laporan mengikuti organisasi operasional; nama outlet fisik tetap tampil di rincian transaksi.
  window.hmSalesReportAreas=['Hello Majesty Bali','Hello Majesty Jatim'];
- const profileArea=salesAreaForOutlet(profile?.outlet);
+ const profileArea=hmSalesAreaForOutlet(profile?.outlet);
  window.hmSalesReportArea=profile?.is_management?(window.hmSalesReportArea||'ALL'):(profileArea||'ALL');
  if(window.hmSalesReportArea!=='ALL'&&!window.hmSalesReportAreas.includes(window.hmSalesReportArea))window.hmSalesReportArea=profileArea||'ALL';
  window.hmSalesReportPeriod=window.hmSalesReportPeriod||'MONTH';
@@ -2320,7 +2320,7 @@ function renderInventorySalesReport(){
  const d=buildSalesReportData();
  const period=window.hmSalesReportPeriod||'TODAY',x=d[period==='MONTH'?'month':'today'];
  const canViewProfit=!hmInventoryHasRole('MITRA STOCKIST');
- const lockedArea=profile?.is_management?null:(salesAreaForOutlet(profile?.outlet)||'ALL');
+ const lockedArea=profile?.is_management?null:(hmSalesAreaForOutlet(profile?.outlet)||'ALL');
  const areas=window.hmSalesReportAreas||['Hello Majesty Bali','Hello Majesty Jatim'],available=lockedArea?[lockedArea]:['ALL',...areas];
  const options=available.map(a=>'<option value="'+esc(a)+'" '+(a===(window.hmSalesReportArea||'ALL')?'selected':'')+'>'+esc(a==='ALL'?'Semua Area':a)+'</option>').join('');
  body.innerHTML='<div class="box"><h3 style="margin-top:0">📊 LAPORAN PENJUALAN</h3>'+

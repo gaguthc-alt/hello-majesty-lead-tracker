@@ -5466,15 +5466,14 @@ window.hmOpenPartnerSettlementManagement=async function(){
    const partner=cells[0]?.textContent?.trim()||stockistName||'Stockist',outlet=cells[1]?.textContent?.trim()||'',date=cells[2]?.textContent?.trim()||'',amount=cells[3]?.textContent?.trim()||'',item=cells[5]?.textContent?.trim()||'';
    const isCapital=String(btn.dataset.settlementType||'').toUpperCase()==='CAPITAL';
    let cashAccounts=[];
-   if(isCapital){const ar=await window.sb.from('accounting_accounts').select('id,code,name').eq('active',true).eq('account_type','ASSET').order('name');if(ar.error){alert('Tidak bisa memuat akun kas/bank: '+ar.error.message);return;}cashAccounts=ar.data||[];if(!cashAccounts.length){alert('Belum ada akun kas/bank aktif untuk mencatat transfer modal.');return;}}
-   // Use a visible dialog: prompt() can lose browser activation before the file chooser opens.
+    // Use a visible dialog: prompt() can lose browser activation before the file chooser opens.
    document.getElementById('hmTransferProofDialog')?.remove();
    const overlay=document.createElement('div');overlay.id='hmTransferProofDialog';
    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:16px';
    overlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="hmTransferProofTitle" style="width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;color:#101828;border-radius:16px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.28);font:14px/1.5 system-ui,sans-serif">'+
     '<h2 id="hmTransferProofTitle" style="margin:0 0 8px;font-size:20px">Konfirmasi transfer settlement</h2>'+
     '<p style="margin:0 0 14px;color:#475467">Stockist: <b>'+safe(partner)+'</b><br>Outlet: '+safe(outlet)+'<br>Nominal: <b>'+safe(amount)+'</b></p>'+
-    (isCapital?'<label style="display:block;margin:12px 0 5px;font-weight:600">Akun kas/bank sumber dana <span style="color:#b42318">*</span></label><select id="hmTransferCashAccount" style="box-sizing:border-box;width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:8px"><option value="">Pilih akun kas/bank</option>'+cashAccounts.map(a=>'<option value="'+safe(a.id)+'">'+safe((a.code?a.code+' — ':'')+a.name)+'</option>').join('')+'</select>':'')+'<label style="display:block;margin:12px 0 5px;font-weight:600">Referensi transfer (wajib)</label><input id="hmTransferProofRef" type="text" autocomplete="off" placeholder="Nomor referensi transfer" style="box-sizing:border-box;width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:8px">'+
+    '<label style="display:block;margin:12px 0 5px;font-weight:600">Referensi transfer (wajib)</label><input id="hmTransferProofRef" type="text" autocomplete="off" placeholder="Nomor referensi transfer" style="box-sizing:border-box;width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:8px">'+
     '<label style="display:block;margin:12px 0 5px;font-weight:600">Catatan transfer (opsional)</label><textarea id="hmTransferProofNote" rows="3" placeholder="Catatan singkat" style="box-sizing:border-box;width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:8px;resize:vertical"></textarea>'+
     '<label style="display:block;margin:12px 0 5px;font-weight:600">Foto bukti transfer (opsional)</label><input id="hmTransferProofFile" type="file" accept="image/*" style="display:block;width:100%;padding:8px;border:1px dashed #98a2b3;border-radius:8px">'+
     '<p style="font-size:12px;color:#667085;margin:8px 0 16px">Foto boleh disertakan jika tersedia. Jika tidak ada foto, transfer tetap dapat dicatat dengan referensi dan catatan. Foto yang dipilih dibagikan melalui WhatsApp jika browser mendukungnya; file tidak disimpan di database aplikasi.</p>'+
@@ -5490,10 +5489,8 @@ window.hmOpenPartnerSettlementManagement=async function(){
     if(file&&!file.type.startsWith('image/')){alert('Pilih file foto/gambar.');return;}
     const ref=overlay.querySelector('#hmTransferProofRef').value.trim();
     const note=overlay.querySelector('#hmTransferProofNote').value.trim();
-    const cashAccountId=overlay.querySelector('#hmTransferCashAccount')?.value||'';
-    if(!ref){alert('Masukkan nomor referensi transfer terlebih dahulu.');overlay.querySelector('#hmTransferProofRef').focus();return;}
-    if(isCapital&&!cashAccountId){alert('Pilih akun kas/bank sumber dana terlebih dahulu.');overlay.querySelector('#hmTransferCashAccount')?.focus();return;}
-    const msg='*PEMBERITAHUAN TRANSFER SETTLEMENT*\n*HELLO MAJESTY*\n\nYth. '+partner+', kami informasikan bahwa pembayaran settlement telah ditransfer dengan rincian:\n\n• Outlet: '+outlet+'\n• Tanggal transfer: '+date+'\n• *Nominal transfer: '+amount+'*\n• Status: TRANSFER TELAH DILAKUKAN\n\nMohon periksa rekening penerima dan konfirmasikan penerimaan dana melalui aplikasi Hello Majesty.\n\nHello Majesty — Built on Trust';
+     if(!ref){alert('Masukkan nomor referensi transfer terlebih dahulu.');overlay.querySelector('#hmTransferProofRef').focus();return;}
+     const msg='*PEMBERITAHUAN TRANSFER SETTLEMENT*\n*HELLO MAJESTY*\n\nYth. '+partner+', kami informasikan bahwa pembayaran settlement telah ditransfer dengan rincian:\n\n• Outlet: '+outlet+'\n• Tanggal transfer: '+date+'\n• *Nominal transfer: '+amount+'*\n• Status: TRANSFER TELAH DILAKUKAN\n\nMohon periksa rekening penerima dan konfirmasikan penerimaan dana melalui aplikasi Hello Majesty.\n\nHello Majesty — Built on Trust';
     sendBtn.disabled=true;sendBtn.textContent='Memproses…';
     let shared=false;
     try{
@@ -5516,7 +5513,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
     }else{
      closeDialog();
     }
-    const proofNote=note||'Bukti foto dibagikan langsung via WhatsApp; file tidak disimpan di database.';let rpcResult;if(isCapital){rpcResult=await window.sb.rpc('record_partner_settlement_transfer_with_account',{p_settlement_id:btn.dataset.transferProofWa,p_cash_account_id:cashAccountId,p_reference:ref,p_proof_note:proofNote});}else{rpcResult=await window.sb.rpc('record_partner_settlement_transfer',{p_settlement_id:btn.dataset.transferProofWa,p_reference:ref,p_proof_note:proofNote});}const {error}=rpcResult;
+    const proofNote=note||'Bukti foto dibagikan langsung via WhatsApp; file tidak disimpan di database.';const rpcResult=isCapital?await window.sb.rpc('record_partner_settlement_transfer_no_account',{p_settlement_id:btn.dataset.transferProofWa,p_reference:ref,p_proof_note:proofNote}):await window.sb.rpc('record_partner_settlement_transfer',{p_settlement_id:btn.dataset.transferProofWa,p_reference:ref,p_proof_note:proofNote});const {error}=rpcResult;
     if(error){alert('Foto/pesan sudah dibagikan atau dibuka, tetapi pencatatan transfer gagal: '+error.message+'. Jangan klik ulang sebelum memeriksa status settlement.');return;}
     alert('Transfer dicatat. Menunggu mitra stockist terkait memverifikasi uang masuk.');window.hmOpenPartnerSettlementManagement();
    });

@@ -9408,10 +9408,26 @@ async function showNeedsAttention(){
    const k=x.key+':'+(x.conversation?.id||x.lead?.id||'');
    if(!unique.has(k))unique.set(k,x);
   }
-  const rows=[...unique.values()].sort((a,b)=>b.when-a.when);
+  const allRows=[...unique.values()].sort((a,b)=>b.when-a.when);
   const label=x=>x.conversation?.customer_name||x.lead?.customer||'Lead';
-  const source=x=>x.conversation?.whatsapp_account_name||x.conversation?.source||x.lead?.outlet||'-';
-  const pic=x=>x.conversation?.claimed_name||x.lead?.sales_claimed_by||x.lead?.cs_claimed_by||'-';
+  const source=x=>x.lead?.outlet||x.conversation?.whatsapp_account_name||x.conversation?.source||'-';
+  const pic=x=>x.key==='sla'?(x.conversation?.sales_claimed_name||x.conversation?.claimed_name||'-'):(x.conversation?.claimed_name||x.lead?.sales_claimed_by||x.lead?.cs_claimed_by||'-');
+  const areaOf=x=>{
+   const outlet=String(x.lead?.outlet||'').trim().toLowerCase();
+   const bali=['majesty plaza iphone','hello majesty bali','plaza refill'],jatim=['majesty refill phone','majesty space','majesty cell','majesty gadget','majesty store','hello majesty jatim','refill engine nongkojajar'];
+   if(bali.includes(outlet))return 'Hello Majesty Bali';if(jatim.includes(outlet))return 'Hello Majesty Jatim';
+   const linked=(leads||[]).find(l=>String(l.lead_id||l.id||'')===String(x.conversation?.lead_id||'')),lo=String(linked?.outlet||'').trim().toLowerCase();
+   if(bali.includes(lo))return 'Hello Majesty Bali';if(jatim.includes(lo))return 'Hello Majesty Jatim';return 'Area tidak terpetakan';
+  };
+  const management=!!profile?.is_management,filters=window.hmAttentionFilters||(window.hmAttentionFilters={area:'ALL',pic:'ALL',type:'ALL'});
+  const picOptions=[...new Set(allRows.map(pic).filter(x=>x&&x!=='-'))].sort((a,b)=>a.localeCompare(b,'id'));
+  const typeNames={chat:'Chat belum dibalas',sla:'SLA Sales',handover:'Handover belum di-claim',expiry:'Hampir 7 hari'};
+  const rows=allRows.filter(x=>(!management||filters.area==='ALL'||areaOf(x)===filters.area)&&(filters.pic==='ALL'||pic(x)===filters.pic)&&(filters.type==='ALL'||x.key===filters.type));
+  const filterHtml='<div class="box" style="margin-top:12px"><h4 style="margin:0 0 10px">🔎 Filter Perhatian</h4>'+
+   (management?'<label>Area</label><select onchange="hmSetAttentionFilter(\\'area\\',this.value)"><option value="ALL">Semua Area</option><option value="Hello Majesty Bali" '+(filters.area==='Hello Majesty Bali'?'selected':'')+'>Hello Majesty Bali</option><option value="Hello Majesty Jatim" '+(filters.area==='Hello Majesty Jatim'?'selected':'')+'>Hello Majesty Jatim</option><option value="Area tidak terpetakan" '+(filters.area==='Area tidak terpetakan'?'selected':'')+'>Area tidak terpetakan</option></select>':'')+
+   '<label>PIC / Penanggung Jawab</label><select onchange="hmSetAttentionFilter(\\'pic\\',this.value)"><option value="ALL">Semua PIC</option>'+picOptions.map(p=>'<option value="'+esc(p)+'" '+(filters.pic===p?'selected':'')+'>'+esc(p)+'</option>').join('')+'</select>'+
+   '<label>Jenis Perhatian</label><select onchange="hmSetAttentionFilter(\\'type\\',this.value)"><option value="ALL">Semua Jenis</option>'+Object.keys(typeNames).map(k=>'<option value="'+k+'" '+(filters.type===k?'selected':'')+'>'+typeNames[k]+'</option>').join('')+'</select>'+
+   '<div class="small" style="margin-top:8px">Menampilkan '+rows.length+' dari '+allRows.length+' kejadian.</div></div>';
   const cards=rows.map(x=>{
    const id=x.conversation?.id||x.lead?.initial_data?.conversation_id||'';
    const leadId=x.lead?.id||x.conversation?.lead_id||'';
@@ -9420,7 +9436,7 @@ async function showNeedsAttention(){
    return '<div class="lead" style="border-left:4px solid #dc2626"><h3>'+esc(label(x))+'</h3><div class="small" style="margin:6px 0"><b>'+esc(x.reason)+'</b></div><div class="small">Sumber: '+esc(source(x))+' • PIC: '+esc(pic(x))+'</div><div class="small">Waktu kejadian: '+esc(stamp)+'</div><div class="row" style="margin-top:9px">'+btn+'</div></div>';
   }).join('');
   const counts={chat:rows.filter(x=>x.key==='chat').length,sla:rows.filter(x=>x.key==='sla').length,handover:rows.filter(x=>x.key==='handover').length,expiry:rows.filter(x=>x.key==='expiry').length};
-  root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">🔴 Perlu Perhatian</h3><div class="small" style="margin-top:5px">Berdasarkan kejadian aktual, bukan tanggal follow-up.</div></div><button class="secondary" type="button" onclick="hmCloseMainMenu()">← Kembali</button></div><div class="stats" style="margin-top:12px"><div class="stat"><div class="small">Chat belum dibalas</div><div class="num">'+counts.chat+'</div></div><div class="stat"><div class="small">SLA Sales</div><div class="num">'+counts.sla+'</div></div><div class="stat"><div class="small">Handover belum di-claim</div><div class="num">'+counts.handover+'</div></div><div class="stat"><div class="small">Hampir 7 hari</div><div class="num">'+counts.expiry+'</div></div></div></div>'+
+  root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">🔴 Perlu Perhatian</h3><div class="small" style="margin-top:5px">Berdasarkan kejadian aktual, bukan tanggal follow-up.</div></div><button class="secondary" type="button" onclick="hmCloseMainMenu()">← Kembali</button></div><div class="stats" style="margin-top:12px"><div class="stat"><div class="small">Chat belum dibalas</div><div class="num">'+counts.chat+'</div></div><div class="stat"><div class="small">SLA Sales</div><div class="num">'+counts.sla+'</div></div><div class="stat"><div class="small">Handover belum di-claim</div><div class="num">'+counts.handover+'</div></div><div class="stat"><div class="small">Hampir 7 hari</div><div class="num">'+counts.expiry+'</div></div></div></div>'+filterHtml+
   (chatMonitorWarning?'<p class="small" style="color:#b45309">⚠️ '+esc(chatMonitorWarning)+'. Hasil lain tetap ditampilkan.</p>':'')+(cards||'<p class="small">Tidak ada kejadian yang perlu perhatian saat ini. 👍</p>');
  };
  // Handover CS yang belum di-claim Sales, dari data lead aktif.
@@ -9457,7 +9473,9 @@ async function showNeedsAttention(){
   finally{clearTimeout(timeoutId);}
  }catch(e){chatMonitorWarning=e?.message||'Gangguan koneksi saat memeriksa chat';console.warn('[HM] Perlu Perhatian:',chatMonitorWarning);}
  renderAttention();
+ window.hmRenderAttention=renderAttention;
 }
+window.hmSetAttentionFilter=function(key,value){const f=window.hmAttentionFilters||(window.hmAttentionFilters={area:'ALL',pic:'ALL',type:'ALL'});if(!['area','pic','type'].includes(key))return;f[key]=value||'ALL';if(typeof window.hmRenderAttention==='function')window.hmRenderAttention();};
 function getActiveLeadBucket(l){
  const status=String(l.status_lead||'').toUpperCase();
  const cs=String(l.qualification_result||'').toUpperCase();

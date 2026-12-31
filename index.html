@@ -3533,7 +3533,7 @@ async function hmOpenTargetOutlet(){
   if(!panel||!body)throw new Error('Panel Menu Utama belum siap.');
   const e=document.getElementById('targetBoard');
   if(!e)throw new Error('Panel Target & Performa belum ditemukan.');
-  if(title)title.textContent='🏪 Target Outlet';
+  if(title)title.textContent='🏪 Target Area';
   if(e.parentNode!==body){
     const placeholder=document.createComment('HM_INLINE_targetBoard');
     e.parentNode?.insertBefore(placeholder,e);
@@ -4817,7 +4817,7 @@ function renderRoleHome(){
    }else{
     add('👥','Lead & Handover','Koordinasi lead tim','hmOpenLeadHandover()');
    }
-   add('🎯','Target Outlet','Target & progres outlet','hmOpenTargetOutlet()');
+   add('🎯','Target Area','Target & progres outlet','hmOpenTargetOutlet()');
    add('📊','Laporan Performa','Leads, handover & closing per anggota tim','openPerformance()');
    add('🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()');
 
@@ -4907,7 +4907,7 @@ function renderRoleHome(){
  // SALES & PENJUALAN dibuka untuk tim operasional, bukan akun Mitra Stockist.
  // Semua akun Mitra Stockist mengikuti aturan yang sama tanpa pengecualian nama.
  if(!mg && !stockistUser){
-   add('🏪','Target Outlet','Target & progres outlet','hmOpenTargetOutlet()');
+   add('🏪','Target Area','Target & progres outlet','hmOpenTargetOutlet()');
    add('📊','Laporan Penjualan','Hasil penjualan','openInventorySection(\'sales\')');
    add('🔄','Form Tukar Tambah','Form tukar tambah','hmOpenTradeInline()');
    add('📱','Form Jual HP','Kirim form jual HP ke customer','hmOpenSellPhoneInline()');
@@ -5725,7 +5725,7 @@ window.hmRunStockistJournalReclass = async function(){
      ['⚙️','Divisi Refill','CS, finance, Accurate, administrasi, dan Management System','hmOpenKinerjaDivision:refill']
    ]],
    ['📊','KINERJA & TARGET',[
-     ['🏪','Target Outlet','Target & progres outlet','hmOpenTargetOutlet()'],
+     ['🏪','Target Area','Target & progres outlet','hmOpenTargetOutlet()'],
      ['📲','Laporan Kinerja Outlet','Penjualan & Stock READY','hmOpenFacilitatorReportsInline()'],
      ['📊','Laporan Performa','Leads, handover & closing per anggota tim','openPerformance()'],
      ['🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()'],
@@ -5833,7 +5833,7 @@ window.hmRunStockistJournalReclass = async function(){
    const isAtmaditaAccount = String(profile?.name||'').trim().toLowerCase()==='atmadita';
    const isDivisiAccount = roles.includes('DIVISI');
    const isSakaAccount = String(profile?.name||'').trim().toLowerCase()==='saka';
-   const forceVisible = (g[1]==='AUDIT & KONTROL INVENTORY' && hmIsAdminOutlet) || (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')) || roles.some(r=>r.includes('MITRA STOCKIST')) || roles.some(r=>r.includes('STOCKIST')))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || facilitator || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))));
+   const forceVisible = (g[1]==='AUDIT & KONTROL INVENTORY' && hmIsAdminOutlet) || (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')) || roles.some(r=>r.includes('MITRA STOCKIST')) || roles.some(r=>r.includes('STOCKIST')))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || facilitator || cards.some(x=>x[1]==='Target Area') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))));
    if(g[1]==='ACCURATE' && !developer && !mg)return '';
    // Accounting ditampilkan kembali khusus Management.
    if(g[1]==='ACCOUNTING' && !mg)return '';
@@ -5860,7 +5860,7 @@ window.hmRunStockistJournalReclass = async function(){
    // Akun lain tetap mengikuti permission melalui cards.
    // Tim dapat melihat LEAD TRACKER + SALES & PENJUALAN.
    // Developer tetap melihat seluruh kelompok menu.
-   if(!forceVisible && !developer && !mg && !isAccountingGroup && gi>1 && g[1]!=='KINERJA DIVISI' && !(g[1]==='SALES & PENJUALAN' && cs) && !(g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || cards.some(x=>x[1]==='Target Outlet') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))) && !(g[1]==='INVENTORY & STOCK' && inventoryAccess))return '';
+   if(!forceVisible && !developer && !mg && !isAccountingGroup && gi>1 && g[1]!=='KINERJA DIVISI' && !(g[1]==='SALES & PENJUALAN' && cs) && !(g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || cards.some(x=>x[1]==='Target Area') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))) && !(g[1]==='INVENTORY & STOCK' && inventoryAccess))return '';
    let allowed=(forceVisible || isAccountingGroup || g[1]==='KINERJA DIVISI') ? g[2] : g[2].filter(item=>cards.some(x=>x[1]===item[1]));
    // CS juga berhak melihat Laporan Penjualan. Visibilitas data tetap dibatasi
    // oleh RPC dan outlet profil, bukan dengan menyembunyikan menu berdasarkan role Sales.
@@ -5891,14 +5891,14 @@ window.hmRunStockistJournalReclass = async function(){
    }
    if(((isAtmaditaAccount || stockistUser) && ['PUSAT PERSEDIAAN','KOORDINASI ANTARUNIT BISNIS'].includes(g[1]) || (!mg && !developer && g[1]==='KOORDINASI ANTARUNIT BISNIS')) && !allowed.length)return '';
    // KINERJA & TARGET: tim biasa hanya melihat item yang benar-benar diizinkan lewat cards.
-   // Jangan tampilkan seluruh grup hanya karena Target Outlet tersedia; Laporan Performa
+   // Jangan tampilkan seluruh grup hanya karena Target Area tersedia; Laporan Performa
    // tetap khusus Management, Developer, dan Divisi/Fasilitator yang punya izin eksplisit.
    if(g[1]==='KINERJA & TARGET' && !mg && !developer && !isDivisiAccount){
      allowed=g[2].filter(item=>cards.some(x=>x[1]===item[1]) || (facilitator && item[1]==='Laporan Performa'));
    }
    // Pastikan menu target/performa hanya berada di KINERJA & TARGET, tidak disisipkan lagi ke LEAD TRACKER.
    if(g[1]==='LEAD TRACKER'){
-     allowed=allowed.filter(item=>!['Target Outlet','Pengaturan Target Organisasi','Laporan Performa','Ranking Individu'].includes(item[1]));
+     allowed=allowed.filter(item=>!['Target Area','Pengaturan Target Organisasi','Laporan Performa','Ranking Individu'].includes(item[1]));
    }
    // Pengaturan Target Organisasi hanya untuk Management/Developer, termasuk pada akun Divisi.
    if(g[1]==='KINERJA & TARGET' && !mg && !developer && !isDivisiAccount){
@@ -7109,7 +7109,7 @@ async function renderTargetBoard(){
  if(x.error)return;
  const d=x.data||{}, outlets=d.outlets||[];
  // Jatim memakai outlet operasional 'Jatim', bukan label target 'Hello Majesty'.
- // Samakan realisasi Target Outlet dengan sumber performa organisasi agar kedua panel konsisten.
+ // Samakan realisasi Target Area dengan sumber performa organisasi agar kedua panel konsisten.
  try{
   const nowForOrg=new Date();
   const orgStart=new Date(nowForOrg.getFullYear(),nowForOrg.getMonth(),1).toISOString();
@@ -7146,7 +7146,7 @@ async function renderTargetBoard(){
   const amount=no=>Number(rows.find(x=>String(x.accountNo)===no&&!x.isParent)?.amount||0);
   labaByOutlet['Majesty Plaza iPhone']=(amount('410101')-amount('4301'))+amount('410105')+(amount('410102')-amount('4302'));
   labaByOutlet['Majesty Refill Phone']=amount('410201'); labaByOutlet['Hello Majesty']=amount('410201'); accurateProfitLoaded=true;
- }catch(e){console.error('[HM] Target Outlet Accurate profit:',e);}
+ }catch(e){console.error('[HM] Target Area Accurate profit:',e);}
  const roles=d.management?['Management']:(d.roles?.length?d.roles:getActiveRoles());
  window.hmRoles=roles;
  const own=d.own_contribution||{};

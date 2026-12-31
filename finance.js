@@ -195,10 +195,24 @@ window.loadPartnerSettlementDetail=async function(outlet){
   const {data:rows,error}=await sb.rpc('partner_capital_due_detail_v2',{p_outlet:outlet});
   if(error){box.innerHTML='<div class="small">Gagal memuat rincian modal Cell: '+esc(String(error.message||error))+'</div>';return;}
   const units=rows||[];
-  // Pengurang modal adalah kas hasil penjualan yang diterima langsung oleh stockist.
-  // Modal setoran tetap capital_due; harga jual dikurangkan penuh dari kewajiban unit SOLD.
+  // Re-read payment split from the sale row so the UI never relies on a stale
+  // RPC deduction calculation. Direct stockist finance disbursement reduces
+  // stockist capital; only cash received by the stockist is deducted otherwise.
+  const saleIds=units.map(r=>r.sales_transaction_id).filter(Boolean);
+  let saleById={};
+  if(saleIds.length){
+    const {data:sales,error:salesError}=await sb.from('sales_transactions')
+      .select('id,finance_requested_amount,finance_actual_disbursement,finance_actual_fee,finance_estimated_fee,finance_cash_payment,sale_price,payment_received_by_outlet')
+      .in('id',saleIds);
+    if(salesError){box.innerHTML='<div class="small">Gagal memverifikasi rincian pembayaran settlement: '+esc(String(salesError.message||salesError))+'</div>';return;}
+    saleById=Object.fromEntries((sales||[]).map(s=>[s.id,s]));
+  }
   const rowsForDisplay=units.map(r=>{
-    const deduction=Number(r.deduction_amount||0);
+    const sale=saleById[r.sales_transaction_id]||{};
+    const financeRequested=Number(sale.finance_requested_amount||0);
+    const financePaid=Number(sale.finance_actual_disbursement||Math.max(0,financeRequested-Number(sale.finance_actual_fee??sale.finance_estimated_fee??0)));
+    const cashReceivedByStockist=String(sale.payment_received_by_outlet||'').trim().toLowerCase()===String(r.partner_name||'').trim().toLowerCase();
+    const deduction=financeRequested>0?financePaid:(cashReceivedByStockist?Number(sale.sale_price||r.sale_price||0):0);
     const gross=Number(r.capital_due||0);
     const net=gross-deduction;
     return {...r,_deduction:deduction,_gross:gross,_net:net};

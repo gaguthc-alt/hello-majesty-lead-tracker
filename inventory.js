@@ -2299,6 +2299,8 @@ async function openSalesReport(){
  window.hmSalesReportArea=profile?.is_management?(window.hmSalesReportArea||'ALL'):(profileArea||'ALL');
  if(window.hmSalesReportArea!=='ALL'&&!window.hmSalesReportAreas.includes(window.hmSalesReportArea))window.hmSalesReportArea=profileArea||'ALL';
  window.hmSalesReportPeriod=window.hmSalesReportPeriod||'MONTH';
+ // Filter outlet selalu dimulai dari Semua Outlet saat laporan dibuka.
+ window.hmSalesReportOutlet='ALL';
  inventoryView='sales';
  const panel=$('inventoryPanel');if(panel)panel.classList.remove('hidden');
  const btn=$('inventoryDashboardBtn');if(btn)btn.textContent='✖ Tutup Laporan Penjualan';
@@ -2306,8 +2308,9 @@ async function openSalesReport(){
 }
 
 function buildSalesReportData(){
- const rows=window.hmSalesReportRows||[],area=window.hmSalesReportArea||'ALL';
- const filtered=area==='ALL'?rows:rows.filter(r=>r.area===area);
+ const rows=window.hmSalesReportRows||[],area=window.hmSalesReportArea||'ALL',outlet=window.hmSalesReportOutlet||'ALL';
+ const areaRows=area==='ALL'?rows:rows.filter(r=>r.area===area);
+ const filtered=outlet==='ALL'?areaRows:areaRows.filter(r=>String(r.outlet||'')===outlet);
  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
  const isToday=r=>{const z=new Date(r.sold_at);return z.getFullYear()===y&&z.getMonth()===m&&z.getDate()===now.getDate()};
  const isMonth=r=>{const z=new Date(r.sold_at);return z.getFullYear()===y&&z.getMonth()===m};
@@ -2317,16 +2320,21 @@ function buildSalesReportData(){
 function renderInventorySalesReport(){
  let body=$('inventoryBody');
  if(!body){const panel=$('inventoryPanel');if(!panel)return;panel.innerHTML='<div id="inventoryBody"></div>';body=$('inventoryBody');}
- const d=buildSalesReportData();
- const period=window.hmSalesReportPeriod||'TODAY',x=d[period==='MONTH'?'month':'today'];
  const canViewProfit=!hmInventoryHasRole('MITRA STOCKIST');
  const lockedArea=profile?.is_management?null:(hmSalesAreaForOutlet(profile?.outlet)||'ALL');
  const areas=window.hmSalesReportAreas||['Hello Majesty Bali','Hello Majesty Jatim'],available=lockedArea?[lockedArea]:['ALL',...areas];
  const options=available.map(a=>'<option value="'+esc(a)+'" '+(a===(window.hmSalesReportArea||'ALL')?'selected':'')+'>'+esc(a==='ALL'?'Semua Area':a)+'</option>').join('');
+ const areaRows=(window.hmSalesReportRows||[]).filter(r=>(window.hmSalesReportArea||'ALL')==='ALL'||r.area===window.hmSalesReportArea);
+ const outletNames=[...new Set(areaRows.map(r=>String(r.outlet||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+ const selectedOutlet=window.hmSalesReportOutlet||'ALL';
+ const outletOptions=['<option value="ALL" '+(selectedOutlet==='ALL'?'selected':'')+'>Semua Outlet</option>',...outletNames.map(o=>'<option value="'+esc(o)+'" '+(o===selectedOutlet?'selected':'')+'>'+esc(o)+'</option>')].join('');
+ const d=buildSalesReportData();
+ const period=window.hmSalesReportPeriod||'TODAY',x=d[period==='MONTH'?'month':'today'];
  body.innerHTML='<div class="box"><h3 style="margin-top:0">📊 LAPORAN PENJUALAN</h3>'+
  '<label>Area</label><select id="hmSalesReportArea" '+(lockedArea?'disabled':'')+' onchange="changeSalesReportArea(this.value)">'+options+'</select>'+
+ '<label style="display:block;margin-top:10px">Outlet</label><select id="hmSalesReportOutlet" onchange="changeSalesReportOutlet(this.value)">'+outletOptions+'</select>'+
  '<div class="row" style="margin:12px 0"><button class="'+(period==='TODAY'?'':'secondary')+'" onclick="showSalesReportPeriod(\'TODAY\')">📅 Hari Ini</button><button class="'+(period==='MONTH'?'':'secondary')+'" onclick="showSalesReportPeriod(\'MONTH\')">📆 Bulan Ini</button></div>'+
- '<div class="small">Area aktif: <b>'+esc(window.hmSalesReportArea==='ALL'?'Semua Area':window.hmSalesReportArea)+'</b></div>'+
+ '<div class="small">Area aktif: <b>'+esc((window.hmSalesReportArea||'ALL')==='ALL'?'Semua Area':window.hmSalesReportArea)+'</b> • Outlet aktif: <b>'+esc(selectedOutlet==='ALL'?'Semua Outlet':selectedOutlet)+'</b></div>'+
  '<div class="stats" style="margin-top:8px">'+invStat('Omzet',x.total)+(canViewProfit?invStat('Laba',x.profit):'')+'</div>'+
  (x.rows.length?x.rows.map(r=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+esc(r.display_product||'-')+'</b><span>'+new Date(r.sold_at).toLocaleDateString('id-ID')+'</span></div>'+(r.display_product_details?'<div class="small" style="margin-top:4px">🔎 '+esc(r.display_product_details)+'</div>':'')+'<div class="small">Outlet: <b>'+esc(r.outlet||'-')+'</b></div><div class="small">CS: <b>'+esc(r.display_cs||'-')+'</b> • Sales: <b>'+esc(r.display_sales||'-')+'</b></div>'+(r.display_sales_invited?'<div class="small">🤝 Sales Pendamping: <b>'+esc(r.display_sales_invited)+'</b></div>':'')+'<div class="small">Sumber: '+(r.customer_source==='WALK-IN'?'🚶 WALK-IN':'📱 DIGITAL')+'</div><div>Harga jual Rp'+(Number(r.sale_price||0)-Number(r.discount||0)).toLocaleString('id-ID')+(canViewProfit?' • Harga beli/Modal Rp'+Number(r.cost||0).toLocaleString('id-ID')+' • Laba Rp'+Number(r.gross_profit||0).toLocaleString('id-ID'):'')+'</div>'+(profile?.is_management?'<button class="secondary" style="margin-top:8px" onclick="openSalesTransactionEdit(&quot;'+r.id+'&quot;)">✏️ Edit Transaksi</button>':'')+'</div>').join(''):'<p class="small">Belum ada penjualan pada periode ini.</p>')+'</div>';
 }
@@ -2372,6 +2380,15 @@ window.saveSalesTransactionPrice=saveSalesTransactionPrice;
 function changeSalesReportArea(area){
  if(!profile?.is_management)return;
  window.hmSalesReportArea=(window.hmSalesReportAreas||[]).includes(area)?area:'ALL';
+ window.hmSalesReportOutlet='ALL';
+ renderInventorySalesReport();
+}
+function changeSalesReportOutlet(outlet){
+ const rows=window.hmSalesReportRows||[];
+ const area=window.hmSalesReportArea||'ALL';
+ const areaRows=area==='ALL'?rows:rows.filter(r=>r.area===area);
+ const valid=[...new Set(areaRows.map(r=>String(r.outlet||'').trim()).filter(Boolean))];
+ window.hmSalesReportOutlet=outlet==='ALL'||valid.includes(outlet)?outlet:'ALL';
  renderInventorySalesReport();
 }
 function showSalesReportPeriod(period){

@@ -107,14 +107,6 @@
     const profitPct=pct(profitActual,profitTarget);
     const waTarget=Number(o.wa_target||0),waActual=Number(o.wa_actual||0);
     const handoverTarget=Number(o.qualified_target||0),handoverActual=Number(o.handover_actual||0);
-    const rewardAchieved=waTarget>0&&handoverTarget>0&&closingTarget>0&&profitTarget>0&&waActual>=waTarget&&handoverActual>=handoverTarget&&closingActual>=closingTarget&&profitActual>=profitTarget;
-    const rewardStatus=rewardAchieved?'🎉 REWARD TERCAPAI':'⏳ REWARD BELUM TERCAPAI';
-    const rewardDetail=[
-      'Leads '+(waActual>=waTarget&&waTarget>0?'✓':'✗'),
-      'Handover '+(handoverActual>=handoverTarget&&handoverTarget>0?'✓':'✗'),
-      'Closing '+(closingActual>=closingTarget&&closingTarget>0?'✓':'✗'),
-      'Laba '+(profitActual>=profitTarget&&profitTarget>0?'✓':'✗')
-    ].join(' · ');
     return '<div class="lead">'+
       '<div class="row" style="justify-content:space-between;align-items:center">'+
         '<b style="font-size:16px">'+(o.target_scope==='REGION'?'🌐 Wilayah / Tim: ':'🏪 Outlet: ')+escP(o.outlet||'-')+'</b>'+
@@ -131,11 +123,6 @@
         '<div class="small" style="margin-top:3px">Omzet: Rp'+fmt(s.omzet||0)+' • tidak digunakan untuk KPI nominal</div>'+
       '</div>':'')+
       '<div class="small" style="margin-top:7px">🎁 '+escP(o.bonus_label||'Reward Target Area')+(Number(o.bonus_amount||0)?' • Rp'+fmt(o.bonus_amount):'')+'</div>'+
-      '<div class="box" style="margin-top:8px;border:1px solid '+(rewardAchieved?'#16a34a':'#d97706')+';background:'+(rewardAchieved?'#f0fdf4':'#fffbeb')+'">'+
-        '<b>'+rewardStatus+'</b>'+
-        '<div class="small" style="margin-top:4px">Syarat: semua target wajib tercapai (100%).</div>'+
-        '<div class="small" style="margin-top:3px">'+rewardDetail+'</div>'+
-      '</div>'+
     '</div>';
   }
 

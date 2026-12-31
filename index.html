@@ -8874,7 +8874,7 @@ async function saveS(id){
    const payNow=paymentMode!=='PIUTANG';
    const providerCode=String($('payLaterProvider')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();
  const providerName=String($('payLaterProvider')?.selectedOptions?.[0]?.textContent||'').toUpperCase();
- const financeAccountName=providerCode==='AKULAKU'||providerName.includes('AKULAKU')?'AKU LAKU FINANCE':providerCode==='KREDIVO'||providerName.includes('KREDIVO')?'KREDIVO':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
+ const financeAccountName=['AKULAKU','KREDIVO'].includes(providerCode)||providerName.includes('AKULAKU')||providerName.includes('KREDIVO')?'AKU LAKU FINANCE':providerCode==='SPAYLATER'||providerName.includes('SPAY')?'SPAYLATER':'';
  const financeAccountResult=financeAccountName?await sb.from('financial_accounts').select('id,name').eq('active',true).ilike('name',financeAccountName).maybeSingle():{data:null};
   const financeAccount=financeAccountResult?.data||null;
  const paymentMethodCode=String($('salePayment')?.selectedOptions?.[0]?.dataset?.code||'').toUpperCase();

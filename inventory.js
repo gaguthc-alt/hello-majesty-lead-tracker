@@ -2275,10 +2275,17 @@ async function openSalesReport(){
  }
 
  const stockMap=Object.fromEntries(stocks.map(s=>[s.id,s]));
+ const salesAreaForOutlet=value=>{
+   const n=String(value||'').trim().toLowerCase();
+   if(['majesty plaza iphone','hello majesty bali','plaza refill'].includes(n))return 'Hello Majesty Bali';
+   if(['majesty refill phone','majesty space','majesty cell','majesty gadget','majesty store','hello majesty jatim','refill engine nongkojajar'].includes(n))return 'Hello Majesty Jatim';
+   return '';
+ };
  window.hmSalesReportRows=rows.map(r=>{
    const st=stockMap[r.stock_unit_id]||{},pm=productMap[st.product_id]||{},lead=leadMap[hmNormalizePhone(r.customer_phone)]||null;
    return {
      ...r,
+     area:salesAreaForOutlet(r.outlet),
      display_product:[st.product||pm.product||r.product_name||'Produk tidak ditemukan',st.variant||pm.variant].filter(Boolean).join(' — '),
      display_product_details:[st.color?'Warna: '+st.color:'',st.grade?'Grade: '+st.grade:'',st.battery_health?'BH: '+st.battery_health:'',st.imei_1?'IMEI akhir: '+String(st.imei_1).replace(/\D/g,'').slice(-4):''].filter(Boolean).join(' • '),
      display_cs:r.customer_source==='WALK-IN'?'Walk-In':(r.lead_id?(r.cs_closing||r.cs_pic||peopleMap[r.id]?.cs_name||lead?.cs||lead?.cs_claimed_by||'-'):(peopleMap[r.id]?.cs_name||r.cs_closing||lead?.cs||lead?.cs_claimed_by||'-')),
@@ -2286,11 +2293,11 @@ async function openSalesReport(){
      display_sales_invited:(teamMembersMap[r.id]||[]).join(', ')
    };
  });
- // Tampilkan seluruh outlet operasional walaupun belum memiliki transaksi; transaksi nol bukan alasan outlet hilang dari filter.
- const canonicalSalesOutlets=['Majesty Refill Phone','Majesty Space','Majesty Cell','Majesty Store','Majesty Gadget','Majesty Plaza iPhone'];
- window.hmSalesReportOutlets=[...new Set([...canonicalSalesOutlets,...rows.map(r=>String(r.outlet||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'id'));
- window.hmSalesReportOutlet=profile?.is_management?(window.hmSalesReportOutlet||'ALL'):(profile?.outlet||'ALL');
- if(window.hmSalesReportOutlet!=='ALL'&&!window.hmSalesReportOutlets.includes(window.hmSalesReportOutlet))window.hmSalesReportOutlet='ALL';
+ // Area laporan mengikuti organisasi operasional; nama outlet fisik tetap tampil di rincian transaksi.
+ window.hmSalesReportAreas=['Hello Majesty Bali','Hello Majesty Jatim'];
+ const profileArea=salesAreaForOutlet(profile?.outlet);
+ window.hmSalesReportArea=profile?.is_management?(window.hmSalesReportArea||'ALL'):(profileArea||'ALL');
+ if(window.hmSalesReportArea!=='ALL'&&!window.hmSalesReportAreas.includes(window.hmSalesReportArea))window.hmSalesReportArea=profileArea||'ALL';
  window.hmSalesReportPeriod=window.hmSalesReportPeriod||'MONTH';
  inventoryView='sales';
  const panel=$('inventoryPanel');if(panel)panel.classList.remove('hidden');
@@ -2299,8 +2306,8 @@ async function openSalesReport(){
 }
 
 function buildSalesReportData(){
- const rows=window.hmSalesReportRows||[],outlet=window.hmSalesReportOutlet||'ALL';
- const filtered=outlet==='ALL'?rows:rows.filter(r=>String(r.outlet||'').trim()===outlet);
+ const rows=window.hmSalesReportRows||[],area=window.hmSalesReportArea||'ALL';
+ const filtered=area==='ALL'?rows:rows.filter(r=>r.area===area);
  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
  const isToday=r=>{const z=new Date(r.sold_at);return z.getFullYear()===y&&z.getMonth()===m&&z.getDate()===now.getDate()};
  const isMonth=r=>{const z=new Date(r.sold_at);return z.getFullYear()===y&&z.getMonth()===m};
@@ -2313,13 +2320,13 @@ function renderInventorySalesReport(){
  const d=buildSalesReportData();
  const period=window.hmSalesReportPeriod||'TODAY',x=d[period==='MONTH'?'month':'today'];
  const canViewProfit=!hmInventoryHasRole('MITRA STOCKIST');
- const lockedOutlet=profile?.is_management?null:(String(profile?.outlet||'').trim()||'ALL'); // Non-management hanya boleh melihat outlet profilnya.
- const outlets=window.hmSalesReportOutlets||[],available=lockedOutlet?[lockedOutlet]:['ALL',...outlets];
- const options=available.map(o=>'<option value="'+esc(o)+'" '+(o===(window.hmSalesReportOutlet||'ALL')?'selected':'')+'>'+esc(o==='ALL'?'Semua Outlet':o)+'</option>').join('');
+ const lockedArea=profile?.is_management?null:(salesAreaForOutlet(profile?.outlet)||'ALL');
+ const areas=window.hmSalesReportAreas||['Hello Majesty Bali','Hello Majesty Jatim'],available=lockedArea?[lockedArea]:['ALL',...areas];
+ const options=available.map(a=>'<option value="'+esc(a)+'" '+(a===(window.hmSalesReportArea||'ALL')?'selected':'')+'>'+esc(a==='ALL'?'Semua Area':a)+'</option>').join('');
  body.innerHTML='<div class="box"><h3 style="margin-top:0">📊 LAPORAN PENJUALAN</h3>'+
- '<label>Outlet</label><select id="hmSalesReportOutlet" '+(lockedOutlet?'disabled':'')+' onchange="changeSalesReportOutlet(this.value)">'+options+'</select>'+
+ '<label>Area</label><select id="hmSalesReportArea" '+(lockedArea?'disabled':'')+' onchange="changeSalesReportArea(this.value)">'+options+'</select>'+
  '<div class="row" style="margin:12px 0"><button class="'+(period==='TODAY'?'':'secondary')+'" onclick="showSalesReportPeriod(\'TODAY\')">📅 Hari Ini</button><button class="'+(period==='MONTH'?'':'secondary')+'" onclick="showSalesReportPeriod(\'MONTH\')">📆 Bulan Ini</button></div>'+
- '<div class="small">Outlet aktif: <b>'+esc(window.hmSalesReportOutlet==='ALL'?'Semua Outlet':window.hmSalesReportOutlet)+'</b></div>'+
+ '<div class="small">Area aktif: <b>'+esc(window.hmSalesReportArea==='ALL'?'Semua Area':window.hmSalesReportArea)+'</b></div>'+
  '<div class="stats" style="margin-top:8px">'+invStat('Omzet',x.total)+(canViewProfit?invStat('Laba',x.profit):'')+'</div>'+
  (x.rows.length?x.rows.map(r=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+esc(r.display_product||'-')+'</b><span>'+new Date(r.sold_at).toLocaleDateString('id-ID')+'</span></div>'+(r.display_product_details?'<div class="small" style="margin-top:4px">🔎 '+esc(r.display_product_details)+'</div>':'')+'<div class="small">Outlet: <b>'+esc(r.outlet||'-')+'</b></div><div class="small">CS: <b>'+esc(r.display_cs||'-')+'</b> • Sales: <b>'+esc(r.display_sales||'-')+'</b></div>'+(r.display_sales_invited?'<div class="small">🤝 Sales Pendamping: <b>'+esc(r.display_sales_invited)+'</b></div>':'')+'<div class="small">Sumber: '+(r.customer_source==='WALK-IN'?'🚶 WALK-IN':'📱 DIGITAL')+'</div><div>Harga jual Rp'+(Number(r.sale_price||0)-Number(r.discount||0)).toLocaleString('id-ID')+(canViewProfit?' • Harga beli/Modal Rp'+Number(r.cost||0).toLocaleString('id-ID')+' • Laba Rp'+Number(r.gross_profit||0).toLocaleString('id-ID'):'')+'</div>'+(profile?.is_management?'<button class="secondary" style="margin-top:8px" onclick="openSalesTransactionEdit(&quot;'+r.id+'&quot;)">✏️ Edit Transaksi</button>':'')+'</div>').join(''):'<p class="small">Belum ada penjualan pada periode ini.</p>')+'</div>';
 }
@@ -2362,9 +2369,10 @@ async function saveSalesTransactionPrice(id){
 }
 window.openSalesTransactionEdit=openSalesTransactionEdit;
 window.saveSalesTransactionPrice=saveSalesTransactionPrice;
-function changeSalesReportOutlet(outlet){
- if(hmInventoryHasAnyRole('ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL')&&profile?.outlet)return;
- window.hmSalesReportOutlet=outlet||'ALL';renderInventorySalesReport();
+function changeSalesReportArea(area){
+ if(!profile?.is_management)return;
+ window.hmSalesReportArea=(window.hmSalesReportAreas||[]).includes(area)?area:'ALL';
+ renderInventorySalesReport();
 }
 function showSalesReportPeriod(period){
  window.hmSalesReportPeriod=period==='MONTH'?'MONTH':'TODAY';

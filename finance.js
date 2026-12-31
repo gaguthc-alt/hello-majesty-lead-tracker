@@ -470,7 +470,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     box.className='box';
     box.style.marginTop='10px';
     box.innerHTML='<b>🏦 Pembagian Finance</b>'+
-      '<div class="small" style="margin-top:4px">Harga penjualan menjadi dasar pencairan Finance. Tarik tunai menambah nilai pencairan, sedangkan cash customer menguranginya. Biaya admin mengikuti pencairan aktual.</div>'+
+      '<div class="small" style="margin-top:4px">Harga penjualan dibagi menjadi Cash Customer dan Finance. Untuk stok titipan Majesty Cell/Stockist, pencairan Finance langsung mengurangi Hutang Modal Stockist (tidak masuk Kas Hello Majesty); Cash Customer masuk Kas Hello Majesty. Untuk stok milik Management, pencairan mengikuti akun kas area/outlet. Tarik tunai menambah kebutuhan pencairan.</div>'+
       '<div class="small" id="financeDestinationInfo" style="margin-top:8px;padding:10px;border-radius:8px;background:#e8f5e9;color:#166534"></div>'+
       '<label>Cash Dibayar Customer</label><input id="financeCashPayment" type="number" min="0" step="1000" value="0" placeholder="Jika ada pembayaran cash">'+
       '<label>Tarik Tunai Customer</label><input id="financeCashoutAmount" type="number" min="0" step="1000" value="0" placeholder="Jika ada tarik tunai">'+
@@ -489,7 +489,7 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
       const status=document.getElementById('financeSplitStatus');
       if(status) status.textContent=receivable<0
         ? '⚠️ Cash customer melebihi harga penjualan + tarik tunai.'
-        : 'Pencairan Finance tunai: Rp'+receivable.toLocaleString('id-ID')+' • Langsung masuk kas area/outlet';
+        : 'Nominal Finance: Rp'+receivable.toLocaleString('id-ID')+' • tujuan pencatatan mengikuti kepemilikan stok (Stockist: pengurang Hutang Modal; Management: Kas area/outlet)';
     };
     ['financeCashPayment','financeCashoutAmount'].forEach(id=>document.getElementById(id)?.addEventListener('input',update));
     document.getElementById('sap')?.addEventListener('input',update);

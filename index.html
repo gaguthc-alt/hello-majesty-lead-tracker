@@ -5266,7 +5266,7 @@ window.hmOpenPartnerSettlementManagement=async function(){
   const financeByUnit=new Map();
   financeRows.forEach(tx=>{
    const key=String(tx.stock_unit_id),prev=financeByUnit.get(key)||{financeAmount:0,transactions:[],salePrice:0,cashout:0,cashPayment:0};
-   const receivedBy=String(tx.payment_received_by_outlet||'').trim().toLowerCase();const payoutToCell=receivedBy==='majesty cell';const financeValue=payoutToCell?Number(tx.sale_price||0):Number(tx.finance_requested_amount||0);prev.financeAmount=Math.max(Number(prev.financeAmount||0),financeValue);
+   const financeValue=Number(tx.finance_actual_disbursement||tx.finance_requested_amount||0)+Number(tx.finance_cashout_amount||0);prev.financeAmount=Math.max(Number(prev.financeAmount||0),financeValue);
    prev.salePrice=Math.max(prev.salePrice,Number(tx.sale_price||0));
    prev.cashPayment+=Number(tx.finance_cash_payment||0);
    prev.cashout+=Number(tx.finance_cashout_amount||0);
@@ -5282,8 +5282,9 @@ window.hmOpenPartnerSettlementManagement=async function(){
    x._financeCashPayment=Number(fin?.cashPayment||0);
    x._akulakuPayout=Number(akulakuByUnit.get(String(x.id))||0);
    const receivedByStockist=String(salesRecipientByUnit.get(String(x.id))||'').trim().toLowerCase()===String(x._partner||x.partner_name||'').trim().toLowerCase() && !!String(x._partner||x.partner_name||'').trim();
-   const directStockistReceipt=receivedByStockist?Number(x._salePrice||0):0;
-   x._financeApplied=Math.max(Number(fin?.financeAmount||0),Number(x._akulakuPayout||0),directStockistReceipt);
+   const hasFinanceDisbursement=Number(fin?.financeAmount||0)>0;
+   const directStockistReceipt=!hasFinanceDisbursement&&receivedByStockist?Number(x._salePrice||0):0;
+   x._financeApplied=hasFinanceDisbursement?Number(fin.financeAmount||0):Math.max(Number(x._akulakuPayout||0),directStockistReceipt);
    x._financeReceived=x._financeApplied;
    x._financeGross=x._financeApplied;
    x._financeProvider='Finance / pengurang settlement';

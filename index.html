@@ -4908,6 +4908,11 @@ function renderRoleHome(){
    add('🎬','Pencapaian Content Creator','Pencapaian Content Creator','hmOpenContentPerformance()');
    add('🤖','Tanya AI','Bantuan & konsultasi kerja','openAI()');
  }
+  // Ranking Individu dan Konversi Tim adalah menu informasi bersama untuk seluruh anggota tim aktif.
+  // Hak akses data tetap divalidasi oleh sesi login dan RPC masing-masing.
+  add('🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()');
+  add('🔎','Konversi Tim','Rasio Leads → Handover → Closing per wilayah','hmOpenTeamConversionInline()');
+
   // Laporan penjualan tersedia untuk seluruh anggota tim aktif, tidak terbatas Fasilitator.
   add('📊','Laporan Kinerja Outlet','Ringkasan penjualan, laba, finance & stock READY outlet','hmOpenFacilitatorReportsInline()');
   

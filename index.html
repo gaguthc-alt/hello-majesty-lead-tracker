@@ -7711,6 +7711,23 @@ async function shareFacilitatorReport(period,withStock){
    hmOpenReportShare(text);
  }catch(e){alert('Laporan error: '+(e?.message||e));}
 }
+function hmShareSalesReportSummary(){
+ const rows=(window.hmSalesReportRows||[]).filter(r=>!r.is_cancelled&&!r.cancelled_at);
+ const area=window.hmSalesReportArea||'ALL',outlet=window.hmSalesReportOutlet||'ALL',period=window.hmSalesReportPeriod||'TODAY';
+ const now=new Date(),filtered=rows.filter(r=>{
+  const d=new Date(r.sold_at);if(!Number.isFinite(d.getTime()))return false;
+  if(area!=='ALL'&&r.area!==area)return false;if(outlet!=='ALL'&&String(r.outlet)!==outlet)return false;
+  return period==='MONTH'?d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth():d.toDateString()===now.toDateString();
+ }).sort((a,b)=>new Date(a.sold_at)-new Date(b.sold_at));
+ const sum=(key)=>filtered.reduce((s,r)=>s+Number(r[key]||0),0),money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+ const omzet=filtered.reduce((s,r)=>s+Number(r.sale_price||0)-Number(r.discount||0),0);
+ const lines=['*REKAP PENJUALAN HELLO MAJESTY*','Periode: '+(period==='MONTH'?'Bulan Ini':'Hari Ini'),'Area: '+(area==='ALL'?'Semua Area':area),'Outlet: '+(outlet==='ALL'?'Semua Outlet':outlet),'','Total unit: *'+filtered.length+'*','Omzet: *'+money(omzet)+'*','Modal: *'+money(sum('cost'))+'*','Laba: *'+money(sum('gross_profit'))+'*','','*RINCIAN TRANSAKSI*'];
+ filtered.forEach((r,i)=>lines.push((i+1)+'. '+(r.display_product||r.product_name||'Produk')+' — '+(r.outlet||'-')+' — '+money(Number(r.sale_price||0)-Number(r.discount||0))));
+ if(!filtered.length)lines.push('Belum ada transaksi pada periode ini.');
+ lines.push('','— *HELLO MAJESTY*','_Built on Trust._');
+ hmOpenReportShare(lines.join('\\n'));
+}
+window.hmShareSalesReportSummary=hmShareSalesReportSummary;
 function hmShareSingleSalesTransaction(id){
  const r=(window.hmSalesReportRows||[]).find(x=>String(x.id)===String(id));
  if(!r)return alert('Transaksi tidak ditemukan. Muat ulang laporan.');

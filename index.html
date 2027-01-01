@@ -5862,7 +5862,7 @@ window.hmRunStockistJournalReclass = async function(){
    const isAtmaditaAccount = String(profile?.name||'').trim().toLowerCase()==='atmadita';
    const isDivisiAccount = roles.includes('DIVISI');
    const isSakaAccount = String(profile?.name||'').trim().toLowerCase()==='saka';
-   const forceVisible = (g[1]==='PERSETUJUAN' && (mg || developer)) || (g[1]==='AUDIT & KONTROL INVENTORY' && hmIsAdminOutlet) || (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')) || roles.some(r=>r.includes('MITRA STOCKIST')) || roles.some(r=>r.includes('STOCKIST')))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || facilitator || cards.some(x=>x[1]==='Target Area') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))) || (g[1]==='LAPORAN' && (mg || developer || facilitator)));
+   const forceVisible = (g[1]==='PERSETUJUAN' && (mg || developer)) || (g[1]==='AUDIT & KONTROL INVENTORY' && hmIsAdminOutlet) || (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')) || roles.some(r=>r.includes('MITRA STOCKIST')) || roles.some(r=>r.includes('STOCKIST')))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || facilitator || cards.some(x=>x[1]==='Target Area') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))) || (g[1]==='LAPORAN' && (mg || developer || facilitator || hmIsAdminOutlet)));
    if(g[1]==='ACCURATE' && !developer && !mg)return '';
    // Accounting ditampilkan kembali khusus Management.
    if(g[1]==='ACCOUNTING' && !mg)return '';
@@ -5891,6 +5891,10 @@ window.hmRunStockistJournalReclass = async function(){
    // Developer tetap melihat seluruh kelompok menu.
    if(!forceVisible && !developer && !mg && !isAccountingGroup && gi>1 && g[1]!=='KINERJA DIVISI' && !(g[1]==='SALES & PENJUALAN' && cs) && !(g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || cards.some(x=>x[1]==='Target Area') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))) && !(g[1]==='INVENTORY & STOCK' && inventoryAccess))return '';
    let allowed=(forceVisible || isAccountingGroup || g[1]==='KINERJA DIVISI') ? g[2] : g[2].filter(item=>cards.some(x=>x[1]===item[1]));
+   // Admin Outlet hanya mendapat menu Stock READY pada kelompok LAPORAN; bukan laporan lintas outlet.
+   if(g[1]==='LAPORAN' && hmIsAdminOutlet && !mg && !developer && !facilitator){
+     allowed=g[2].filter(item=>item[1]==='Stock READY');
+   }
    // CS juga berhak melihat Laporan Penjualan. Visibilitas data tetap dibatasi
    // oleh RPC dan outlet profil, bukan dengan menyembunyikan menu berdasarkan role Sales.
    if(g[1]==='SALES & PENJUALAN' && cs && !allowed.some(item=>item[1]==='Rekap Penjualan')){
@@ -7740,8 +7744,24 @@ function hmShareSingleSalesTransaction(id){
 }
 window.hmShareSingleSalesTransaction=hmShareSingleSalesTransaction;
 async function shareFacilitatorStock(){
- try{const d=await getFacilitatorReport('TODAY');waShare(stockReportText(d));}
- catch(e){alert('Laporan stock error: '+(e?.message||e));}
+ try{
+  const d=await getFacilitatorReport('TODAY');
+  const roles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
+  const isManagementViewer=!!profile?.is_management||roles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
+  const assignments=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).filter(a=>String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN ')&&String(a.scope_value||'').trim());
+  if(!isManagementViewer){
+   if(!assignments.length)throw new Error('Laporan Stock READY hanya untuk Management dan Admin Outlet yang memiliki penugasan outlet aktif.');
+   const allowed=new Set(assignments.map(a=>String(a.scope_value||'').trim().toLowerCase()));
+   const allRows=Array.isArray(d.ready_stock)?d.ready_stock:[];
+   const rows=allRows.filter(r=>allowed.has(String(r.outlet||'').trim().toLowerCase()));
+   d.ready_stock=rows;
+   d.ready_count=rows.length;
+   d.outlet=assignments.map(a=>String(a.scope_value).trim()).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
+   d.ready_modal_total=null;
+   d.ready_modal_by_outlet=[];
+  }
+  waShare(stockReportText(d));
+ }catch(e){alert('Laporan stock error: '+(e?.message||e));}
 }
 window.openFacilitatorReports=openFacilitatorReports;
 window.shareFacilitatorReport=shareFacilitatorReport;

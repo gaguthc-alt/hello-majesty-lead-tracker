@@ -417,22 +417,29 @@
       const stages=['WA BELUM MENJADI LEAD','LEAD TERDAFTAR','CLAIM CS','HANDOVER','CLAIM SALES','CLOSING'];
       const countStage=s=>rows.filter(r=>r.funnel_status===s).length;
       let html='<div class="row" style="justify-content:space-between;align-items:center"><button class="secondary" type="button" onclick="window.perfShow(window.perfMyMode||\'month\')">← Kembali</button><b>🧭 FUNNEL CONTENT CREATOR</b></div>';
-      html+='<div class="box" style="margin-top:10px"><div class="small">Perjalanan WA masuk pada periode '+escP(mode==='today'?'hari ini':monthLabel(mode))+'. Setiap percakapan ditelusuri ke lead, petugas CS, Sales, dan transaksi closing.</div><div class="perf-grid" style="margin-top:10px">';
-      html+='<div><span>📲 WA Masuk</span><b>'+fmt(rows.length)+'</b></div>';
-      stages.forEach(s=>html+='<div><span>'+escP(s)+'</span><b>'+fmt(countStage(s))+'</b></div>');
+      html+='<style>.creator-funnel-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.creator-funnel-metrics>div{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;min-width:0}.creator-funnel-metrics span{display:block;font-size:12px;color:#475569;line-height:1.35}.creator-funnel-metrics b{display:block;font-size:22px;color:#0f172a;margin-top:5px}.creator-summary-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:13px;margin-top:10px}.creator-summary-card h4{margin:0 0 10px;font-size:16px}.creator-history-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-top:9px}.creator-history-line{font-size:13px;line-height:1.55;color:#334155;margin-top:5px;overflow-wrap:anywhere}@media(min-width:700px){.creator-funnel-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>';
+      html+='<div class="box" style="margin-top:10px"><div class="small" style="line-height:1.6">Perjalanan WA masuk pada periode '+escP(mode==='today'?'hari ini':monthLabel(mode))+'. Setiap percakapan ditelusuri ke lead, petugas CS, Sales, dan transaksi closing.</div><div class="creator-funnel-metrics">';
+      const totalMetrics=[['📲 WA Masuk',rows.length],['🟠 WA Belum Menjadi Lead',countStage('WA BELUM MENJADI LEAD')],['🗂️ Lead Terdaftar',countStage('LEAD TERDAFTAR')],['👥 Claim CS',countStage('CLAIM CS')],['🤝 Handover',countStage('HANDOVER')],['📥 Claim Sales',countStage('CLAIM SALES')],['🏆 Closing',countStage('CLOSING')]];
+      totalMetrics.forEach(([label,value])=>html+='<div><span>'+label+'</span><b>'+fmt(value)+'</b></div>');
       html+='</div></div>';
       html+='<div class="box"><b>📊 Ringkasan per Sumber Content Creator</b>';
       creators.forEach(name=>{
         const a=rows.filter(r=>String(r.creator_name||'').trim()===name);
-        html+='<div class="lead" style="margin-top:8px"><b>'+escP(name)+'</b><div class="small">WA '+fmt(a.length)+' · Lead '+fmt(a.filter(r=>r.lead_id).length)+' · CS Claim '+fmt(a.filter(r=>r.cs_claim_by).length)+' · Handover '+fmt(a.filter(r=>r.handover_by).length)+' · Sales Claim '+fmt(a.filter(r=>r.sales_claim_by).length)+' · Closing '+fmt(a.filter(r=>r.closing_at).length)+'</div></div>';
+        const vals=[['WA Masuk',a.length],['Belum menjadi Lead',a.filter(r=>r.funnel_status==='WA BELUM MENJADI LEAD').length],['Lead Terdaftar',a.filter(r=>!!r.lead_id).length],['Claim CS',a.filter(r=>!!r.cs_claim_by).length],['Handover',a.filter(r=>!!r.handover_by).length],['Claim Sales',a.filter(r=>!!r.sales_claim_by).length],['Closing',a.filter(r=>!!r.closing_at).length]];
+        html+='<div class="creator-summary-card"><h4>🎬 '+escP(name)+'</h4><div class="creator-funnel-metrics" style="margin-top:0">';
+        vals.forEach(([label,value])=>html+='<div><span>'+label+'</span><b>'+fmt(value)+'</b></div>');
+        html+='</div></div>';
       });
       html+='</div><div class="box"><b>🔎 Riwayat setiap percakapan</b>';
       rows.forEach(r=>{
-        html+='<div class="lead" style="margin-top:8px"><div class="row" style="justify-content:space-between"><b>'+escP(r.customer_name||'Pelanggan')+'</b><span class="badge">'+escP(r.funnel_status)+'</span></div>'+
-          '<div class="small" style="margin-top:4px">Sumber: '+escP(r.creator_name||'-')+' · Area: '+escP(r.area_name||'-')+' · WA: '+escP(r.wa_at?new Date(r.wa_at).toLocaleString('id-ID'):'-')+'</div>'+
-          '<div class="small">CS Claim: '+escP(r.cs_claim_by||r.wa_claim_by||'Belum')+' · Handover: '+escP(r.handover_by||'Belum')+'</div>'+
-          '<div class="small">Sales Claim: '+escP(r.sales_claim_by||'Belum')+' · Closing: '+escP(r.closing_by||'Belum')+'</div>'+
-          '<div class="small">Lead: '+escP(r.lead_id||'Belum terdaftar')+' · Nominal: '+(r.sale_amount!=null?'Rp'+fmt(r.sale_amount):'-')+'</div></div>';
+        html+='<div class="creator-history-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap"><b>'+escP(r.customer_name||'Pelanggan')+'</b><span class="badge">'+escP(r.funnel_status)+'</span></div>'+
+          '<div class="creator-history-line">🎬 Sumber: '+escP(r.creator_name||'-')+' · Area: '+escP(r.area_name||'-')+'</div>'+
+          '<div class="creator-history-line">📅 Waktu WA: '+escP(r.wa_at?new Date(r.wa_at).toLocaleString('id-ID'):'-')+'</div>'+
+          '<div class="creator-history-line">👥 CS Claim: '+escP(r.cs_claim_by||r.wa_claim_by||'Belum')+'</div>'+
+          '<div class="creator-history-line">🤝 Handover: '+escP(r.handover_by||'Belum')+'</div>'+
+          '<div class="creator-history-line">📥 Sales Claim: '+escP(r.sales_claim_by||'Belum')+'</div>'+
+          '<div class="creator-history-line">🏆 Closing: '+escP(r.closing_by||'Belum')+'</div>'+
+          '<div class="creator-history-line">🗂️ Lead: '+escP(r.lead_id||'Belum terdaftar')+' · Nominal: '+(r.sale_amount!=null?'Rp'+fmt(r.sale_amount):'-')+'</div></div>';
       });
       if(!rows.length)html+='<div class="small" style="margin-top:8px">Belum ada percakapan bersumber Content Creator pada periode ini.</div>';
       html+='</div>';

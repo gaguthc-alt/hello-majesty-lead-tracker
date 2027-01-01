@@ -438,8 +438,14 @@
       const dayCreators=summarize(dayResult.data),monthCreators=summarize(monthResult.data);
       const lines=(items)=>items.length?items.map(x=>{
         const people=(m)=>[...m.entries()].sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+' '+fmt(v)).join(', ')||'—';
-        return '🎬 *'+x.creator+'*'+NL+'📲 WA Masuk: '+fmt(x.wa)+' | Leads: '+fmt(x.leads)+NL+
-          '👥 Claim CS: '+fmt(x.csClaims)+' ('+people(x.cs)+')'+NL+
+        const waNotLead=Math.max(0,x.wa-x.leads);
+        const waNotClaimed=Math.max(0,x.wa-x.csClaims);
+        return '🎬 *'+x.creator+'*'+NL+
+          '📲 WA Masuk: '+fmt(x.wa)+NL+
+          '🟠 WA Belum Menjadi Lead: '+fmt(waNotLead)+NL+
+          '⏳ WA Belum di-Claim CS: '+fmt(waNotClaimed)+NL+
+          '🗂️ Leads Terdaftar: '+fmt(x.leads)+NL+
+          '👥 Sudah di-Claim CS: '+fmt(x.csClaims)+' ('+people(x.cs)+')'+NL+
           '🤝 Handover: '+fmt(x.handovers)+NL+
           '📥 Claim Sales: '+fmt(x.salesClaims)+' ('+people(x.sales)+')'+NL+
           '🏆 Closing: '+fmt(x.closings);

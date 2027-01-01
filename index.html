@@ -7197,7 +7197,7 @@ async function renderTargetBoard(){
   const handoverOK=handoverTarget>0&&handover>=handoverTarget;
   const closingOK=closingTarget>0&&closing>=closingTarget;
   const profitOK=accurateProfitLoaded&&money>0&&achieved>=money;
-  const rewardOK=leadsOK&&handoverOK&&closingOK&&profitOK;
+  const rewardOK=profitOK&&(leadsOK||handoverOK||closingOK);
   const rewardStatus=rewardOK?'🎉 REWARD TERCAPAI':'⏳ REWARD BELUM TERCAPAI';
   const rewardDetail='Leads '+(leadsOK?'✓':'✗')+' · Handover '+(handoverOK?'✓':'✗')+' · Closing '+(closingOK?'✓':'✗')+' · Laba '+(profitOK?'✓':'✗');
   const barSummary=(label,a,t,icon)=>'<div class="stat"><div class="small">'+icon+' '+label+'</div><div class="num">'+a+' / '+(Number(t)>0?t:'—')+'</div><div class="small">'+(Number(t)>0?pct(a,t)+'%':'Target belum diatur')+'</div></div>';

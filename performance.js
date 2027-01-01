@@ -462,7 +462,6 @@
     // Akun Facilitator Ifa membagikan laporan berdasarkan atribusi sumber Content Creator Tyo saja.
     // Jangan sertakan performa Claim CS lintas area atau sumber creator lain pada share pribadi Ifa.
     const accountName=String(profile?.name||profile?.full_name||profile?.employee_name||'').trim().toLowerCase();
-    const activeRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
     const isIfaFacilitator=accountName==='ifa' && activeRoles.includes('FACILITATOR');
     if(isIfaFacilitator){
       const onlyTyo=rows=>(rows||[]).filter(r=>String(r.creator_name||'').trim().toLowerCase()==='tyo');

@@ -402,17 +402,19 @@
         const key=metric.value, selected=region.value;
         let sorted=[],label='';
         if(key==='content_ai_score'){
-          const selectedMonth=monthStart(period.value);
-          const monthKey=selectedMonth.getFullYear()+'-'+String(selectedMonth.getMonth()+1).padStart(2,'0')+'-'+String(selectedMonth.getDate()).padStart(2,'0');
-          const q=await sb.rpc('hm_content_creator_quality_leaderboard_v1',{p_month:monthKey});
-          if(q.error)throw q.error;
-          const creatorRows=Array.isArray(q.data)?q.data:[];
-          sorted=creatorRows
-            .filter(r=>Number(r.total_ai_score||0)>0)
-            .map(r=>({name:String(r.creator_name||'').trim(),value:Number(r.total_ai_score||0),analyzed:Number(r.analyzed_count||0),grade:String(r.grade||'—')}))
-            .filter(r=>r.name&&r.name!=='-')
-            .sort((a,b)=>b.value-a.value||b.analyzed-a.analyzed||a.name.localeCompare(b.name,'id'));
-          label='Total Score AI dari Portal Content Creator';
+          const selectedMonth=monthStart(period.value),monthKey=selectedMonth.getFullYear()+'-'+String(selectedMonth.getMonth()+1).padStart(2,'0')+'-'+String(selectedMonth.getDate()).padStart(2,'0'),monthEnd=new Date(selectedMonth.getFullYear(),selectedMonth.getMonth()+1,1);
+          const [{data:aiRows,error:ae},{data:posts,error:pe},{data:businessRows,error:be}]=await Promise.all([sb.rpc('hm_content_creator_quality_leaderboard_v1',{p_month:monthKey}),sb.from('content_posts').select('content_id,content_creator,posted_at').eq('active',true).gte('posted_at',selectedMonth.toISOString()).lt('posted_at',monthEnd.toISOString()),sb.rpc('hm_content_creator_attribution_team_v1')]);
+          if(ae)throw ae;if(pe)throw pe;if(be)throw be;
+          const ids=(posts||[]).map(x=>x.content_id);let reviews=[];
+          if(ids.length){const q=await sb.from('content_post_qc_reviews').select('content_id,rating').in('content_id',ids);if(q.error)throw q.error;reviews=q.data||[];}
+          const norm=v=>String(v||'').trim().toLowerCase(),people=new Map(),ensure=name=>{const k=norm(name);if(!k)return null;if(!people.has(k))people.set(k,{name:String(name).trim(),ai:0,aiCount:0,qc:0,qcCount:0,closing:0,leads:0,handover:0});return people.get(k);};
+          (aiRows||[]).forEach(x=>{const z=ensure(x.creator_name);if(z){z.ai=Number(x.total_ai_score||0);z.aiCount=Number(x.analyzed_count||0);}});
+          const postMap=new Map((posts||[]).map(p=>[p.content_id,norm(p.content_creator)]));
+          reviews.forEach(x=>{const z=people.get(postMap.get(x.content_id));if(z&&x.rating!==null&&x.rating!==undefined){z.qc+=Number(x.rating);z.qcCount++;}});
+          (businessRows||[]).forEach(x=>{const z=ensure(x.creator_name);if(z){z.closing=Number(x.closing_count||0);z.leads=Number(x.lead_count||0);z.handover=Number(x.handover_count||0);}});
+          const maxClosing=Math.max(0,...[...people.values()].map(x=>x.closing));
+          sorted=[...people.values()].map(x=>{const ai=x.aiCount?x.ai/x.aiCount:0,qc=x.qcCount?x.qc/x.qcCount/5*100:0,business=maxClosing?x.closing/maxClosing*100:0;return{...x,value:ai*.30+qc*.20+business*.50,aiScore:ai,qcScore:qc};}).filter(x=>x.aiCount>0||x.qcCount>0||x.closing>0||x.leads>0||x.handover>0).sort((a,b)=>b.value-a.value||b.closing-a.closing||a.name.localeCompare(b.name,'id'));
+          label='Skor Final Content Creator';
         }else if(key==='cs_score'){
           const start=monthStart(period.value).toISOString(),end=monthEnd(period.value).toISOString();
           const q=await sb.rpc('hm_lead_quality_history_portal_rows');
@@ -448,8 +450,8 @@
           label='Closing Sales';
         }
         body.innerHTML='<div class="small" style="margin:4px 0 10px">'+escP(key==='content_ai_score'?'Sumber: Score AI pada Portal Content Creator · semua area':region.options[region.selectedIndex].text)+' • '+escP(period.value==='month'?monthLabel('month'):monthLabel('last_month'))+' • Urut berdasarkan '+label+'</div>'+
-          (sorted.length?sorted.map((r,i)=>'<div class="lead" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 0"><div><b>'+(i+1)+'. '+escP(r.name)+'</b><div class="small">'+(key==='content_ai_score'?'Total Score AI · '+fmt(r.analyzed)+' konten dianalisis · Grade '+escP(r.grade):(i===0?'Peringkat tertinggi':'Kontribusi '+label.toLowerCase()))+'</div></div><div style="font-size:22px;font-weight:850">'+fmt(r.value)+'</div></div>').join(''):'<div class="lead">Belum ada aktivitas pada periode ini.</div>')+
-          '<div class="small" style="margin-top:10px">Ranking mencakup Content Creator (akumulasi Score AI dari Portal Content Creator), CS (akumulasi Total Score dari Portal CS), dan Sales (Closing). Walk-in dan Fasilitator tidak dimasukkan. Score AI Content Creator ditampilkan gabungan semua area karena leaderboard portal menyediakan rekap global.</div>';
+          (sorted.length?sorted.map((r,i)=>'<div class="lead" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 0"><div><b>'+(i+1)+'. '+escP(r.name)+'</b><div class="small">'+(key==='content_ai_score'?'Skor AI '+(r.aiScore||0).toLocaleString('id-ID',{maximumFractionDigits:2})+' · QC '+(r.qcCount?r.qcScore.toLocaleString('id-ID',{maximumFractionDigits:2}):'Belum dinilai')+' · '+fmt(r.aiCount)+' video dianalisis':(i===0?'Peringkat tertinggi':'Kontribusi '+label.toLowerCase()))+'</div></div><div style="font-size:22px;font-weight:850">'+fmt(r.value)+'</div></div>').join(''):'<div class="lead">Belum ada aktivitas pada periode ini.</div>')+
+          '<div class="small" style="margin-top:10px">Ranking Content Creator mengambil hasil RANKING FINAL CONTENT CREATOR dari Portal Content Creator (gabungan Skor AI, Penilaian QC, dan Hasil Bisnis), bukan total Score AI mentah. CS menggunakan Total Score dari Portal CS dan Sales menggunakan Closing. Walk-in dan Fasilitator tidak dimasukkan.</div>';
       }catch(e){body.innerHTML='<div class="lead"><b>Ranking gagal dimuat</b><div class="small">'+escP(e?.message||e)+'</div></div>';}
     };
     [region,metric,period].forEach(el=>el.addEventListener('change',renderRank));

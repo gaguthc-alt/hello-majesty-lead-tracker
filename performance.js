@@ -260,19 +260,15 @@
         const bounds=mode==='today'?localDayBounds():{start:monthStart(mode).toISOString(),end:monthEnd(mode).toISOString()};
         const [report,assignments]=await Promise.all([
           sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:bounds.start,p_end:bounds.end,p_creator:null}),
-          sb.from('content_creator_facilitator_assignments').select('facilitator_user_id,content_creator_name').eq('active',true)
+          sb.rpc('hm_management_facilitator_assignments_v1')
         ]);
         if(report.error)throw report.error;
         if(assignments.error)throw assignments.error;
         const detail=report.data||[];
         const links=assignments.data||[];
-        const ids=[...new Set(links.map(x=>x.facilitator_user_id).filter(Boolean))];
-        const prof=ids.length?await sb.from('team_profiles').select('user_id,name').in('user_id',ids):{data:[],error:null};
-        if(prof.error)throw prof.error;
-        const people=new Map((prof.data||[]).map(x=>[x.user_id,x.name]));
         const groups=new Map();
         links.forEach(x=>{
-          const id=x.facilitator_user_id,facilitator=people.get(id)||'Fasilitator';
+          const id=x.facilitator_user_id,facilitator=x.facilitator_name||'Fasilitator';
           if(!groups.has(id))groups.set(id,{id,name:facilitator,creators:new Set()});
           groups.get(id).creators.add(String(x.content_creator_name||'').trim());
         });

@@ -348,6 +348,48 @@
     const originalLabel=shareButton?.textContent||'📲 Share ke WhatsApp';
     if(shareButton){shareButton.disabled=true;shareButton.textContent='⏳ Menyiapkan laporan...';}
     try{
+    const activeRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
+    const isFacilitator=activeRoles.includes('FASILITATOR')||activeRoles.includes('FACILITATOR');
+    if(isFacilitator){
+      const day=localDayBounds();
+      const monthBounds={start:monthStart('month').toISOString(),end:monthEnd('month').toISOString()};
+      const [dayResult,monthResult]=await Promise.all([
+        sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:day.start,p_end:day.end,p_creator:null}),
+        sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:monthBounds.start,p_end:monthBounds.end,p_creator:null})
+      ]);
+      if(dayResult.error)throw dayResult.error;
+      if(monthResult.error)throw monthResult.error;
+      const summarize=rows=>{
+        const byCreator=new Map();
+        (rows||[]).forEach(r=>{
+          const creator=String(r.creator_name||'Tanpa nama').trim();
+          if(!byCreator.has(creator))byCreator.set(creator,{creator,wa:0,leads:0,csClaims:0,handovers:0,salesClaims:0,closings:0,cs:new Map(),sales:new Map()});
+          const x=byCreator.get(creator);x.wa++;
+          if(r.lead_id)x.leads++;
+          if(r.cs_claim_by){x.csClaims++;x.cs.set(String(r.cs_claim_by),(x.cs.get(String(r.cs_claim_by))||0)+1);}
+          if(r.handover_by)x.handovers++;
+          if(r.sales_claim_by){x.salesClaims++;x.sales.set(String(r.sales_claim_by),(x.sales.get(String(r.sales_claim_by))||0)+1);}
+          if(r.closing_at)x.closings++;
+        });
+        return [...byCreator.values()].sort((a,b)=>a.creator.localeCompare(b.creator,'id'));
+      };
+      const dayCreators=summarize(dayResult.data),monthCreators=summarize(monthResult.data);
+      const lines=(items)=>items.length?items.map(x=>{
+        const people=(m)=>[...m.entries()].sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+' '+fmt(v)).join(', ')||'—';
+        return '🎬 *'+x.creator+'*'+NL+'📲 WA Masuk: '+fmt(x.wa)+' | Leads: '+fmt(x.leads)+NL+
+          '👥 Claim CS: '+fmt(x.csClaims)+' ('+people(x.cs)+')'+NL+
+          '🤝 Handover: '+fmt(x.handovers)+NL+
+          '📥 Claim Sales: '+fmt(x.salesClaims)+' ('+people(x.sales)+')'+NL+
+          '🏆 Closing: '+fmt(x.closings);
+      }).join(NL+NL):'Belum ada aktivitas pada periode ini.';
+      const facilitatorMessage='📊 *LAPORAN PENGAWALAN LEADS — FASILITATOR*'+NL+
+        '📅 '+new Date().toLocaleDateString('id-ID')+NL+
+        '━━━━━━━━━━━━━━'+NL+'🗓️ *HARI INI*'+NL+lines(dayCreators)+NL+NL+
+        '📅 *BULAN BERJALAN — '+monthLabel('month').toUpperCase()+'*'+NL+lines(monthCreators)+NL+
+        '━━━━━━━━━━━━━━'+NL+'*Hello Majesty*'+NL+'*Built on Trust*';
+      window.location.assign('https://wa.me/?text='+encodeURIComponent(facilitatorMessage));
+      return;
+    }
     // Siapkan laporan terlebih dahulu, lalu navigasikan tab aktif langsung ke WhatsApp.
     // Menggunakan tab about:blank sering meninggalkan halaman kosong pada browser mobile/iOS.
     // Jalankan laporan bulanan dan harian berurutan agar tombol Share tidak memicu dua rangkaian query berat bersamaan.

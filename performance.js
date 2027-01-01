@@ -320,6 +320,31 @@
       cs:Number(r.cs_closing||0),sales:Number(r.total_closing||r.sales_closing||0),hunter:Number(r.hunter_closing||0)
     }));
     const month=normalize(monthRows),today=normalize(todayRows),NL=String.fromCharCode(10);
+    const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const todayDate=new Date(),todayStart=new Date(todayDate.getFullYear(),todayDate.getMonth(),todayDate.getDate()),todayEnd=new Date(todayDate.getFullYear(),todayDate.getMonth(),todayDate.getDate()+1);
+    const monthDate=monthStart('month'),monthEndDate=monthEnd('month');
+    const [creatorTodayResult,creatorMonthResult]=await Promise.all([
+      sb.rpc('hm_content_creator_attribution_team_period_v1',{p_start:dateKey(todayStart),p_end:dateKey(todayEnd)}),
+      sb.rpc('hm_content_creator_attribution_team_period_v1',{p_start:dateKey(monthDate),p_end:dateKey(monthEndDate)})
+    ]);
+    if(creatorTodayResult.error)throw creatorTodayResult.error;
+    if(creatorMonthResult.error)throw creatorMonthResult.error;
+    const creatorToday=creatorTodayResult.data||[],creatorMonth=creatorMonthResult.data||[];
+    const creatorActive=r=>Number(r.wa_count||0)+Number(r.lead_count||0)+Number(r.handover_count||0)+Number(r.claim_sales_count||0)+Number(r.closing_count||0)>0;
+    const creatorLines=rows=>{
+      const activeRows=rows.filter(creatorActive).sort((a,b)=>Number(b.closing_count||0)-Number(a.closing_count||0)||Number(b.lead_count||0)-Number(a.lead_count||0)||String(a.creator_name||'').localeCompare(String(b.creator_name||''),'id'));
+      if(!activeRows.length)return 'Belum ada aktivitas dari sumber Content Creator.'+NL;
+      return activeRows.map(r=>{
+        const wa=Number(r.wa_count||0),leads=Number(r.lead_count||0),handover=Number(r.handover_count||0),claimSales=Number(r.claim_sales_count||0),closing=Number(r.closing_count||0);
+        const ratio=(n,d)=>d>0?Math.round(n/d*100)+'%':'—';
+        return '🎬 *'+String(r.creator_name||'Tanpa nama')+'*'+NL+
+          '📲 WA Masuk: '+fmt(wa)+NL+
+          '👥 Leads: '+fmt(leads)+(wa?' ('+ratio(leads,wa)+' dari WA)':'')+NL+
+          '🤝 Handover: '+fmt(handover)+(leads?' ('+ratio(handover,leads)+' dari Leads)':'')+NL+
+          '📥 Claim Sales: '+fmt(claimSales)+NL+
+          '🏆 Closing: '+fmt(closing)+(claimSales?' ('+ratio(closing,claimSales)+' dari Claim Sales)':'');
+      }).join(NL+NL)+NL;
+    };
     const blank=()=>({leads:0,leadClosing:0,walkin:0,claim:0,handover:0,claimSales:0,cs:0,sales:0,hunter:0});
     const sum=rs=>rs.reduce((a,r)=>{['leads','leadClosing','walkin','claim','handover','claimSales','cs','sales','hunter'].forEach(k=>a[k]+=Number(r[k]||0));return a;},blank());
     const active=r=>r.leads||r.claim||r.handover||r.claimSales||r.leadClosing||r.walkin||r.cs||r.sales||r.hunter;
@@ -369,6 +394,9 @@
       message+='🏪 *'+outlet.toUpperCase()+'*'+NL+metrics(sum(rs))+NL+'👥 *RINCIAN PER ORANG*'+NL+personLines(rs)+NL;
     });
     message+='📊 *TOTAL SEMUA OUTLET — BULAN INI*'+NL+metrics(sum(month))+NL+
+      '━━━━━━━━━━━━━━'+NL+'🎬 *3. FUNNEL PER SUMBER CONTENT CREATOR*'+NL+NL+
+      '🗓️ *PERFORMA HARI INI*'+NL+creatorLines(creatorToday)+NL+
+      '📅 *AKUMULASI BULAN BERJALAN*'+NL+creatorLines(creatorMonth)+NL+
       '━━━━━━━━━━━━━━'+NL+'*Hello Majesty*'+NL+'*Management System*'+NL+'*Built on Trust*';
     const waUrl='https://wa.me/?text='+encodeURIComponent(message);
     window.location.assign(waUrl);

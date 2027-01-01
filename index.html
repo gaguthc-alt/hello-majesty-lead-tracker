@@ -2042,12 +2042,30 @@ async function openTeamCommission(selectedMonthStart){
  const previousMonthStart=monthKey(previousMonthDate);
  const monthStart=/^\d{4}-\d{2}-01$/.test(String(selectedMonthStart||''))?String(selectedMonthStart):currentMonthStart;
  const rp=v=>'Rp'+Math.round(Number(v||0)).toLocaleString('id-ID');
- const [r,profitRes]=await Promise.all([
-   personalSummary?Promise.resolve({data:[(()=>{const roles=personalSummary.roles||[],get=(...names)=>Number(roles.find(x=>names.includes(String(x.role||'')))?.commission||0);return {name,outlet:personalSummary.outlet||'',cs_commission:get('CS Handover'),cs_closing_commission:get('CS Closing'),sales_commission:get('Sales','Sales Closing'),freelance_internal_commission:get('Freelance Internal'),hunter_commission:get('Hunter'),checker_commission:get('Checker'),content_creator_commission:get('Content Creator'),facilitator_commission:get('Fasilitator','Facilitator')};})()],error:null}):sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart}),
-   sb.rpc('management_performance_sales',{p_start:new Date(monthStart).toISOString(),p_end:new Date(new Date(monthStart).setMonth(new Date(monthStart).getMonth()+1)).toISOString()})
- ]);
- if(r.error)throw new Error('Komisi Tim: '+r.error.message);
- if(profitRes.error)throw new Error('Laba Komisi Tim: '+profitRes.error.message);
+ // Buka panel lebih dulu agar tap pada kartu selalu memberi respons, termasuk saat RPC gagal.
+ $('mt').textContent='📊 Komisi Tim';
+ $('mb').innerHTML='<div class="box">⏳ Memuat laporan Komisi Tim…</div>';
+ $('modal').classList.remove('hidden');
+ if(!personalHost&&hmActiveMainMenu==='Komisi Tim'){
+   const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
+   if(panel&&body){if(title)title.textContent='📊 Komisi Tim';body.innerHTML='';const mb=document.getElementById('mb');while(mb&&mb.firstChild)body.appendChild(mb.firstChild);$('modal').classList.add('hidden');panel.style.removeProperty('display');panel.classList.remove('hidden');}
+ }
+ let r,profitRes;
+ try{
+   [r,profitRes]=await Promise.all([
+     personalSummary?Promise.resolve({data:[(()=>{const roles=personalSummary.roles||[],get=(...names)=>Number(roles.find(x=>names.includes(String(x.role||'')))?.commission||0);return {name,outlet:personalSummary.outlet||'',cs_commission:get('CS Handover'),cs_closing_commission:get('CS Closing'),sales_commission:get('Sales','Sales Closing'),freelance_internal_commission:get('Freelance Internal'),hunter_commission:get('Hunter'),checker_commission:get('Checker'),content_creator_commission:get('Content Creator'),facilitator_commission:get('Fasilitator','Facilitator')};})()],error:null}):sb.rpc('management_team_commission_report_v4_scoped',{p_month_start:monthStart}),
+     sb.rpc('management_performance_sales',{p_start:new Date(monthStart).toISOString(),p_end:new Date(new Date(monthStart).setMonth(new Date(monthStart).getMonth()+1)).toISOString()})
+   ]);
+   if(r.error)throw new Error('Komisi Tim: '+r.error.message);
+   if(profitRes.error)throw new Error('Laba Komisi Tim: '+profitRes.error.message);
+ }catch(loadError){
+   console.error('[HM] Komisi Tim gagal dimuat:',loadError);
+   const errorText=String(loadError?.message||loadError||'Terjadi kesalahan saat memuat laporan.').replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
+   const errorHtml='<div class="box" style="border:1px solid #fda29b;background:#fff7f6;color:#7a271a;padding:16px;border-radius:14px"><b>Komisi Tim belum dapat dimuat.</b><div style="margin-top:8px;font-size:13px;overflow-wrap:anywhere">'+errorText+'</div><button class="primary" type="button" style="margin-top:12px" onclick="window.openTeamCommission()">↻ Coba Lagi</button></div>';
+   const target=document.getElementById('hmMenuPanelBody');
+   if(!personalHost&&hmActiveMainMenu==='Komisi Tim'&&target)target.innerHTML=errorHtml;else $('mb').innerHTML=errorHtml;
+   return;
+ }
  const rawRows=r.data||[];
  const commissionMergeActive=monthStart>='2026-12-01';
  // Mulai Desember 2026, laporan operasional ditampilkan per area, bukan per outlet.

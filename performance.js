@@ -253,6 +253,29 @@
     const body=document.getElementById('perfBody'); if(!body)return;
     body.innerHTML='<div class="small">⏳ Memuat performa...</div>';
     try{
+      const viewerRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
+      const isManagementViewer=!!profile?.is_management||viewerRoles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
+      const isFacilitatorViewer=viewerRoles.includes('FACILITATOR')&&!isManagementViewer;
+      if(isFacilitatorViewer){
+        const bounds=mode==='today'?localDayBounds():{start:monthStart(mode).toISOString(),end:monthEnd(mode).toISOString()};
+        const result=await sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:bounds.start,p_end:bounds.end,p_creator:null});
+        if(result.error)throw result.error;
+        const detail=result.data||[];
+        const creators=[...new Set(detail.map(r=>String(r.creator_name||'').trim()).filter(Boolean))].sort();
+        const stages=['WA BELUM MENJADI LEAD','LEAD TERDAFTAR','CLAIM CS','HANDOVER','CLAIM SALES','CLOSING'];
+        const count=(name,status)=>detail.filter(r=>String(r.creator_name||'').trim()===name&&r.funnel_status===status).length;
+        let html='<style>.perf-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.perf-source-grid>div{background:#f8fafc;border-radius:10px;padding:10px;text-align:center}.perf-source-grid span{display:block;font-size:11px;color:#64748b}.perf-source-grid b{display:block;font-size:19px;margin-top:3px}@media(max-width:700px){.perf-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';
+        html+='<div class="box"><div class="row" style="justify-content:space-between"><b>🎯 PENGAWALAN FUNNEL SUMBER CONTENT CREATOR</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:6px">Menampilkan hanya sumber Content Creator yang ditugaskan kepada Anda. Pantau pergerakan dari WA masuk hingga closing.</div></div>';
+        creators.forEach(name=>{
+          html+='<div class="lead perf-person-card" style="margin-top:10px"><b style="font-size:17px">🎬 '+escP(name)+'</b><div class="perf-source-grid" style="margin-top:10px">';
+          stages.forEach(status=>{html+='<div><span>'+escP(status)+'</span><b>'+fmt(count(name,status))+'</b></div>';});
+          html+='</div></div>';
+        });
+        if(!creators.length)html+='<div class="lead" style="margin-top:10px">Belum ada aktivitas dari sumber Content Creator yang ditugaskan pada periode ini.</div>';
+        body.innerHTML=html;
+        lastPerformanceRows=[];
+        return;
+      }
       const rows=await getFunnel(mode);
       lastPerformanceRows=rows;
       let html='<style>.perf-list{display:block}.perf-person-card{border:1px solid #e5e7eb;background:#fff}.perf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.perf-grid>div{background:#f8fafc;border-radius:10px;padding:10px;text-align:center}.perf-grid span{display:block;font-size:11px;color:#64748b}.perf-grid b{display:block;font-size:19px;margin-top:3px}@media(max-width:900px){.perf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';

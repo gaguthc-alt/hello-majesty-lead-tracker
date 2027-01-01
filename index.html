@@ -7471,6 +7471,8 @@ function stockReportText(d){
  return t;
 }
 function hmOpenReportShare(reportText){
+ // Tutup panel menu putih yang membuka laporan sebelum menampilkan dialog lampiran.
+ if(typeof hmCloseMainMenu==='function')hmCloseMainMenu();
  const old=document.getElementById('hmReportShareOverlay');if(old)old.remove();
  const overlay=document.createElement('div');overlay.id='hmReportShareOverlay';
  overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:16px';

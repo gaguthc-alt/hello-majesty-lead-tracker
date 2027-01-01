@@ -279,7 +279,24 @@
         creators.forEach(name=>{
           html+='<div class="lead perf-person-card" style="margin-top:10px"><b style="font-size:17px">🎬 '+escP(name)+'</b><div class="perf-source-grid" style="margin-top:10px">';
           stages.forEach(status=>{html+='<div><span>'+escP(status)+'</span><b>'+fmt(count(name,status))+'</b></div>';});
-          html+='</div></div>';
+          html+='</div>';
+          const roleDefs=[
+            ['CS CLAIM',r=>r.cs_claim_by||r.wa_claim_by],
+            ['HANDOVER',r=>r.handover_by],
+            ['SALES CLAIM',r=>r.sales_claim_by],
+            ['CLOSING',r=>r.closing_by]
+          ];
+          html+='<div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0"><b style="font-size:13px">👥 KETERLIBATAN TIM</b><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">';
+          roleDefs.forEach(([role,getActor])=>{
+            const actors=new Map();
+            detail.filter(r=>String(r.creator_name||'').trim()===name).forEach(r=>{
+              const actor=String(getActor(r)||'').trim();
+              if(actor&&actor!=='-'&&actor.toLowerCase()!=='null')actors.set(actor,(actors.get(actor)||0)+1);
+            });
+            const names=[...actors.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([actor,total])=>escP(actor)+' ('+fmt(total)+')');
+            html+='<div style="background:#f8fafc;border-radius:9px;padding:9px"><span style="display:block;font-size:11px;color:#64748b">'+role+'</span><div style="font-size:13px;font-weight:600;margin-top:4px">'+(names.length?names.join(', '):'Belum ada aktivitas')+'</div></div>';
+          });
+          html+='</div></div></div>';
         });
         if(!creators.length)html+='<div class="lead" style="margin-top:10px">Belum ada aktivitas dari sumber Content Creator yang ditugaskan pada periode ini.</div>';
         body.innerHTML=html;

@@ -255,7 +255,7 @@
     try{
       const viewerRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
       const isManagementViewer=!!profile?.is_management||viewerRoles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
-      const isFacilitatorViewer=viewerRoles.includes('FACILITATOR')&&!isManagementViewer;
+      const isFacilitatorViewer=(viewerRoles.includes('FACILITATOR')||viewerRoles.includes('FASILITATOR'))&&!isManagementViewer;
       if(isFacilitatorViewer){
         const bounds=mode==='today'?localDayBounds():{start:monthStart(mode).toISOString(),end:monthEnd(mode).toISOString()};
         const result=await sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:bounds.start,p_end:bounds.end,p_creator:null});

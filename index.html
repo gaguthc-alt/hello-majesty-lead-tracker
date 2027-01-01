@@ -7724,8 +7724,9 @@ function hmShareSalesReportSummary(){
   return true;
  }).sort((a,b)=>new Date(a.sold_at)-new Date(b.sold_at));
  const sum=key=>filtered.reduce((s,r)=>s+Number(r[key]||0),0),money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+ const canViewProfit=!(typeof hmInventoryHasRole==='function'&&hmInventoryHasRole('MITRA STOCKIST'));
  const omzet=filtered.reduce((s,r)=>s+Number(r.sale_price||0)-Number(r.discount||0),0);
- const lines=['*REKAP PENJUALAN HELLO MAJESTY*','Periode: '+(period==='MONTH'?'Bulan Ini (1 s.d. hari ini)':'Hari Ini'),'Area: '+(area==='ALL'?'Semua Area':area),'Outlet: '+(outlet==='ALL'?'Semua Outlet':outlet),'','Total unit: *'+filtered.length+'*','Omzet: *'+money(omzet)+'*','Modal: *'+money(sum('cost'))+'*','Laba: *'+money(sum('gross_profit'))+'*','','*RINCIAN TRANSAKSI*'];
+ const lines=['*REKAP PENJUALAN HELLO MAJESTY*','Periode: '+(period==='MONTH'?'Bulan Ini (1 s.d. hari ini)':'Hari Ini'),'Area: '+(area==='ALL'?'Semua Area':area),'Outlet: '+(outlet==='ALL'?'Semua Outlet':outlet),'','Total unit: *'+filtered.length+'*','Omzet: *'+money(omzet)+'*',...(canViewProfit?['Modal: *'+money(sum('cost'))+'*','Laba: *'+money(sum('gross_profit'))+'*']:[]),'','*RINCIAN TRANSAKSI*'];
  filtered.forEach((r,i)=>lines.push((i+1)+'. '+(r.display_product||r.product_name||'Produk')+' — '+(r.outlet||'-')+' — '+money(Number(r.sale_price||0)-Number(r.discount||0))));
  if(!filtered.length)lines.push('Belum ada transaksi pada periode ini.');
  lines.push('','— *HELLO MAJESTY*','_Built on Trust._');
@@ -7736,7 +7737,7 @@ function hmShareSingleSalesTransaction(id){
  const r=(window.hmSalesReportRows||[]).find(x=>String(x.id)===String(id));
  if(!r)return alert('Transaksi tidak ditemukan. Muat ulang laporan.');
  const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
- const msg=['*REPORT PENJUALAN PER UNIT*','Produk: *'+(r.display_product||'-')+'*',r.display_product_details||'', 'Tanggal: '+new Date(r.sold_at).toLocaleString('id-ID'),'Area: '+(r.area||'-'),'Outlet penjualan: '+(r.outlet||'-'),'Lokasi stok: '+(r.display_stock_location||'-'),'Pemilik stok: '+(r.display_stock_owner||'-'),'Modal: '+money(r.cost),'Harga jual: '+money(Number(r.sale_price||0)-Number(r.discount||0)),'Laba: '+money(r.gross_profit),'Pembayaran: '+(r.display_payment_method||'-')+' / '+(r.display_payment_status||'-'),'Penerima pembayaran: '+(r.display_payment_receiver||'-'),'Fasilitator: '+(r.display_facilitator||'Tidak Ada'),'Content Creator: '+(r.display_content_creator||'Tidak Ada'),'CS: '+(r.display_cs||'Tidak Ada'),'Sales: '+(r.display_sales||'Tidak Ada'),'Sales Pendamping: '+(r.display_sales_invited||'Tidak Ada'),'Hunter: '+(r.display_hunter||'Tidak Ada'),'Checker: '+(r.display_checker||'Tidak Ada'),'— *HELLO MAJESTY*','_Built on Trust._'].filter(Boolean).join('\\n');
+ const msg=['*REPORT PENJUALAN PER UNIT*','Produk: *'+(r.display_product||'-')+'*',r.display_product_details||'', 'Tanggal: '+new Date(r.sold_at).toLocaleString('id-ID'),'Area: '+(r.area||'-'),'Outlet penjualan: '+(r.outlet||'-'),'Lokasi stok: '+(r.display_stock_location||'-'),'Pemilik stok: '+(r.display_stock_owner||'-'),...(canViewProfit?['Modal: '+money(r.cost)]:[]),'Harga jual: '+money(Number(r.sale_price||0)-Number(r.discount||0)),...(canViewProfit?['Laba: '+money(r.gross_profit)]:[]),'Pembayaran: '+(r.display_payment_method||'-')+' / '+(r.display_payment_status||'-'),'Penerima pembayaran: '+(r.display_payment_receiver||'-'),'Fasilitator: '+(r.display_facilitator||'Tidak Ada'),'Content Creator: '+(r.display_content_creator||'Tidak Ada'),'CS: '+(r.display_cs||'Tidak Ada'),'Sales: '+(r.display_sales||'Tidak Ada'),'Sales Pendamping: '+(r.display_sales_invited||'Tidak Ada'),'Hunter: '+(r.display_hunter||'Tidak Ada'),'Checker: '+(r.display_checker||'Tidak Ada'),'— *HELLO MAJESTY*','_Built on Trust._'].filter(Boolean).join('\\n');
  hmOpenReportShare(msg);
 }
 window.hmShareSingleSalesTransaction=hmShareSingleSalesTransaction;

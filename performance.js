@@ -349,7 +349,8 @@
     if(shareButton){shareButton.disabled=true;shareButton.textContent='⏳ Menyiapkan laporan...';}
     try{
     const activeRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
-    const isFacilitator=activeRoles.includes('FASILITATOR')||activeRoles.includes('FACILITATOR');
+    const isManagementViewer=!!profile?.is_management||activeRoles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
+    const isFacilitator=!isManagementViewer&&(activeRoles.includes('FASILITATOR')||activeRoles.includes('FACILITATOR'));
     if(isFacilitator){
       const day=localDayBounds();
       const monthBounds={start:monthStart('month').toISOString(),end:monthEnd('month').toISOString()};

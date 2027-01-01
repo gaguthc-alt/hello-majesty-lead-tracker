@@ -863,7 +863,7 @@ window.openFinanceSection=async function(section){
       let rewardRows=[];
       try{
         let rq=window.sb.from('monthly_outlet_targets').select('outlet,target_scope,wa_target,qualified_target,closing_target,nominal_target,bonus_label,bonus_amount').eq('month_start',startDate);
-        rq=rq.eq('target_scope',startDate<'2027-01-01'?'REGION':'OUTLET');
+        rq=rq.eq('target_scope','REGION');
         if(profile?.outlet && !profile?.is_management)rq=rq.eq('outlet',profile.outlet);
         const rr=await rq;
         if(rr.error)throw rr.error;

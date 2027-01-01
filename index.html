@@ -5735,11 +5735,11 @@ window.hmRunStockistJournalReclass = async function(){
    ]],
    ['📊','KINERJA & TARGET',[
      ['🏪','Target Area','Target & progres outlet','hmOpenTargetOutlet()'],
-     ['📊','Laporan Performa','Leads, handover & closing per anggota tim','openPerformance()'],
      ['🏆','Ranking Individu','Peringkat kontribusi CS, Sales & Walk-in','hmOpenIndividualRankingInline()'],
      ['🔎','Konversi Tim','Rasio Leads → Handover → Closing per wilayah','hmOpenTeamConversionInline()']
    ]],
    ['📑','LAPORAN',[
+     ['📊','Laporan Performa','Leads, handover & closing per anggota tim','openPerformance()'],
      ['📅','Penjualan Hari Ini','Laporan penjualan outlet hari ini → WhatsApp','hmShareFacilitatorToday()'],
      ['📊','Penjualan Bulan Ini','Laporan penjualan outlet bulan berjalan → WhatsApp','hmShareFacilitatorMonth()'],
      ['📦','Stock READY','Daftar stok READY sesuai cakupan outlet → WhatsApp','hmShareFacilitatorStock()']
@@ -5904,8 +5904,7 @@ window.hmRunStockistJournalReclass = async function(){
    }
    if(((isAtmaditaAccount || stockistUser) && ['PUSAT PERSEDIAAN','KOORDINASI ANTARUNIT BISNIS'].includes(g[1]) || (!mg && !developer && g[1]==='KOORDINASI ANTARUNIT BISNIS')) && !allowed.length)return '';
    // KINERJA & TARGET: tim biasa hanya melihat item yang benar-benar diizinkan lewat cards.
-   // Jangan tampilkan seluruh grup hanya karena Target Area tersedia; Laporan Performa
-   // tetap khusus Management, Developer, dan Divisi/Fasilitator yang punya izin eksplisit.
+   // Target Area dan Laporan Performa mengikuti izin masing-masing; Laporan Performa berada di grup LAPORAN.
    if(g[1]==='KINERJA & TARGET' && !mg && !developer && !isDivisiAccount){
      allowed=g[2].filter(item=>cards.some(x=>x[1]===item[1]) || (facilitator && item[1]==='Laporan Performa'));
    }
@@ -5917,7 +5916,7 @@ window.hmRunStockistJournalReclass = async function(){
    if(g[1]==='KINERJA & TARGET' && !mg && !developer && !isDivisiAccount){
      allowed=allowed.filter(item=>item[1]!=='Pengaturan Target Organisasi');
    }
-   // Laporan Performa hanya ditampilkan di grup KINERJA & TARGET.
+   // Laporan Performa berada di grup LAPORAN.
    // Fungsi inventory utama wajib tampil dengan urutan yang sama seperti menu utama.
    if(inventoryAccess && g[1]==='INVENTORY & STOCK'){
      if((mg||developer)&&!cards.some(x=>x[1]==='Persetujuan Mutasi Stok')){

@@ -23,7 +23,7 @@ function switchTab(which){const isReport=which==='report',isActivity=which==='ac
 async function loadBuzzTargets(){
  const {data:targetRows,error:targetError}=await sb.from('buzz_creator_targets').select('creator_name,wa_masuk_target,leads_target,updated_at').order('creator_name');
  if(targetError)throw new Error('Target Buzz: '+targetError.message);
- const {data:attribution,error:attributionError}=await sb.rpc('hm_content_creator_attribution_team_v1');
+ const {data:attribution,error:attributionError}=await sb.rpc('hm_content_creator_attribution_team_period_v1',{p_start:monthKey,p_end:monthEnd.getFullYear()+'-'+String(monthEnd.getMonth()+1).padStart(2,'0')+'-'+String(monthEnd.getDate()).padStart(2,'0')});
  if(attributionError)throw new Error('Pencapaian Target Buzz: '+attributionError.message);
  const names=['Aca Buzz','Brian Buzz','Eka Buzz','Hanin Buzz'],norm=v=>String(v||'').trim().toLowerCase(),actualByName=new Map((attribution||[]).map(x=>[norm(x.creator_name),x])),targetByName=new Map((targetRows||[]).map(x=>[norm(x.creator_name),x]));
  const rows=names.map(name=>targetByName.get(norm(name))).filter(Boolean).filter(x=>canManageBuzzTargets||canViewAllBuzzTargets||norm(x.creator_name)===norm(profile?.name));

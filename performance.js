@@ -383,9 +383,8 @@
 
   window.hmOpenIndividualRanking=async function(){
     const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
-    const rawRoles=typeof getActiveRoles==='function'?getActiveRoles():[];
-    const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('FASILITATOR')||rawRole==='FASILITATOR'||rawRole.includes('MANAGEMENT');
-    if(!allowed){alert('Ranking Individu hanya tersedia untuk Management dan Facilitator.');return;}
+    const allowed=!!profile?.active || !!profile?.user_id || !!window.currentUser || roles.length>0;
+    if(!allowed){alert('Silakan login dengan akun anggota tim Hello Majesty yang aktif.');return;}
     // Buka melalui mekanisme panel inline yang sama dengan Laporan Performa.
     // Menu utama memakai hmMenuPanel; membuka #performance langsung di workspace
     // membuat panel putih kosong pada mobile.

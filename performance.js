@@ -263,7 +263,17 @@
         const detail=result.data||[];
         const creators=[...new Set(detail.map(r=>String(r.creator_name||'').trim()).filter(Boolean))].sort();
         const stages=['WA BELUM MENJADI LEAD','LEAD TERDAFTAR','CLAIM CS','HANDOVER','CLAIM SALES','CLOSING'];
-        const count=(name,status)=>detail.filter(r=>String(r.creator_name||'').trim()===name&&r.funnel_status===status).length;
+        // KPI are independent indicators, not mutually exclusive funnel buckets.
+        // A conversation can be claimed by CS and still not have a registered Lead.
+        const stageMatch={
+          'WA BELUM MENJADI LEAD':r=>!r.lead_id,
+          'LEAD TERDAFTAR':r=>!!r.lead_id,
+          'CLAIM CS':r=>!!r.cs_claim_by,
+          'HANDOVER':r=>!!r.handover_by,
+          'CLAIM SALES':r=>!!r.sales_claim_by,
+          'CLOSING':r=>!!r.closing_at
+        };
+        const count=(name,status)=>detail.filter(r=>String(r.creator_name||'').trim()===name&&stageMatch[status](r)).length;
         let html='<style>.perf-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.perf-source-grid>div{background:#f8fafc;border-radius:10px;padding:10px;text-align:center}.perf-source-grid span{display:block;font-size:11px;color:#64748b}.perf-source-grid b{display:block;font-size:19px;margin-top:3px}@media(max-width:700px){.perf-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';
         html+='<div class="box"><div class="row" style="justify-content:space-between"><b>🎯 PENGAWALAN FUNNEL SUMBER CONTENT CREATOR</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:6px">Menampilkan hanya sumber Content Creator yang ditugaskan kepada Anda. Pantau pergerakan dari WA masuk hingga closing.</div></div>';
         creators.forEach(name=>{

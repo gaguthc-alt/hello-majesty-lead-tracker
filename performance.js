@@ -53,14 +53,15 @@
       map[k].omzet+=Number(r.sale_price||0)-Number(r.discount||0);
     });
     if(canViewProfit){
-      // Laba Bali tetap memakai jurnal lokal outlet Plaza.
-      // Laba Jatim dibaca langsung dari Accurate agar empat akun margin konsinyasi
-      // tidak bergantung pada journal_lines lokal yang belum tentu tersinkron.
+      // Laba Bali dan Jatim dibaca langsung dari Accurate.
+      // Bali memakai akun margin Plaza (410105); Jatim menjumlahkan empat akun margin konsinyasi.
       const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const startDate=dateKey(start);
       const endDate=dateKey(new Date(end.getFullYear(),end.getMonth(),end.getDate()-1));
       const outlets=[
-        {card:'Hello Majesty Bali',sources:[{outlet:'Majesty Plaza iPhone'}]},
+        {card:'Hello Majesty Bali',sources:[
+          {outlet:'Majesty Plaza iPhone',accurateAccountNo:'410105'}
+        ]},
         {card:'Hello Majesty Jatim',sources:[
           {outlet:'Majesty Refill Phone',accurateAccountNo:'410201'},
           {outlet:'Majesty Space',accurateAccountNo:'410301'},
@@ -68,9 +69,6 @@
           {outlet:'Majesty Store',accurateAccountNo:'410303'}
         ]}
       ];
-      const bali=await sb.rpc('profit_loss_totals',{p_start_date:startDate,p_end_date:endDate,p_outlet:'Majesty Plaza iPhone'});
-      if(bali.error)throw bali.error;
-      const baliProfit=Number(bali.data?.[0]?.net_profit||0);
       const fmtDate=value=>{const parts=value.split('-');return parts[2]+'/'+parts[1]+'/'+parts[0];};
       const accurateResult=await sb.functions.invoke('accurate-sync',{body:{
         action:'get_accurate_pl_account_amount',
@@ -82,16 +80,22 @@
       if(accurateData?.ok!==true)throw new Error(accurateData?.accurate_error||accurateData?.error||'Data laba rugi Accurate tidak tersedia.');
       const plRows=Array.isArray(accurateData.response?.d)?accurateData.response.d:[];
       if(!plRows.length)throw new Error('Accurate tidak mengirim rincian akun laba rugi untuk periode '+startDate+' s/d '+endDate+'.');
-      const jatimSources=outlets.find(x=>x.card==='Hello Majesty Jatim').sources;
-      const values=jatimSources.map(source=>{
-        const row=plRows.find(x=>String(x?.accountNo||'').trim()===source.accurateAccountNo&&!x.isParent);
-        if(!row)throw new Error('Akun Accurate '+source.accurateAccountNo+' ('+source.outlet+') tidak ditemukan pada laporan laba rugi.');
-        const amount=Number(row.amount);
-        if(!Number.isFinite(amount))throw new Error('Nominal akun Accurate '+source.accurateAccountNo+' tidak valid.');
-        return {outlet:source.outlet,accurateAccountNo:source.accurateAccountNo,profit:amount};
-      });
-      const jatimProfit=values.reduce((sum,row)=>sum+row.profit,0);
-      console.info('[HM] Target Area profit sources',{period:{startDate,endDate},bali:{outlet:'Majesty Plaza iPhone',profit:baliProfit},jatim:values,profit:jatimProfit,source:accurateData.source});
+      const readAccurateSources=card=>{
+        const region=outlets.find(x=>x.card===card);
+        if(!region)throw new Error('Konfigurasi akun Accurate untuk '+card+' tidak ditemukan.');
+        return region.sources.map(source=>{
+          const row=plRows.find(x=>String(x?.accountNo||'').trim()===source.accurateAccountNo&&!x.isParent);
+          if(!row)throw new Error('Akun Accurate '+source.accurateAccountNo+' ('+source.outlet+') tidak ditemukan pada laporan laba rugi.');
+          const amount=Number(row.amount);
+          if(!Number.isFinite(amount))throw new Error('Nominal akun Accurate '+source.accurateAccountNo+' tidak valid.');
+          return {outlet:source.outlet,accurateAccountNo:source.accurateAccountNo,profit:amount};
+        });
+      };
+      const baliValues=readAccurateSources('Hello Majesty Bali');
+      const jatimValues=readAccurateSources('Hello Majesty Jatim');
+      const baliProfit=baliValues.reduce((sum,row)=>sum+row.profit,0);
+      const jatimProfit=jatimValues.reduce((sum,row)=>sum+row.profit,0);
+      console.info('[HM] Target Area profit sources',{period:{startDate,endDate},bali:baliValues,profitBali:baliProfit,jatim:jatimValues,profitJatim:jatimProfit,source:accurateData.source});
       map['Hello Majesty Bali']={...(map['Hello Majesty Bali']||{units:0,omzet:0}),profit:baliProfit};
       map['Hello Majesty Jatim']={...(map['Hello Majesty Jatim']||{units:0,omzet:0}),profit:jatimProfit};
     }

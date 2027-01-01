@@ -798,7 +798,12 @@ window.openFinanceSection=async function(section){
     const legacyModal=document.getElementById('modal');
     if(legacyModal){legacyModal.classList.add('hidden');legacyModal.style.display='none';}
     if(title)title.textContent='💰 Komisi Tim';
+    // Restore visibility even if a previous menu close left inline display:none.
     panel.classList.remove('hidden');
+    panel.style.removeProperty('display');
+    panel.style.setProperty('display','block','important');
+    panel.style.setProperty('visibility','visible','important');
+    panel.style.setProperty('opacity','1','important');
     body.classList.remove('hidden');
     body.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-width:0!important;min-height:180px!important;height:auto!important;max-height:none!important;overflow:visible!important;flex:1 1 auto!important;padding:12px!important;box-sizing:border-box!important;background:#f8fafc!important;color:#24364b!important;';
     body.innerHTML='<div id="hmPayrollLoading" style="display:block!important;visibility:visible!important;min-height:90px;padding:18px;border:1px solid #dbe3ed;border-radius:14px;background:#fff;color:#344054">⏳ Menyiapkan Komisi Tim…</div>';

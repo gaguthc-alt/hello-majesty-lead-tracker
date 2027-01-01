@@ -90,7 +90,7 @@
     if(!from||!to||from===to)return;
     const btn=[...document.querySelectorAll('#hmMenuPanelBody button')].find(b=>String(b.getAttribute('onclick')||'').includes("hmDoMutasi('"+id+"'"));
     if(btn?.disabled)return;
-    const stockCheck=await sb.from('stock_units').select('id,product_id,source_type,partner_name,ownership_entity,supplier,imei_1,imei_2,eid,cost,asking_price,color,grade,battery_health').eq('id',id).maybeSingle();
+    const stockCheck=await sb.from('stock_units').select('id,product_id,source_type,partner_name,ownership_entity,supplier,imei_1,imei_2,cost,asking_price,color,grade,battery_health').eq('id',id).maybeSingle();
     if(stockCheck.error)throw stockCheck.error;
     if(!stockCheck.data)throw new Error('Data stok tidak ditemukan.');
     const isStockist=['STOCKIST','MAJESTY_CELL','MAJESTY_GADGET','MAJESTY_STORE'].includes(String(stockCheck.data.source_type||'').trim().toUpperCase());
@@ -112,7 +112,7 @@
         'Penginput: '+requester+'\\n'+
         'Produk: '+(product.product||'Produk')+(product.variant?' — '+product.variant:'')+(stock.color?' — '+stock.color:'')+'\\n'+
         'IMEI: '+(stock.imei_1||'-')+'\\n'+
-        'IMEI 2/EID: '+(stock.imei_2||stock.eid||'-')+'\\n'+
+        'IMEI 2/EID: '+(stock.imei_2||'-')+'\\n'+
         'Modal: '+money(stock.cost)+'\\n'+
         'Lokasi asal: '+from+'\\n'+
         'Outlet tujuan: '+to+'\\n'+

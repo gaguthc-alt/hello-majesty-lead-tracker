@@ -7232,7 +7232,7 @@ async function openTargetSettings(){
    if(error)throw error;
    const rows=data||[];
    list.innerHTML=defaults.map((base,i)=>{
-    const row=rows.find(x=>String(x.outlet)===base.outlet)||{};
+    const row=rows.find(x=>String(x.outlet)===base.outlet)||{nominal_target:base.outlet==='Hello Majesty Jatim'?22000000:0};
     const v=key=>Number(row[key]||0);
     return '<div class="box" style="margin-top:12px;border:1px solid #d0d5dd">'+
      '<h3 style="margin:0 0 8px">🏢 '+esc(base.label)+'</h3>'+

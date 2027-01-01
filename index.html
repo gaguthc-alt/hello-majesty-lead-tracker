@@ -48,7 +48,7 @@ window.hmOpenBrochuresInline=window.hmOpenBrochuresInline||async function(){
   await window.openBrochures();
   body.replaceChildren(...Array.from(mb.childNodes));
   modal.classList.add('hidden');
-  panel.classList.remove('hidden');
+  panel.style.removeProperty('display');panel.classList.remove('hidden');
   panel.style.zIndex='1200';
 };
 </script><script>
@@ -1935,7 +1935,7 @@ async function hmGetStockListAccess(){
 async function hmOpenOutgoingStockList(){
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
  if(!panel||!body)return;let access;try{access=await hmGetStockListAccess();}catch(e){alert('Tidak dapat memeriksa hak akses Admin Outlet.');return;}if(!access.allowed){alert('Menu Daftar Barang Keluar hanya untuk Management dan Admin Outlet yang ditugaskan.');return;}
- title.textContent='📤 Daftar Barang Keluar';panel.classList.remove('hidden');body.innerHTML='<div class="box">Memuat barang keluar…</div>';panel.scrollIntoView({behavior:'smooth',block:'start'});
+ title.textContent='📤 Daftar Barang Keluar';panel.style.removeProperty('display');panel.classList.remove('hidden');body.innerHTML='<div class="box">Memuat barang keluar…</div>';panel.scrollIntoView({behavior:'smooth',block:'start'});
  try{
   const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;if(!db)throw new Error('Koneksi database belum siap.');
   let sr=db.from('stock_units').select('id,product_id,outlet,imei_1,imei_2,color,grade,battery_health,condition,completeness,minus,cost,asking_price,status,sold_at,sold_price,partner_name,source_type').eq('status','SOLD');if(!access.management)sr=sr.or(access.outlets.map(v=>'outlet.ilike.'+String(v).replace(/[(),]/g,'')).join(','));sr=await sr.order('sold_at',{ascending:false,nullsFirst:false}).limit(500);
@@ -1963,7 +1963,7 @@ async function hmOpenReceivedStockList(){
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
  if(!panel||!body)return;
  let access;try{access=await hmGetStockListAccess();}catch(e){alert('Tidak dapat memeriksa hak akses Admin Outlet.');return;}if(!access.allowed){alert('Menu Daftar Barang Masuk hanya untuk Management dan Admin Outlet yang ditugaskan.');return;}
- title.textContent='🗂️ Daftar Barang Masuk';panel.classList.remove('hidden');body.innerHTML='<div class="box">Memuat daftar barang masuk…</div>';panel.scrollIntoView({behavior:'smooth',block:'start'});
+ title.textContent='🗂️ Daftar Barang Masuk';panel.style.removeProperty('display');panel.classList.remove('hidden');body.innerHTML='<div class="box">Memuat daftar barang masuk…</div>';panel.scrollIntoView({behavior:'smooth',block:'start'});
  try{
   const db=(typeof sb!=='undefined'&&sb)?sb:window.sb;if(!db)throw new Error('Koneksi database belum siap.');
   let sr=db.from('stock_units').select('id,product_id,outlet,imei_1,imei_2,color,grade,battery_health,condition,completeness,minus,supplier,source_type,cost,asking_price,status,received_at,received_source_note,partner_name');if(!access.management)sr=sr.or(access.outlets.map(v=>'outlet.ilike.'+String(v).replace(/[(),]/g,'')).join(','));sr=await sr.order('received_at',{ascending:false}).limit(500);
@@ -2162,7 +2162,7 @@ async function openTeamCommission(selectedMonthStart){
      const mb=document.getElementById('mb');
      while(mb&&mb.firstChild)body.appendChild(mb.firstChild);
      $('modal').classList.add('hidden');
-     panel.classList.remove('hidden');
+     panel.style.removeProperty('display');panel.classList.remove('hidden');
      requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
    }
  }
@@ -2497,7 +2497,7 @@ async function openTeamCommissionDetails(encodedName,personalSummary=null,person
  document.addEventListener('click',window.hmTeamCommissionClickHandler);
  if(hmActiveMainMenu==='Komisi Tim'){
    const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
-   if(panel&&body){if(title)title.textContent='🔎 Rincian Komisi • '+name;body.innerHTML='';const mb=document.getElementById('mb');while(mb&&mb.firstChild)body.appendChild(mb.firstChild);$('modal').classList.add('hidden');panel.classList.remove('hidden');}
+   if(panel&&body){if(title)title.textContent='🔎 Rincian Komisi • '+name;body.innerHTML='';const mb=document.getElementById('mb');while(mb&&mb.firstChild)body.appendChild(mb.firstChild);$('modal').classList.add('hidden');panel.style.removeProperty('display');panel.classList.remove('hidden');}
  }
 }
 async function openCommission(){
@@ -2950,9 +2950,9 @@ async function hmOpenInventoryApprovalDirect(){
  const isCellStockist=currentRoles.includes('MITRA STOCKIST')||currentRoles.includes('ADMIN FINANCE MAJESTY CELL');
  const myOutlet=String(profile?.outlet||'').trim().toUpperCase();
  const mayOpenApproval=currentManagement||isFacilitator||isCellStockist;
- if(!mayOpenApproval){title.textContent='🔔 Persetujuan Barang Masuk (0)';panel.classList.remove('hidden');body.innerHTML='<div class="box" style="text-align:center"><div style="font-size:28px">🔒</div><b>Akun ini tidak memiliki akses persetujuan barang masuk.</b></div>';panel.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ if(!mayOpenApproval){title.textContent='🔔 Persetujuan Barang Masuk (0)';panel.style.removeProperty('display');panel.classList.remove('hidden');body.innerHTML='<div class="box" style="text-align:center"><div style="font-size:28px">🔒</div><b>Akun ini tidak memiliki akses persetujuan barang masuk.</b></div>';panel.scrollIntoView({behavior:'smooth',block:'start'});return;}
  title.textContent='🔔 Persetujuan Barang Masuk';
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  body.innerHTML='<div class="box"><b>Memuat data Barang Masuk…</b></div>';
  panel.scrollIntoView({behavior:'smooth',block:'start'});
  try{
@@ -3040,7 +3040,7 @@ function hmResetMainMenuButtonLabels(){
        const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
        if(panel&&body){
          body.innerHTML='<div class="box" style="color:#b42318"><b>Finance gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||ex)+'</div></div>';
-         panel.classList.remove('hidden');
+         panel.style.removeProperty('display');panel.classList.remove('hidden');
          panel.scrollIntoView({behavior:'smooth',block:'start'});
        }else alert('Finance gagal dibuka: '+(ex?.message||ex));
      });
@@ -3068,7 +3068,7 @@ function hmResetMainMenuButtonLabels(){
        const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
        if(panel&&body){
          body.innerHTML='<div class="box" style="color:#b42318"><b>Barang Masuk gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||ex)+'</div><button class="secondary" style="margin-top:10px" onclick="window.openReceiveStock()">Coba Lagi</button></div>';
-         panel.classList.remove('hidden');
+         panel.style.removeProperty('display');panel.classList.remove('hidden');
          panel.scrollIntoView({behavior:'smooth',block:'start'});
        }else alert('Barang Masuk gagal dibuka: '+(ex?.message||ex));
      });
@@ -3089,7 +3089,7 @@ function hmResetMainMenuButtonLabels(){
      }).catch(ex=>{
        console.error('[HM] '+menuTitle+' gagal dibuka:',ex);
        const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
-       if(panel&&body){if(title)title.textContent='⚠️ '+menuTitle;body.innerHTML='<div class="box" style="color:#b42318"><b>'+esc(menuTitle)+' gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div></div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+       if(panel&&body){if(title)title.textContent='⚠️ '+menuTitle;body.innerHTML='<div class="box" style="color:#b42318"><b>'+esc(menuTitle)+' gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
        else alert(menuTitle+' gagal dibuka: '+(ex?.message||ex));
      });
    },true);
@@ -3168,7 +3168,7 @@ if(!window.__hmStockistClickCapture){
     })().catch(ex=>{
      console.error('[HM] Persetujuan Barang Masuk single-click gagal:',ex);
      const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),pt=document.getElementById('hmMenuPanelTitle');
-     if(panel&&body){if(pt)pt.textContent='⚠️ Persetujuan Barang Masuk';body.innerHTML='<div class="box"><b>Persetujuan Barang Masuk gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+     if(panel&&body){if(pt)pt.textContent='⚠️ Persetujuan Barang Masuk';body.innerHTML='<div class="box"><b>Persetujuan Barang Masuk gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
      else alert('Persetujuan Barang Masuk gagal dibuka: '+(ex?.message||ex));
     }).finally(()=>{window.__hmApprovalOpenPromise=null;});
    }
@@ -3185,7 +3185,7 @@ if(!window.__hmStockistClickCapture){
    Promise.resolve().then(()=>typeof window.openReceiveStock==='function'?run():hmLoadModule('inventory').then(run)).catch(ex=>{
     console.error('[HM] Ajukan Barang Masuk Unit Bisnis gagal:',ex);
     const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),pt=document.getElementById('hmMenuPanelTitle');
-    if(panel&&body){if(pt)pt.textContent='⚠️ Ajukan Barang Masuk Unit Bisnis';body.innerHTML='<div class="box"><b>Ajukan Barang Masuk Unit Bisnis gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+    if(panel&&body){if(pt)pt.textContent='⚠️ Ajukan Barang Masuk Unit Bisnis';body.innerHTML='<div class="box"><b>Ajukan Barang Masuk Unit Bisnis gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
     else alert('Ajukan Barang Masuk Unit Bisnis gagal dibuka: '+(ex?.message||ex));
    });
    return;
@@ -3216,6 +3216,7 @@ function hmCloseMainMenu(){
  const panel=document.getElementById('hmMenuPanel');
  if(panel){
   panel.classList.add('hidden');
+  panel.style.setProperty('display','none','important');
   const body=document.getElementById('hmMenuPanelBody');
   if(body)body.innerHTML='';
  }
@@ -3254,11 +3255,11 @@ function hmMoveViewsInline(key){
   node.classList.remove('hidden');
   hmInlineMoved.push({node,placeholder});
  });
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
 }
 function hmOpenTradeInline(){
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
- if(!panel||!body)return; panel.classList.remove('hidden');
+ if(!panel||!body)return; panel.style.removeProperty('display');panel.classList.remove('hidden');
  const title=document.getElementById('hmMenuPanelTitle'); if(title)title.textContent='🔄 Form Tukar Tambah';
  body.innerHTML='<div class="box"><h3 style="margin-top:0">📱 FORM DATA TUKAR TAMBAH</h3>'+
  '<div style="font-weight:700;margin-bottom:12px">HELLO MAJESTY</div>'+
@@ -3294,7 +3295,7 @@ function hmOpenTradeInline(){
 function hmOpenFollowupTemplateInline(){
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
  if(!panel||!body)return;
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  const title=document.getElementById('hmMenuPanelTitle'); if(title)title.textContent='💬 Template Follow-up';
  const templates=[
   ['konsultasi','🟢 Setelah Konsultasi','Follow-up customer setelah konsultasi'],
@@ -3324,7 +3325,7 @@ function sendFollowupTemplateWA(type){
 function hmOpenSellPhoneInline(){
  const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
  if(!panel||!body)return;
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  const title=document.getElementById('hmMenuPanelTitle'); if(title)title.textContent='📱 Form Jual HP';
  body.innerHTML='<div class="box"><h3 style="margin-top:0">📱 FORM DATA JUAL HP</h3>'+
  '<div style="font-weight:700;margin-bottom:12px">HELLO MAJESTY</div>'+
@@ -3497,7 +3498,7 @@ async function hmMainMenuClick(title,fn,actionKey){
     while(mb.firstChild)panelBody.appendChild(mb.firstChild);
    }
    modal.classList.add('hidden');
-   panel.classList.remove('hidden');
+   panel.style.removeProperty('display');panel.classList.remove('hidden');
   }
   hmMoveViewsInline(route);
   // Follow-up dan Perlu Perhatian juga wajib memakai panel Menu Utama.
@@ -3541,7 +3542,7 @@ async function hmOpenTargetOutlet(){
     hmInlineMoved.push({node:e,placeholder});
   }
   e.classList.remove('hidden');
-  panel.classList.remove('hidden');
+  panel.style.removeProperty('display');panel.classList.remove('hidden');
   if(modal)modal.classList.add('hidden');
   if(typeof renderTargetBoard==='function') await renderTargetBoard();
 }
@@ -3561,7 +3562,7 @@ async function hmOpenPerformanceInline(){
    hmInlineMoved.push({node,placeholder});
  }
  node.classList.remove('hidden');
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  if(modal)modal.classList.add('hidden');
  if(typeof window.openPerformance!=='function')throw new Error('Modul Laporan Performa belum siap.');
  await window.openPerformance();
@@ -3579,7 +3580,7 @@ async function hmOpenTeamConversionInline(){
  const modal=document.getElementById('modal');
  if(!panel||!body)throw new Error('Panel Menu Utama belum siap.');
  if(title)title.textContent='🔎 Konversi Tim';
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  if(modal)modal.classList.add('hidden');
  body.innerHTML='<div class="small">⏳ Memuat konversi tim…</div>';
  await hmRenderHomePerformance();
@@ -3606,7 +3607,7 @@ async function hmOpenContentPerformance(){
     hmInlineMoved.push({node,placeholder});
   }
   node.classList.remove('hidden');
-  panel.classList.remove('hidden');
+  panel.style.removeProperty('display');panel.classList.remove('hidden');
   const modal=document.getElementById('modal');
   if(modal)modal.classList.add('hidden');
   node.innerHTML='<div class="small">⏳ Memuat Pencapaian Content Creator...</div>';
@@ -3902,7 +3903,7 @@ async function hmOpenBrochuresInline(){
  body.innerHTML='';
  while(mb.firstChild)body.appendChild(mb.firstChild);
  modal.classList.add('hidden');
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  panel.style.zIndex='1200';
  requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
 }
@@ -4076,7 +4077,7 @@ async function hmOpenLeadNewInline(){
     '<button id="hm_saveLeadBtn" class="success" type="button">Simpan Lead</button>';
   document.getElementById('hm_saveLeadBtn').onclick=saveLead;
   if(modal)modal.classList.add('hidden');
-  panel.classList.remove('hidden');
+  panel.style.removeProperty('display');panel.classList.remove('hidden');
   setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}),20);
 }
 function hmOpenFollowupInline(mode){
@@ -4093,7 +4094,7 @@ function hmOpenFollowupInline(mode){
  body.innerHTML='<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">'+heading+'</h3><div class="small" style="margin-top:4px">Customer POTENSIAL yang masih aktif, sesuai PIC dan jadwal follow-up.</div></div><button class="secondary" type="button" onclick="hmCloseMainMenu()">← Kembali</button></div></div>'+
  (cards||'<div class="small">Tidak ada customer pada daftar ini. 👍</div>');
  if(modal)modal.classList.add('hidden');
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
 }
 function hmOpenCustomerDatabase(){
@@ -4101,7 +4102,7 @@ function hmOpenCustomerDatabase(){
  if(!panel||!body)throw new Error('Panel Menu Utama belum siap.');
  if(title)title.textContent='👤 Database Customer';
  body.innerHTML='<div class="box" style="color:#1f2937!important;background:#fff!important"><h3 style="margin-top:0;color:#111827!important">👤 DATABASE CUSTOMER</h3><div class="small" style="margin-bottom:12px;color:#374151!important">Database customer untuk menyimpan informasi pelanggan. Modul ini dipisahkan dari Lead Tracker agar data pelanggan lebih terstruktur.</div><div style="padding:14px;border:1px solid #d1d5db;border-radius:12px;background:#f9fafb;color:#1f2937!important"><b style="color:#111827!important">🔒 Akses Terbatas</b><div class="small" style="margin-top:5px;color:#374151!important">Akses database mengikuti hak akses akun yang berlaku.</div></div><div style="margin-top:14px;color:#111827!important"><b style="color:#111827!important">Data yang akan disimpan</b><ul style="line-height:1.8;margin-top:6px;color:#374151!important"><li style="color:#374151!important">Nama customer</li><li style="color:#374151!important">No. WhatsApp</li><li style="color:#374151!important">Alamat</li><li style="color:#374151!important">Riwayat pembelian</li><li style="color:#374151!important">Minat produk</li><li style="color:#374151!important">Outlet</li><li style="color:#374151!important">PIC / Sales terakhir</li><li style="color:#374151!important">Catatan customer</li></ul></div><div class="small" style="margin-top:12px;color:#374151!important">Struktur database customer akan dibuat terpisah dari Lead agar data customer tidak tercampur dengan proses penjualan.</div></div>';
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
 }
 
@@ -5124,7 +5125,7 @@ window.hmOpenStockistSummary=async function(){
   const modal=document.getElementById('modal');if(modal){modal.classList.add('hidden');modal.style.display='none';}
   const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),title=document.getElementById('hmMenuPanelTitle');
   if(!panel||!body||!window.sb){alert('Panel atau koneksi database belum siap. Refresh aplikasi lalu coba lagi.');return;}
-  if(title)title.textContent='📦 Ringkasan Stok Unit Bisnis';panel.classList.remove('hidden');
+  if(title)title.textContent='📦 Ringkasan Stok Unit Bisnis';panel.style.removeProperty('display');panel.classList.remove('hidden');
   body.innerHTML='<div class="box">Memuat ringkasan seluruh unit bisnis...</div>';
   try{
     const {data:summaryRows,error}=await window.sb.rpc('get_stockist_summary_rows');
@@ -6003,7 +6004,7 @@ window.hmRunStockistJournalReclass = async function(){
        hmSetMainMenuButtonOpen(title);
        const panel=document.getElementById('hmMenuPanel');
        const body=document.getElementById('hmMenuPanelBody');
-       if(panel&&body){panel.classList.remove('hidden');if(body)body.innerHTML='<div class="box">⏳ Memuat Umur Stock...</div>';}
+       if(panel&&body){panel.style.removeProperty('display');panel.classList.remove('hidden');if(body)body.innerHTML='<div class="box">⏳ Memuat Umur Stock...</div>';}
        void (async()=>{
          if(typeof window.openStockAgeReport!=='function'){
            let loader=window.__hmInventoryModulePromise;
@@ -6020,7 +6021,7 @@ window.hmRunStockistJournalReclass = async function(){
          await window.openStockAgeReport();
        })().catch(ex=>{
          console.error('[HM] Umur Stock gagal dibuka:',ex);
-         if(panel&&body){body.innerHTML='<div class="box" style="color:#b42318"><b>Umur Stock gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.classList.remove('hidden');}
+         if(panel&&body){body.innerHTML='<div class="box" style="color:#b42318"><b>Umur Stock gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');}
          else alert('Umur Stock gagal dibuka: '+(ex?.message||ex));
        });
        return;
@@ -6042,7 +6043,7 @@ window.hmRunStockistJournalReclass = async function(){
        void openSharingProfit().catch(ex=>{
          console.error('[HM] Sharing Profit gagal dibuka:',ex);
          const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),titleEl=document.getElementById('hmMenuPanelTitle');
-         if(panel&&body){if(titleEl)titleEl.textContent='🤝 Sharing Profit Unit Bisnis';body.innerHTML='<div class="box"><h3>Sharing Profit gagal dibuka</h3><p>'+esc(ex?.message||'Terjadi kesalahan')+'</p><button type="button" class="secondary" onclick="location.reload()">Muat Ulang</button></div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+         if(panel&&body){if(titleEl)titleEl.textContent='🤝 Sharing Profit Unit Bisnis';body.innerHTML='<div class="box"><h3>Sharing Profit gagal dibuka</h3><p>'+esc(ex?.message||'Terjadi kesalahan')+'</p><button type="button" class="secondary" onclick="location.reload()">Muat Ulang</button></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
          else alert('Sharing Profit gagal dibuka: '+(ex?.message||'Terjadi kesalahan'));
        });
        return;
@@ -6063,7 +6064,7 @@ window.hmRunStockistJournalReclass = async function(){
          if(panel&&body){
            if(titleEl)titleEl.textContent='⚠️ Ajukan Barang Masuk Unit Bisnis';
            body.innerHTML='<div class="box" style="color:#b42318"><b>Ajukan Barang Masuk gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="location.reload()">Muat ulang aplikasi</button></div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
            panel.scrollIntoView({behavior:'smooth',block:'start'});
          }else alert('Ajukan Barang Masuk gagal dibuka: '+(ex?.message||ex));
        });
@@ -6094,7 +6095,7 @@ window.hmRunStockistJournalReclass = async function(){
          const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
          if(panel&&body){
            body.innerHTML='<div style="padding:10px;color:#b42318"><b>Persetujuan Barang Masuk gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||'Terjadi kesalahan')+'</div></div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
            panel.scrollIntoView({behavior:'smooth',block:'start'});
          }else alert('Persetujuan Barang Masuk gagal dibuka: '+(ex?.message||'Terjadi kesalahan'));
        });
@@ -6128,7 +6129,7 @@ window.hmRunStockistJournalReclass = async function(){
          if(panel&&body){
            if(titleEl)titleEl.textContent='🚶 Persetujuan Walk-In';
            body.innerHTML='<div style="padding:14px;color:#b42318"><b>Persetujuan Walk-In gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||'Terjadi kesalahan')+'</div><button class="secondary" onclick="window.openWalkinApprovals&&window.openWalkinApprovals()">Coba Lagi</button></div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
            panel.scrollIntoView({behavior:'smooth',block:'start'});
          }else alert('Persetujuan Walk-In gagal dibuka: '+(ex?.message||'Terjadi kesalahan'));
        });
@@ -6149,7 +6150,7 @@ window.hmRunStockistJournalReclass = async function(){
          const body=document.getElementById('hmMenuPanelBody');
          if(panel&&body){
            body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Brosur: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
          }
        });
        return;
@@ -6215,7 +6216,7 @@ window.hmRunStockistJournalReclass = async function(){
        const panel=document.getElementById('hmMenuPanel');
        const body=document.getElementById('hmMenuPanelBody');
        if(!panel||!body){alert('Panel Kinerja Divisi belum siap.');return;}
-       panel.classList.remove('hidden');
+       panel.style.removeProperty('display');panel.classList.remove('hidden');
         panel.style.width='min(calc(100vw - 32px), 1220px)'; panel.style.maxWidth='calc(100vw - 32px)'; panel.style.height='calc(100vh - 24px)'; panel.style.maxHeight='calc(100vh - 24px)'; panel.style.margin='12px auto';
         body.style.maxHeight='calc(100vh - 112px)'; body.style.overflowY='auto';
        body.innerHTML='';
@@ -6228,7 +6229,7 @@ window.hmRunStockistJournalReclass = async function(){
        })().catch(ex=>{
          console.error('[HM] Menu divisi gagal dibuka:',title,ex);
          body.innerHTML='<div class="box" style="color:#b42318"><b>'+esc(title)+' gagal dibuka</b><p>'+esc(ex?.message||'Terjadi kesalahan')+'</p></div>';
-         panel.classList.remove('hidden');
+         panel.style.removeProperty('display');panel.classList.remove('hidden');
        });
        return;
      }
@@ -6240,7 +6241,7 @@ window.hmRunStockistJournalReclass = async function(){
        const panel=document.getElementById('hmMenuPanel');
        const body=document.getElementById('hmMenuPanelBody');
        if(!panel||!body){alert('Panel Kinerja Divisi belum siap.');return;}
-       panel.classList.remove('hidden');
+       panel.style.removeProperty('display');panel.classList.remove('hidden');
         panel.style.width='min(96vw, 1400px)'; panel.style.maxWidth='96vw'; panel.style.height='calc(100vh - 24px)'; panel.style.maxHeight='calc(100vh - 24px)'; panel.style.margin='12px auto';
         body.style.maxHeight='calc(100vh - 112px)'; body.style.overflowY='auto';
        body.innerHTML='<div class="box">Memuat Kinerja Divisi…</div>';
@@ -6254,7 +6255,7 @@ window.hmRunStockistJournalReclass = async function(){
        void openKinerja().catch(ex=>{
          console.error('[HM] Kinerja Divisi gagal dibuka:',ex);
          body.innerHTML='<div class="box" style="color:#b42318"><b>Kinerja Divisi gagal dibuka</b><p>'+esc(ex?.message||'Terjadi kesalahan')+'</p><button type="button" class="secondary" onclick="window.hmOpenKinerjaDivisi()">Coba lagi</button></div>';
-         panel.classList.remove('hidden');
+         panel.style.removeProperty('display');panel.classList.remove('hidden');
          panel.scrollIntoView({behavior:'smooth',block:'start'});
        });
        return;
@@ -6286,14 +6287,14 @@ window.hmRunStockistJournalReclass = async function(){
          const m=action.match(/^openAccountingModule\("([^"]+)"\)$/);
          if(!m)throw new Error('Tujuan Accounting tidak valid.');
          await openAccountingModule(m[1]);
-         panel.classList.remove('hidden');
+         panel.style.removeProperty('display');panel.classList.remove('hidden');
          requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
        }).catch(ex=>{
          console.error('[HM] Accounting gagal dibuka:',title,ex);
          const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
          if(panel&&body){
            body.innerHTML='<div style="padding:10px;color:#b42318"><b>'+esc(title)+' gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||'Terjadi kesalahan')+'</div></div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
          }
        });
        return;
@@ -6308,7 +6309,7 @@ window.hmRunStockistJournalReclass = async function(){
          if(panel){
            const pt=document.getElementById('hmMenuPanelTitle');
            if(pt)pt.textContent='🎯 Target & Performa';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
            requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
          }
        }).catch(ex=>{
@@ -6316,7 +6317,7 @@ window.hmRunStockistJournalReclass = async function(){
          const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
          if(panel&&body){
            body.innerHTML='<div style="padding:10px;color:#b42318"><b>Gagal membuka Target & Performa</b><div style="margin-top:6px">'+esc(ex?.message||'Terjadi kesalahan')+'</div></div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
          }
        });
        return;
@@ -6365,7 +6366,7 @@ window.hmRunStockistJournalReclass = async function(){
              while(mb.firstChild)panelBody.appendChild(mb.firstChild);
            }
            modal.classList.add('hidden');
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
          }
          if(isSalesReport && panelTitle)panelTitle.textContent='📊 Report Penjualan';
          panel?.classList.remove('hidden');
@@ -6376,7 +6377,7 @@ window.hmRunStockistJournalReclass = async function(){
          const body=document.getElementById('hmMenuPanelBody');
          if(panel&&body){
            body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka '+esc(title)+': '+esc(ex?.message||'Terjadi kesalahan')+'</div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
          }
        });
        return;
@@ -6392,7 +6393,7 @@ window.hmRunStockistJournalReclass = async function(){
        }).catch(ex=>{
          console.error('[HM] Umur Stock gagal dibuka:',ex);
          const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),titleEl=document.getElementById('hmMenuPanelTitle');
-         if(panel&&body){if(titleEl)titleEl.textContent='⚠️ Umur Stock';body.innerHTML='<div class="box" style="color:#b42318"><b>Umur Stock gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+         if(panel&&body){if(titleEl)titleEl.textContent='⚠️ Umur Stock';body.innerHTML='<div class="box" style="color:#b42318"><b>Umur Stock gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
          else alert('Umur Stock gagal dibuka: '+(ex?.message||ex));
        });
        return;
@@ -6407,7 +6408,7 @@ window.hmRunStockistJournalReclass = async function(){
          });
          if(typeof window.openStockOutReport!=='function')throw new Error('Fungsi Laporan Stock Keluar tidak tersedia.');
          return window.openStockOutReport();
-       }).catch(ex=>{console.error('[HM] Laporan Stock Keluar gagal dibuka:',ex);const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Laporan Stock Keluar: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.classList.remove('hidden');}});
+       }).catch(ex=>{console.error('[HM] Laporan Stock Keluar gagal dibuka:',ex);const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Laporan Stock Keluar: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.style.removeProperty('display');panel.classList.remove('hidden');}});
        return;
      }
      // LAPORAN FINANCE CELL: pastikan modul Finance termuat lalu buka.
@@ -6429,7 +6430,7 @@ window.hmRunStockistJournalReclass = async function(){
        }).catch(ex=>{
          console.error('[HM] Dashboard Inventory Mitra gagal dibuka:',ex);
          const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
-         if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Dashboard Inventory Mitra: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.classList.remove('hidden');}
+         if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Dashboard Inventory Mitra: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.style.removeProperty('display');panel.classList.remove('hidden');}
        });
        return;
      }
@@ -6461,7 +6462,7 @@ window.hmRunStockistJournalReclass = async function(){
        }).catch(ex=>{
          console.error('[HM] Persetujuan barang masuk gagal dibuka:',ex);
          const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
-         if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Persetujuan Barang Masuk: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.classList.remove('hidden');}
+         if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Persetujuan Barang Masuk: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.style.removeProperty('display');panel.classList.remove('hidden');}
        });
        return;
      }
@@ -6475,7 +6476,7 @@ window.hmRunStockistJournalReclass = async function(){
        }).catch(ex=>{
          console.error('[HM] Persetujuan Walk-In gagal dibuka:',ex);
          const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody');
-         if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Persetujuan Walk-In: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.classList.remove('hidden');}
+         if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Persetujuan Walk-In: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.style.removeProperty('display');panel.classList.remove('hidden');}
          else alert('Persetujuan Walk-In gagal dibuka: '+(ex?.message||'Terjadi kesalahan'));
        });
        return;
@@ -6501,15 +6502,15 @@ window.hmRunStockistJournalReclass = async function(){
              if(panelTitle)panelTitle.textContent=mt?.textContent||'🤝 Kewajiban Majesty Cell';
              if(panelBody){panelBody.innerHTML='';while(mb.firstChild)panelBody.appendChild(mb.firstChild);}
              modal.classList.add('hidden');
-             panel.classList.remove('hidden');
+             panel.style.removeProperty('display');panel.classList.remove('hidden');
            }
-           if(panel){panel.classList.remove('hidden');requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));}
+           if(panel){panel.style.removeProperty('display');panel.classList.remove('hidden');requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));}
          })
          .catch(ex=>{
            console.error('[HM] Pengelolaan Unit Bisnis gagal dibuka:',ex);
            const panel=document.getElementById('hmMenuPanel');
            const body=document.getElementById('hmMenuPanelBody');
-           if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Kewajiban Cell: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.classList.remove('hidden');}
+           if(panel&&body){body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Kewajiban Cell: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';panel.style.removeProperty('display');panel.classList.remove('hidden');}
            else alert('Pengelolaan Unit Bisnis gagal dibuka: '+(ex?.message||'Terjadi kesalahan'));
          });
        return;
@@ -6536,7 +6537,7 @@ window.hmRunStockistJournalReclass = async function(){
            const body=document.getElementById('hmMenuPanelBody');
            if(panel&&body){
              body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Finance: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';
-             panel.classList.remove('hidden');
+             panel.style.removeProperty('display');panel.classList.remove('hidden');
              requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
            }else{
              alert('Finance gagal dibuka: '+(ex?.message||'Terjadi kesalahan'));
@@ -6560,7 +6561,7 @@ window.hmRunStockistJournalReclass = async function(){
          const body=document.getElementById('hmMenuPanelBody');
          if(panel&&body){
            body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Lead Baru: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
          }
        });
        return;
@@ -6597,9 +6598,9 @@ async function hmOpenCriticalMainMenu(title,action){
         while(mb.firstChild)panelBody.appendChild(mb.firstChild);
       }
       modal.classList.add('hidden');
-      panel.classList.remove('hidden');
+      panel.style.removeProperty('display');panel.classList.remove('hidden');
     }
-    if(panel)panel.classList.remove('hidden');
+    if(panel)panel.style.removeProperty('display');panel.classList.remove('hidden');
     requestAnimationFrame(()=>panel?.scrollIntoView({behavior:'smooth',block:'start'}));
   }catch(ex){
     console.error('[HM] Critical menu gagal dibuka:',key,ex);
@@ -6607,7 +6608,7 @@ async function hmOpenCriticalMainMenu(title,action){
     const body=document.getElementById('hmMenuPanelBody');
     if(panel&&body){
       body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka '+esc(key)+': '+esc(ex?.message||'Terjadi kesalahan')+'</div>';
-      panel.classList.remove('hidden');
+      panel.style.removeProperty('display');panel.classList.remove('hidden');
     }else{
       throw ex;
     }
@@ -6628,7 +6629,7 @@ window.hmOpenCriticalMainMenu=hmOpenCriticalMainMenu;
        const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),pt=document.getElementById('hmMenuPanelTitle');
        if(!panel||!body){alert('Panel menu belum siap. Muat ulang aplikasi lalu coba lagi.');return;}
        if(pt)pt.textContent='🤝 Sharing Profit Unit Bisnis';
-       panel.classList.remove('hidden');
+       panel.style.removeProperty('display');panel.classList.remove('hidden');
        panel.style.width='min(96vw, 1400px)';panel.style.maxWidth='96vw';panel.style.height='calc(100vh - 24px)';panel.style.maxHeight='calc(100vh - 24px)';panel.style.margin='12px auto';
        body.innerHTML='<div class="box">Memuat Sharing Profit Unit Bisnis…</div>';
        void (async()=>{
@@ -6646,7 +6647,7 @@ window.hmOpenCriticalMainMenu=hmOpenCriticalMainMenu;
        })().catch(ex=>{
          console.error('[HM] Sharing Profit gagal dibuka:',ex);
          body.innerHTML='<div class="box"><b>Sharing Profit gagal dibuka</b><p>'+esc(ex?.message||'Terjadi kesalahan')+'</p><button type="button" class="secondary" onclick="location.reload()">Muat ulang aplikasi</button></div>';
-         panel.classList.remove('hidden');
+         panel.style.removeProperty('display');panel.classList.remove('hidden');
        });
        return;
      }
@@ -6669,7 +6670,7 @@ window.hmOpenCriticalMainMenu=hmOpenCriticalMainMenu;
          const body=document.getElementById('hmMenuPanelBody');
          if(panel&&body){
            body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka '+esc(title)+': '+esc(ex?.message||'Terjadi kesalahan')+'</div>';
-           panel.classList.remove('hidden');
+           panel.style.removeProperty('display');panel.classList.remove('hidden');
          }
        });
        return;
@@ -6683,7 +6684,7 @@ window.hmOpenCriticalMainMenu=hmOpenCriticalMainMenu;
        const panel=document.getElementById('hmMenuPanel');
        const body=document.getElementById('hmMenuPanelBody');
        if(!panel||!body){alert('Panel menu belum siap.');return;}
-       panel.classList.remove('hidden');
+       panel.style.removeProperty('display');panel.classList.remove('hidden');
        panel.style.width='min(96vw, 1400px)';
        panel.style.maxWidth='96vw';
        panel.style.height='calc(100vh - 24px)';
@@ -6707,7 +6708,7 @@ window.hmOpenCriticalMainMenu=hmOpenCriticalMainMenu;
        })().catch(ex=>{
          console.error('[HM] Menu divisi gagal dibuka:',title,ex);
          body.innerHTML='<div class="box" style="color:#b42318"><b>'+esc(title)+' gagal dibuka</b><p>'+esc(ex?.message||'Terjadi kesalahan')+'</p></div>';
-         panel.classList.remove('hidden');
+         panel.style.removeProperty('display');panel.classList.remove('hidden');
        });
        return;
      }
@@ -6736,7 +6737,7 @@ window.hmOpenCriticalMainMenu=hmOpenCriticalMainMenu;
            const body=document.getElementById('hmMenuPanelBody');
            if(panel&&body){
              body.innerHTML='<div style="padding:10px;color:#b42318">Gagal membuka Brosur: '+esc(ex?.message||'Terjadi kesalahan')+'</div>';
-             panel.classList.remove('hidden');
+             panel.style.removeProperty('display');panel.classList.remove('hidden');
            }
          });
        }else{
@@ -8653,7 +8654,7 @@ window.hmOpenWalkinFromLink=async function(){
    await window.openWalkinApprovals(stockUnitId);
    // Hapus query hanya setelah menu berhasil dibuka.
    window.history.replaceState({},document.title,window.location.pathname);
- }catch(e){console.error('[HM] auto open Walk-In:',e);setTimeout(()=>{const b=document.getElementById('hmMenuPanelBody');const panel=document.getElementById('hmMenuPanel');if(b&&panel){b.innerHTML='<div class="box" style="color:#b42318">Gagal membuka Persetujuan Walk-In: '+String(e?.message||e).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div>';panel.classList.remove('hidden');}},100);}
+ }catch(e){console.error('[HM] auto open Walk-In:',e);setTimeout(()=>{const b=document.getElementById('hmMenuPanelBody');const panel=document.getElementById('hmMenuPanel');if(b&&panel){b.innerHTML='<div class="box" style="color:#b42318">Gagal membuka Persetujuan Walk-In: '+String(e?.message||e).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div>';panel.style.removeProperty('display');panel.classList.remove('hidden');}},100);}
 };
 if(document.readyState==='complete')setTimeout(window.hmOpenWalkinFromLink,300);
 else window.addEventListener('load',function(){setTimeout(window.hmOpenWalkinFromLink,500);},{once:true});
@@ -9463,7 +9464,7 @@ async function showNeedsAttention(){
  if(!panel||!body)throw new Error('Panel Menu Utama belum siap.');
  if(title)title.textContent='🔴 Perlu Perhatian';
  const root=body;
- panel.classList.remove('hidden');
+ panel.style.removeProperty('display');panel.classList.remove('hidden');
  root.innerHTML='<div class="box"><div class="row" style="justify-content:space-between"><h3>🔴 Perlu Perhatian</h3><button class="secondary" type="button" onclick="hmCloseMainMenu()">← Kembali</button></div><div class="small">Memeriksa chat, SLA Sales, handover, dan masa aktif percakapan…</div></div>';
  const now=Date.now(), day=86400000, items=[];
  const add=(key,conversation,reason,when,lead)=>{
@@ -9812,7 +9813,7 @@ function hmEnsureAccountingDetailPanel(){
   host.classList.remove('hidden');
   const modal=document.getElementById('modal');
   if(modal)modal.classList.add('hidden');
-  panel.classList.remove('hidden');
+  panel.style.removeProperty('display');panel.classList.remove('hidden');
   return host;
 }
 window.testAccurateNeracaPreview=async function(){
@@ -10364,7 +10365,7 @@ window.hmOpenInventoryFeature=function(feature){
  if(panel&&body){
    if(heading)heading.textContent=title;
    body.innerHTML='<div class="box"><h3 style="margin-top:0">'+title+'</h3><div class="small">Menu sudah tersedia di Inventory & Stock. Modul detail ini akan digunakan untuk proses '+title.replace(/^[^ ]+ /,'').toLowerCase()+'.</div></div>';
-   panel.classList.remove('hidden');
+   panel.style.removeProperty('display');panel.classList.remove('hidden');
    requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}));
    return;
  }

@@ -4785,7 +4785,7 @@ function renderRoleHome(){
    add('🤝','Lead Handover','Qualified/Potensial → handover & share ke Sales','hmOpenLeadHandover()');
    add('🔔','Perlu Perhatian','Follow-up yang harus segera ditindaklanjuti','showNeedsAttention()');
    add('🔎','Pencarian Lead','Cari lead berdasarkan ID, nama, WhatsApp, kebutuhan, outlet, atau status','openLeadSearch()');
-   add('📊','Laporan Penjualan','Hasil penjualan seluruh outlet','openInventorySection(\'sales\')');
+   add('📊','Rekap Penjualan','Hasil penjualan seluruh outlet','openInventorySection(\'sales\')');
    add('📋','Closing Saya','Semua closing saya: Lead, Walk-In & Closing Stock','openMyClosings()');
    add('🔄','Form Tukar Tambah','Form tukar tambah','hmOpenTradeInline()');
    add('📱','Form Jual HP','Kirim form jual HP ke customer','hmOpenSellPhoneInline()');
@@ -4860,7 +4860,7 @@ function renderRoleHome(){
    add('📦','Product & Stock','Produk siap dijual','openInventorySection(\'stock\')');
    add('📋','Closing Saya','Semua closing saya: Lead, Walk-In & Closing Stock','openMyClosings()');
    add('🎬','Pencapaian Content Creator','Pencapaian Content Creator','hmOpenContentPerformance()');
-   add('📊','Laporan Penjualan','Hasil penjualan','openInventorySection(\'sales\')');
+   add('📊','Rekap Penjualan','Hasil penjualan','openInventorySection(\'sales\')');
    add('🔎','Search Lead','Cari & kelola lead','openLeadSearch()');
    add('🤖','Tanya AI','Bantuan sales','openAI()');
    add('💰','Komisi Saya','Komisi pribadi bulan ini & sebelumnya','openCommission()');
@@ -4920,7 +4920,7 @@ function renderRoleHome(){
  // Semua akun Mitra Stockist mengikuti aturan yang sama tanpa pengecualian nama.
  if(!mg && !stockistUser){
    add('🏪','Target Area','Target & progres outlet','hmOpenTargetOutlet()');
-   add('📊','Laporan Penjualan','Hasil penjualan','openInventorySection(\'sales\')');
+   add('📊','Rekap Penjualan','Hasil penjualan','openInventorySection(\'sales\')');
    add('🔄','Form Tukar Tambah','Form tukar tambah','hmOpenTradeInline()');
    add('📱','Form Jual HP','Kirim form jual HP ke customer','hmOpenSellPhoneInline()');
    add('💬','Template Follow-up','Template follow-up customer','hmOpenFollowupTemplateInline()');
@@ -4944,7 +4944,7 @@ function renderRoleHome(){
  // Menu operasional bersama tidak boleh hilang hanya karena role utama akun bukan SALES.
  if(!mg && !stockistUser && (hunter || checker || technician)){
    add('📦','Product & Stock','Stok READY yang dapat ditawarkan sesuai penugasan','openInventorySection(\'stock\')');
-   add('📊','Laporan Penjualan','Hasil penjualan yang menjadi ruang kerja tim','openInventorySection(\'sales\')');
+   add('📊','Rekap Penjualan','Hasil penjualan yang menjadi ruang kerja tim','openInventorySection(\'sales\')');
    add('💰','Komisi Saya','Komisi pribadi berdasarkan seluruh peran aktif','openCommission()');
    add('⚡','Quick Action','Akses cepat pekerjaan utama','hmOpenQuickAction()');
    add('🤖','Tanya AI','Bantuan operasional Hello Majesty','openAI()');
@@ -4974,7 +4974,7 @@ function renderRoleHome(){
    add('📦','Product & Stock','Produk siap dijual','openInventorySection(\'stock\')');
    if(sales)add('📋','Closing Saya','Semua closing saya: Lead, Walk-In & Closing Stock','openMyClosings()');
    add('🎬','Pencapaian Content Creator','Pencapaian Content Creator','hmOpenContentPerformance()');
-   add('📊','Laporan Penjualan','Hasil penjualan','openInventorySection(\'sales\')');
+   add('📊','Rekap Penjualan','Hasil penjualan','openInventorySection(\'sales\')');
    add('🔎','Search Lead','Cari & kelola lead','openLeadSearch()');
    add('🤖','Tanya AI','Bantuan CS & Sales','openAI()');
    add('💰','Komisi Saya','Komisi pribadi bulan ini & sebelumnya','openCommission()');
@@ -5877,8 +5877,8 @@ window.hmRunStockistJournalReclass = async function(){
    let allowed=(forceVisible || isAccountingGroup || g[1]==='KINERJA DIVISI') ? g[2] : g[2].filter(item=>cards.some(x=>x[1]===item[1]));
    // CS juga berhak melihat Laporan Penjualan. Visibilitas data tetap dibatasi
    // oleh RPC dan outlet profil, bukan dengan menyembunyikan menu berdasarkan role Sales.
-   if(g[1]==='SALES & PENJUALAN' && cs && !allowed.some(item=>item[1]==='Laporan Penjualan')){
-     const salesReportItem=g[2].find(item=>item[1]==='Laporan Penjualan');
+   if(g[1]==='SALES & PENJUALAN' && cs && !allowed.some(item=>item[1]==='Rekap Penjualan')){
+     const salesReportItem=g[2].find(item=>item[1]==='Rekap Penjualan');
      if(salesReportItem)allowed=[salesReportItem,...allowed];
    }
    // Jangan biarkan filter role lain menyembunyikan lima menu inti dari anggota tim non-Mitra Stockist.

@@ -94,8 +94,17 @@
               return activeSession.access_token;
             }
           }catch(_e){}
-          console.warn('[HM] refresh token rejected:',data?.message||data?.msg||data?.error_description||res.status);
-          throw new Error('Sesi login sudah berakhir atau perlu login ulang. Silakan login kembali.');
+          const authError=String(data?.error||data?.code||'').toLowerCase();
+          const authMessage=String(data?.message||data?.msg||data?.error_description||'');
+          const confirmedInvalid=authError==='invalid_grant' ||
+            /invalid.*refresh|refresh.*(expired|revoked|not found)|refresh token.*invalid|refresh token.*expired/i.test(authMessage);
+          console.warn('[HM] refresh token rejected:',authMessage||authError||res.status);
+          if(confirmedInvalid){
+            throw new Error('Refresh token tidak valid atau sudah dicabut. Silakan login kembali.');
+          }
+          // HTTP 5xx, rate limit, dan respons tidak terklasifikasi bukan bukti
+          // bahwa pengguna logout. Pertahankan sesi untuk percobaan pemulihan berikutnya.
+          throw new Error('Sesi masih disimpan, tetapi server belum berhasil memperbarui login. Coba muat ulang saat koneksi stabil.');
         }
         activeSession={
           ...activeSession,
@@ -408,7 +417,7 @@
       // Jangan menjalankan dashboard dengan access token lama setelah refresh gagal.
       // Simpan sesi bila gangguan jaringan bersifat sementara agar bisa dicoba lagi.
       const msg=String(ex?.message||ex);
-      const invalidRefresh=/invalid.*refresh|refresh.*(expired|revoked|not found)|refresh token.*invalid/i.test(msg);
+      const invalidRefresh=/refresh token tidak valid|invalid.*refresh|refresh.*(expired|revoked|not found)|refresh token.*invalid/i.test(msg);
       if(invalidRefresh){
         try{localStorage.removeItem('hm_auth_session');activeSession=null;}catch(_e){}
       }
@@ -421,8 +430,8 @@
         if(roleHome)roleHome.classList.add('hidden');
         const err=el('loginErr');
         if(err)err.textContent=invalidRefresh
-          ?'Sesi sudah dicabut atau kedaluwarsa. Silakan login kembali.'
-          :'Sesi belum dapat dipulihkan karena koneksi/server. Periksa internet lalu tekan LOGIN untuk mencoba lagi.';
+          ?'Sesi sudah dicabut atau refresh token tidak valid. Silakan login kembali.'
+          :'Sesi login masih disimpan. Pemulihan sementara gagal karena koneksi/server. Muat ulang halaman saat koneksi stabil untuk mencoba kembali.';
       }catch(_e){}
       return false;
     }

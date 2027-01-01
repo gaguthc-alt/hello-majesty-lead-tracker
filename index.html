@@ -7549,7 +7549,11 @@ async function shareFacilitatorReport(period,withStock){
    let profitActual=0;
    const profitRes=await sb.rpc('facilitator_sales_report_rows',{p_start:startISO,p_end:endISO,p_outlet:d.outlet||null});
    if(profitRes.error)throw profitRes.error;
-   const profitMonthBefore=await sb.rpc('facilitator_sales_profit_total',{p_start:new Date(monthStartUTC).toISOString(),p_end:new Date(dayStartUTC).toISOString(),p_outlet:d.outlet||null});
+   // Pada tanggal 1, periode awal bulan sampai awal hari ini berdurasi nol.
+   // Jangan panggil RPC dengan p_start === p_end karena fungsi menolak rentang kosong.
+   const profitMonthBefore=monthStartUTC<dayStartUTC
+     ? await sb.rpc('facilitator_sales_profit_total',{p_start:new Date(monthStartUTC).toISOString(),p_end:new Date(dayStartUTC).toISOString(),p_outlet:d.outlet||null})
+     : {data:0,error:null};
    if(profitMonthBefore.error)throw profitMonthBefore.error;
    const profitToday=await sb.rpc('facilitator_sales_profit_total',{p_start:new Date(dayStartUTC).toISOString(),p_end:new Date(tomorrowStartUTC).toISOString(),p_outlet:d.outlet||null});
    if(profitToday.error)throw profitToday.error;
@@ -7591,11 +7595,15 @@ async function shareFacilitatorReport(period,withStock){
    Object.values(financeMap).forEach(code=>{
      financeStats[code]={beforeCount:0,beforeAmount:0,todayCount:0,todayAmount:0};
    });
-   const financeBeforeRes=await sb.rpc('facilitator_sales_finance_summary',{
-     p_start:new Date(monthStartUTC).toISOString(),
-     p_end:new Date(dayStartUTC).toISOString(),
-     p_outlet:d.outlet||null
-   });
+   // Pada tanggal 1 belum ada transaksi sebelum hari ini di bulan berjalan.
+   // Gunakan daftar kosong agar tidak mengirim rentang waktu nol ke RPC.
+   const financeBeforeRes=monthStartUTC<dayStartUTC
+     ? await sb.rpc('facilitator_sales_finance_summary',{
+         p_start:new Date(monthStartUTC).toISOString(),
+         p_end:new Date(dayStartUTC).toISOString(),
+         p_outlet:d.outlet||null
+       })
+     : {data:[],error:null};
    if(financeBeforeRes.error)throw financeBeforeRes.error;
    const financeTodayRes=await sb.rpc('facilitator_sales_finance_summary',{
      p_start:new Date(dayStartUTC).toISOString(),

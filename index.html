@@ -7711,6 +7711,14 @@ async function shareFacilitatorReport(period,withStock){
    hmOpenReportShare(text);
  }catch(e){alert('Laporan error: '+(e?.message||e));}
 }
+function hmShareSingleSalesTransaction(id){
+ const r=(window.hmSalesReportRows||[]).find(x=>String(x.id)===String(id));
+ if(!r)return alert('Transaksi tidak ditemukan. Muat ulang laporan.');
+ const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+ const msg=['*REPORT PENJUALAN PER UNIT*','Produk: *'+(r.display_product||'-')+'*',r.display_product_details||'', 'Tanggal: '+new Date(r.sold_at).toLocaleString('id-ID'),'Area: '+(r.area||'-'),'Outlet penjualan: '+(r.outlet||'-'),'Lokasi stok: '+(r.display_stock_location||'-'),'Pemilik stok: '+(r.display_stock_owner||'-'),'Modal: '+money(r.cost),'Harga jual: '+money(Number(r.sale_price||0)-Number(r.discount||0)),'Laba: '+money(r.gross_profit),'Pembayaran: '+(r.display_payment_method||'-')+' / '+(r.display_payment_status||'-'),'Penerima pembayaran: '+(r.display_payment_receiver||'-'),'Fasilitator: '+(r.display_facilitator||'Tidak Ada'),'Content Creator: '+(r.display_content_creator||'Tidak Ada'),'CS: '+(r.display_cs||'Tidak Ada'),'Sales: '+(r.display_sales||'Tidak Ada'),'Sales Pendamping: '+(r.display_sales_invited||'Tidak Ada'),'Hunter: '+(r.display_hunter||'Tidak Ada'),'Checker: '+(r.display_checker||'Tidak Ada'),'— *HELLO MAJESTY*','_Built on Trust._'].filter(Boolean).join('\\n');
+ hmOpenReportShare(msg);
+}
+window.hmShareSingleSalesTransaction=hmShareSingleSalesTransaction;
 async function shareFacilitatorStock(){
  try{const d=await getFacilitatorReport('TODAY');waShare(stockReportText(d));}
  catch(e){alert('Laporan stock error: '+(e?.message||e));}

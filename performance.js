@@ -408,10 +408,16 @@
           const ids=(posts||[]).map(x=>x.content_id);let reviews=[];
           if(ids.length){const q=await sb.from('content_post_qc_reviews').select('content_id,rating').in('content_id',ids);if(q.error)throw q.error;reviews=q.data||[];}
           const norm=v=>String(v||'').trim().toLowerCase(),people=new Map(),ensure=name=>{const k=norm(name);if(!k)return null;if(!people.has(k))people.set(k,{name:String(name).trim(),ai:0,aiCount:0,qc:0,qcCount:0,closing:0,leads:0,handover:0});return people.get(k);};
-          (aiRows||[]).forEach(x=>{const z=ensure(x.creator_name);if(z){z.ai=Number(x.total_ai_score||0);z.aiCount=Number(x.analyzed_count||0);}});
+          // Area creator ditentukan dari outlet konten yang dilaporkan, bukan outlet transaksi closing.
+          const creatorAreas=new Map();
+          (posts||[]).forEach(p=>{const k=norm(p.content_creator);if(!k)return;const area=String(p.outlet||'').trim().toUpperCase();if(!creatorAreas.has(k))creatorAreas.set(k,new Set());creatorAreas.get(k).add(area);});
+          const isJatim=o=>/JATIM|JAWA TIMUR/.test(String(o||'').toUpperCase());
+          const isBali=o=>/BALI/.test(String(o||'').toUpperCase());
+          const allowed=name=>{if(selected==='ALL')return true;const areas=creatorAreas.get(norm(name));if(!areas||!areas.size)return false;return [...areas].some(o=>selected==='JATIM'?isJatim(o):isBali(o));};
+          (aiRows||[]).filter(x=>allowed(x.creator_name)).forEach(x=>{const z=ensure(x.creator_name);if(z){z.ai=Number(x.total_ai_score||0);z.aiCount=Number(x.analyzed_count||0);}});
           const postMap=new Map((posts||[]).map(p=>[p.content_id,norm(p.content_creator)]));
           reviews.forEach(x=>{const z=people.get(postMap.get(x.content_id));if(z&&x.rating!==null&&x.rating!==undefined){z.qc+=Number(x.rating);z.qcCount++;}});
-          (businessRows||[]).forEach(x=>{const z=ensure(x.creator_name);if(z){z.closing=Number(x.closing_count||0);z.leads=Number(x.lead_count||0);z.handover=Number(x.handover_count||0);}});
+          (businessRows||[]).filter(x=>allowed(x.creator_name)).forEach(x=>{const z=ensure(x.creator_name);if(z){z.closing=Number(x.closing_count||0);z.leads=Number(x.lead_count||0);z.handover=Number(x.handover_count||0);}});
           const maxClosing=Math.max(0,...[...people.values()].map(x=>x.closing));
           sorted=[...people.values()].map(x=>{const ai=x.aiCount?x.ai/x.aiCount:0,qc=x.qcCount?x.qc/x.qcCount/5*100:0,business=maxClosing?x.closing/maxClosing*100:0;return{...x,value:ai*.30+qc*.20+business*.50,aiScore:ai,qcScore:qc};}).filter(x=>x.aiCount>0||x.qcCount>0||x.closing>0||x.leads>0||x.handover>0).sort((a,b)=>b.value-a.value||b.closing-a.closing||a.name.localeCompare(b.name,'id'));
           label='Skor Final Content Creator';

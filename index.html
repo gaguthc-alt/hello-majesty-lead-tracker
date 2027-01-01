@@ -7745,22 +7745,12 @@ function hmShareSingleSalesTransaction(id){
 window.hmShareSingleSalesTransaction=hmShareSingleSalesTransaction;
 async function shareFacilitatorStock(){
  try{
-  const d=await getFacilitatorReport('TODAY');
-  const roles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
-  const isManagementViewer=!!profile?.is_management||roles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
-  const assignments=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).filter(a=>String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN ')&&String(a.scope_value||'').trim());
-  if(!isManagementViewer){
-   if(!assignments.length)throw new Error('Laporan Stock READY hanya untuk Management dan Admin Outlet yang memiliki penugasan outlet aktif.');
-   const allowed=new Set(assignments.map(a=>String(a.scope_value||'').trim().toLowerCase()));
-   const allRows=Array.isArray(d.ready_stock)?d.ready_stock:[];
-   const rows=allRows.filter(r=>allowed.has(String(r.outlet||'').trim().toLowerCase()));
-   d.ready_stock=rows;
-   d.ready_count=rows.length;
-   d.outlet=assignments.map(a=>String(a.scope_value).trim()).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
-   d.ready_modal_total=null;
-   d.ready_modal_by_outlet=[];
-  }
-  waShare(stockReportText(d));
+  // Endpoint khusus Stock READY: hak Admin Outlet dan cakupan outlet diverifikasi di database.
+  // Tidak memakai facilitator_report agar role Fasilitator tidak memperluas cakupan stok.
+  const {data,error}=await sb.rpc('stock_ready_report');
+  if(error)throw error;
+  if(!data||typeof data!=='object')throw new Error('Data Stock READY tidak tersedia.');
+  waShare(stockReportText(data));
  }catch(e){alert('Laporan stock error: '+(e?.message||e));}
 }
 window.openFacilitatorReports=openFacilitatorReports;

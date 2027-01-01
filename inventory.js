@@ -93,7 +93,8 @@ async function loadInventoryData(){
   // Ambil metadata stok terpisah, tetapi batasi foto pada 30 unit READY pertama.
   const ids=inventoryStock.map(x=>x.id).filter(Boolean);
   const readyPhotoIds=inventoryStock.filter(x=>x.status==='READY').slice(0,30).map(x=>x.id).filter(Boolean);
-  const needsCost=!!profile?.is_management||isDeveloper||inventoryCanFacilitator||activeInventoryRoles.some(r=>['ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','FREELANCE INTERNAL'].includes(r));
+  const isJatimAreaTeam=Array.isArray(window.hmRoleAssignments)&&window.hmRoleAssignments.some(a=>a&&a.active!==false&&String(a.scope_type||'').trim().toUpperCase()==='AREA'&&String(a.scope_value||'').trim().toUpperCase()==='HELLO MAJESTY JATIM');
+  const needsCost=!!profile?.is_management||isDeveloper||inventoryCanFacilitator||isJatimAreaTeam||activeInventoryRoles.some(r=>['ADMIN FINANCE','ADMIN FINANCE MAJESTY CELL','FREELANCE INTERNAL'].includes(r));
   const [costs,photos]=await Promise.all([
     needsCost&&ids.length?sb.from('stock_units').select('id,cost').in('id',ids):Promise.resolve(null),
     ids.length?sb.from('stock_units').select('id,source_type,partner_name').in('id',ids):Promise.resolve(null)

@@ -256,6 +256,59 @@
       const viewerRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
       const isManagementViewer=!!profile?.is_management||viewerRoles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
       const isFacilitatorViewer=viewerRoles.includes('FASILITATOR')&&!isManagementViewer;
+      if(isManagementViewer){
+        const bounds=mode==='today'?localDayBounds():{start:monthStart(mode).toISOString(),end:monthEnd(mode).toISOString()};
+        const [report,assignments]=await Promise.all([
+          sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:bounds.start,p_end:bounds.end,p_creator:null}),
+          sb.from('content_creator_facilitator_assignments').select('facilitator_user_id,content_creator_name').eq('active',true)
+        ]);
+        if(report.error)throw report.error;
+        if(assignments.error)throw assignments.error;
+        const detail=report.data||[];
+        const links=assignments.data||[];
+        const ids=[...new Set(links.map(x=>x.facilitator_user_id).filter(Boolean))];
+        const prof=ids.length?await sb.from('team_profiles').select('user_id,name').in('user_id',ids):{data:[],error:null};
+        if(prof.error)throw prof.error;
+        const people=new Map((prof.data||[]).map(x=>[x.user_id,x.name]));
+        const groups=new Map();
+        links.forEach(x=>{
+          const id=x.facilitator_user_id,facilitator=people.get(id)||'Fasilitator';
+          if(!groups.has(id))groups.set(id,{id,name:facilitator,creators:new Set()});
+          groups.get(id).creators.add(String(x.content_creator_name||'').trim());
+        });
+        const stages=['WA BELUM MENJADI LEAD','LEAD TERDAFTAR','CLAIM CS','HANDOVER','CLAIM SALES','CLOSING'];
+        const stageMatch={
+          'WA BELUM MENJADI LEAD':r=>!r.lead_id,
+          'LEAD TERDAFTAR':r=>!!r.lead_id,
+          'CLAIM CS':r=>!!(r.cs_claim_by||r.wa_claim_by),
+          'HANDOVER':r=>!!r.handover_by,
+          'CLAIM SALES':r=>!!r.sales_claim_by,
+          'CLOSING':r=>!!r.closing_at
+        };
+        const count=(name,status)=>detail.filter(r=>String(r.creator_name||'').trim().toLowerCase()===name.toLowerCase()&&stageMatch[status](r)).length;
+        let html='<style>.perf-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.perf-source-grid>div{background:#f8fafc;border-radius:10px;padding:10px;text-align:center}.perf-source-grid span{display:block;font-size:11px;color:#64748b}.perf-source-grid b{display:block;font-size:19px;margin-top:3px}@media(max-width:700px){.perf-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>';
+        html+='<div class="box"><div class="row" style="justify-content:space-between"><b>🧭 MONITORING SELURUH FASILITATOR</b><span class="small">'+escP(monthLabel(mode))+'</span></div><div class="small" style="margin-top:6px">Management dapat melihat seluruh Fasilitator, sumber Content Creator yang ditugaskan, dan keterlibatan tim pada setiap tahap.</div></div>';
+        [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)).forEach(group=>{
+          html+='<div class="lead" style="margin-top:12px"><b style="font-size:18px">🧑‍💼 '+escP(group.name)+'</b>';
+          [...group.creators].sort((a,b)=>a.localeCompare(b)).forEach(name=>{
+            const rows=detail.filter(r=>String(r.creator_name||'').trim().toLowerCase()===name.toLowerCase());
+            html+='<div class="lead perf-person-card" style="margin-top:9px"><b style="font-size:16px">🎬 '+escP(name)+'</b><div class="perf-source-grid" style="margin-top:9px">';
+            stages.forEach(status=>{html+='<div><span>'+escP(status)+'</span><b>'+fmt(count(name,status))+'</b></div>';});
+            html+='</div><div style="margin-top:12px;padding-top:9px;border-top:1px solid #e2e8f0"><b style="font-size:13px">👥 KETERLIBATAN TIM</b><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:7px">';
+            [['CS CLAIM',r=>r.cs_claim_by||r.wa_claim_by],['HANDOVER',r=>r.handover_by],['SALES CLAIM',r=>r.sales_claim_by],['CLOSING',r=>r.closing_by]].forEach(([role,getActor])=>{
+              const actors=new Map();rows.forEach(r=>{const actor=String(getActor(r)||'').trim();if(actor&&actor!=='-'&&actor.toLowerCase()!=='null')actors.set(actor,(actors.get(actor)||0)+1);});
+              const names=[...actors.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([actor,total])=>escP(actor)+' ('+fmt(total)+')');
+              html+='<div style="background:#f8fafc;border-radius:9px;padding:9px"><span style="display:block;font-size:11px;color:#64748b">'+role+'</span><div style="font-size:13px;font-weight:600;margin-top:4px">'+(names.length?names.join(', '):'Belum ada aktivitas')+'</div></div>';
+            });
+            html+='</div></div></div>';
+          });
+          html+='</div>';
+        });
+        if(!groups.size)html+='<div class="lead">Belum ada penugasan Fasilitator aktif.</div>';
+        body.innerHTML=html;
+        lastPerformanceRows=[];
+        return;
+      }
       if(isFacilitatorViewer){
         const bounds=mode==='today'?localDayBounds():{start:monthStart(mode).toISOString(),end:monthEnd(mode).toISOString()};
         const result=await sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:bounds.start,p_end:bounds.end,p_creator:null});

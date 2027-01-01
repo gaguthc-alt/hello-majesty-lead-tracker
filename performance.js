@@ -408,6 +408,7 @@
     const originalLabel=shareButton?.textContent||'📲 Share ke WhatsApp';
     if(shareButton){shareButton.disabled=true;shareButton.textContent='⏳ Menyiapkan laporan...';}
     try{
+    const NL=String.fromCharCode(10);
     const activeRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
     const isManagementViewer=!!profile?.is_management||activeRoles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
     const isFacilitator=!isManagementViewer&&activeRoles.includes('FASILITATOR');
@@ -461,7 +462,7 @@
       leads:Number(r.leads||0),leadClosing:Number(r.lead_closing||0),walkin:Number(r.walkin_closing||0),claim:Number(r.claim_cs||0),handover:Number(r.handover||0),claimSales:Number(r.claim_sales||0),
       cs:Number(r.cs_closing||0),sales:Number(r.total_closing||r.sales_closing||0),hunter:Number(r.hunter_closing||0)
     }));
-    const month=normalize(monthRows),today=normalize(todayRows),NL=String.fromCharCode(10);
+    const month=normalize(monthRows),today=normalize(todayRows);
     const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     const todayDate=new Date(),todayStart=new Date(todayDate.getFullYear(),todayDate.getMonth(),todayDate.getDate()),todayEnd=new Date(todayDate.getFullYear(),todayDate.getMonth(),todayDate.getDate()+1);
     const monthDate=monthStart('month'),monthEndDate=monthEnd('month');

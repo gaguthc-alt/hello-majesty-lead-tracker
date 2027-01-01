@@ -403,7 +403,7 @@
         let sorted=[],label='';
         if(key==='content_ai_score'){
           const selectedMonth=monthStart(period.value),monthKey=selectedMonth.getFullYear()+'-'+String(selectedMonth.getMonth()+1).padStart(2,'0')+'-'+String(selectedMonth.getDate()).padStart(2,'0'),monthEnd=new Date(selectedMonth.getFullYear(),selectedMonth.getMonth()+1,1);
-          const [{data:aiRows,error:ae},{data:posts,error:pe},{data:businessRows,error:be}]=await Promise.all([sb.rpc('hm_content_creator_quality_leaderboard_v1',{p_month:monthKey}),sb.from('content_posts').select('content_id,content_creator,posted_at').eq('active',true).gte('posted_at',selectedMonth.toISOString()).lt('posted_at',monthEnd.toISOString()),sb.rpc('hm_content_creator_attribution_team_period_v1',{p_start:monthKey,p_end:monthEnd.getFullYear()+'-'+String(monthEnd.getMonth()+1).padStart(2,'0')+'-'+String(monthEnd.getDate()).padStart(2,'0')})]);
+          const [{data:aiRows,error:ae},{data:posts,error:pe},{data:businessRows,error:be}]=await Promise.all([sb.rpc('hm_content_creator_quality_leaderboard_v1',{p_month:monthKey}),sb.from('content_posts').select('content_id,content_creator,posted_at,outlet').eq('active',true).gte('posted_at',selectedMonth.toISOString()).lt('posted_at',monthEnd.toISOString()),sb.rpc('hm_content_creator_attribution_team_period_v1',{p_start:monthKey,p_end:monthEnd.getFullYear()+'-'+String(monthEnd.getMonth()+1).padStart(2,'0')+'-'+String(monthEnd.getDate()).padStart(2,'0')})]);
           if(ae)throw ae;if(pe)throw pe;if(be)throw be;
           const ids=(posts||[]).map(x=>x.content_id);let reviews=[];
           if(ids.length){const q=await sb.from('content_post_qc_reviews').select('content_id,rating').in('content_id',ids);if(q.error)throw q.error;reviews=q.data||[];}

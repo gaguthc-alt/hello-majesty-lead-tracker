@@ -190,7 +190,7 @@ window.loadPartnerProfitSettlement=async function(){
     '<div>Hak kotor 30%<br><b>'+money(gross)+'</b></div><div>Potongan Hunter + Checker<br><b>− '+money(deduction)+'</b></div>'+
     '<div>Hak bersih Stockist<br><b>'+money(net)+'</b></div><div>Sudah dibayar<br><b>'+money(paid)+'</b></div></div>'+
     '<div style="border-top:1px solid #ffffff55;margin-top:10px;padding-top:9px"><b>Sisa yang perlu disetor: '+money(due)+'</b></div>'+
-    (due>0?'<div style="margin-top:10px"><button class="success" onclick="window.payPartnerProfitSettlement(\\''+start+'\\')">💸 Buat Draft Setoran Bersih</button></div>':'<div class="small" style="margin-top:8px">Tidak ada Sharing Profit bersih yang perlu disetor.</div>')+'</div>'+
+     (due>0?'<div style="margin-top:10px"><button class="success" type="button" data-start="'+start+'" onclick="window.payPartnerProfitSettlement(this.dataset.start)">💸 Buat Draft Setoran Bersih</button></div>':'<div class="small" style="margin-top:8px">Tidak ada Sharing Profit bersih yang perlu disetor.</div>')+'</div>'+
     '<div style="font-weight:800;margin-top:14px">Rincian per transaksi ('+detail.length+')</div>'+
     (cards||'<div class="small" style="margin-top:8px">Belum ada transaksi Sharing Profit pada periode ini.</div>');
 };

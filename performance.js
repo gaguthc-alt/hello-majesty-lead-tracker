@@ -294,6 +294,7 @@
         '<button class="secondary" id="perfMonth">📊 Bulan Ini</button>'+
         '<button class="secondary" id="perfLastMonth">↩️ Bulan Kemarin</button>'+
         '<button class="secondary" id="perfTechnician" type="button">🛠️ Performa Teknisi</button>'+
+        '<button class="secondary" id="perfCreatorFunnel" type="button" onclick="window.perfCreatorFunnel()">🧭 Funnel Content Creator</button>'+
         '<button class="success" id="perfShare" type="button" onclick="window.perfShare()">📲 Share ke WhatsApp</button>'+
       '</div>' +
       '<div id="perfBody" style="margin-top:10px"></div>';
@@ -303,6 +304,44 @@
     window.perfTechnician=renderTechnician;
     window.perfMyMode='month';
     await render('month');
+  };
+  window.perfCreatorFunnel=async function(){
+    const body=document.getElementById('perfBody'); if(!body)return;
+    const mode=window.perfMyMode||'month';
+    const bounds=mode==='today'?localDayBounds():{start:monthStart(mode).toISOString(),end:monthEnd(mode).toISOString()};
+    body.innerHTML='<div class="small">⏳ Menelusuri perjalanan WA sampai closing...</div>';
+    try{
+      const x=await sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:bounds.start,p_end:bounds.end,p_creator:null});
+      if(x.error)throw x.error;
+      const rows=x.data||[];
+      const creators=[...new Set(rows.map(r=>String(r.creator_name||'').trim()).filter(Boolean))].sort();
+      const stages=['WA BELUM MENJADI LEAD','LEAD TERDAFTAR','CLAIM CS','HANDOVER','CLAIM SALES','CLOSING'];
+      const countStage=s=>rows.filter(r=>r.funnel_status===s).length;
+      let html='<div class="row" style="justify-content:space-between;align-items:center"><button class="secondary" type="button" onclick="window.perfShow(window.perfMyMode||\'month\')">← Kembali</button><b>🧭 FUNNEL CONTENT CREATOR</b></div>';
+      html+='<div class="box" style="margin-top:10px"><div class="small">Perjalanan WA masuk pada periode '+escP(mode==='today'?'hari ini':monthLabel(mode))+'. Setiap percakapan ditelusuri ke lead, petugas CS, Sales, dan transaksi closing.</div><div class="perf-grid" style="margin-top:10px">';
+      html+='<div><span>📲 WA Masuk</span><b>'+fmt(rows.length)+'</b></div>';
+      stages.forEach(s=>html+='<div><span>'+escP(s)+'</span><b>'+fmt(countStage(s))+'</b></div>');
+      html+='</div></div>';
+      html+='<div class="box"><b>📊 Ringkasan per Sumber Content Creator</b>';
+      creators.forEach(name=>{
+        const a=rows.filter(r=>String(r.creator_name||'').trim()===name);
+        html+='<div class="lead" style="margin-top:8px"><b>'+escP(name)+'</b><div class="small">WA '+fmt(a.length)+' · Lead '+fmt(a.filter(r=>r.lead_id).length)+' · CS Claim '+fmt(a.filter(r=>r.cs_claim_by).length)+' · Handover '+fmt(a.filter(r=>r.handover_by).length)+' · Sales Claim '+fmt(a.filter(r=>r.sales_claim_by).length)+' · Closing '+fmt(a.filter(r=>r.closing_at).length)+'</div></div>';
+      });
+      html+='</div><div class="box"><b>🔎 Riwayat setiap percakapan</b>';
+      rows.forEach(r=>{
+        html+='<div class="lead" style="margin-top:8px"><div class="row" style="justify-content:space-between"><b>'+escP(r.customer_name||'Pelanggan')+'</b><span class="badge">'+escP(r.funnel_status)+'</span></div>'+
+          '<div class="small" style="margin-top:4px">Sumber: '+escP(r.creator_name||'-')+' · Area: '+escP(r.area_name||'-')+' · WA: '+escP(r.wa_at?new Date(r.wa_at).toLocaleString('id-ID'):'-')+'</div>'+
+          '<div class="small">CS Claim: '+escP(r.cs_claim_by||r.wa_claim_by||'Belum')+' · Handover: '+escP(r.handover_by||'Belum')+'</div>'+
+          '<div class="small">Sales Claim: '+escP(r.sales_claim_by||'Belum')+' · Closing: '+escP(r.closing_by||'Belum')+'</div>'+
+          '<div class="small">Lead: '+escP(r.lead_id||'Belum terdaftar')+' · Nominal: '+(r.sale_amount!=null?'Rp'+fmt(r.sale_amount):'-')+'</div></div>';
+      });
+      if(!rows.length)html+='<div class="small" style="margin-top:8px">Belum ada percakapan bersumber Content Creator pada periode ini.</div>';
+      html+='</div>';
+      body.innerHTML=html;
+    }catch(e){
+      console.error('[HM] Creator funnel detail',e);
+      body.innerHTML='<div class="lead"><b>Gagal memuat funnel Content Creator</b><div class="small" style="margin-top:6px;color:#b91c1c">'+escP(e?.message||e)+'</div><button class="secondary" style="margin-top:8px" onclick="window.perfCreatorFunnel()">↻ Coba lagi</button></div>';
+    }
   };
   window.perfShare=async function(){
     const shareButton=document.getElementById('perfShare');

@@ -9626,7 +9626,7 @@ async function saveServiceClosing(id){
  await loadLeads();
  alert('Closing Service berhasil disimpan.');
 }
-function closeModal(ev){if(ev){ev.preventDefault();ev.stopPropagation();}const m=document.getElementById('modal');if(m){m.classList.add('hidden');m.style.removeProperty('display');}return false}window.closeModal=closeModal;
+function closeModal(ev){if(ev){ev.preventDefault();ev.stopPropagation();}const share=document.getElementById('hmReportShareOverlay');if(share)share.remove();const m=document.getElementById('modal');if(m){m.classList.add('hidden');m.style.removeProperty('display');}return false}window.closeModal=closeModal;
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});$('password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
 async function openAccounting(){
   const accountingAllowed=!!profile?.is_management||getActiveRoles().includes('FASILITATOR');

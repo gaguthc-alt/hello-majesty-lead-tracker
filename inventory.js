@@ -2242,6 +2242,8 @@ async function openSalesReport(){
  const x=await sb.rpc('get_sales_report_rows');
  if(x.error)throw x.error;
  const rows=Array.isArray(x.data)?x.data:[];
+ window.hmSalesReportTargets=[];
+ try{const now=new Date(),monthStartKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';const targetResult=await sb.from('monthly_outlet_targets').select('outlet,target_scope,closing_target,nominal_target').eq('month_start',monthStartKey).eq('active',true);if(!targetResult.error)window.hmSalesReportTargets=targetResult.data||[];}catch(targetError){console.warn('[HM] Sales report targets unavailable:',targetError);}
  const stockIds=[...new Set(rows.map(r=>r.stock_unit_id).filter(Boolean))];
  let stocks=[],peopleMap={},productMap={},leadMap={},teamMembersMap={};
 

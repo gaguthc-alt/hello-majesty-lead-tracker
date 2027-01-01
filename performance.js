@@ -255,7 +255,7 @@
     try{
       const viewerRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
       const isManagementViewer=!!profile?.is_management||viewerRoles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
-      const isFacilitatorViewer=(viewerRoles.includes('FACILITATOR')||viewerRoles.includes('FASILITATOR'))&&!isManagementViewer;
+      const isFacilitatorViewer=viewerRoles.includes('FASILITATOR')&&!isManagementViewer;
       if(isFacilitatorViewer){
         const bounds=mode==='today'?localDayBounds():{start:monthStart(mode).toISOString(),end:monthEnd(mode).toISOString()};
         const result=await sb.rpc('hm_facilitator_content_funnel_detail_v1',{p_start:bounds.start,p_end:bounds.end,p_creator:null});
@@ -373,7 +373,7 @@
     try{
     const activeRoles=typeof getActiveRoles==='function'?getActiveRoles().map(r=>String(r).trim().toUpperCase()):[];
     const isManagementViewer=!!profile?.is_management||activeRoles.some(r=>['MANAGEMENT','BUSINESS LEADER','DEVELOPER','DEVELOPER APLIKASI'].includes(r));
-    const isFacilitator=!isManagementViewer&&(activeRoles.includes('FASILITATOR')||activeRoles.includes('FACILITATOR'));
+    const isFacilitator=!isManagementViewer&&activeRoles.includes('FASILITATOR');
     if(isFacilitator){
       const day=localDayBounds();
       const monthBounds={start:monthStart('month').toISOString(),end:monthEnd('month').toISOString()};
@@ -485,7 +485,7 @@
     // Akun Facilitator Ifa membagikan laporan berdasarkan atribusi sumber Content Creator Tyo saja.
     // Jangan sertakan performa Claim CS lintas area atau sumber creator lain pada share pribadi Ifa.
     const accountName=String(profile?.name||profile?.full_name||profile?.employee_name||'').trim().toLowerCase();
-    const isIfaFacilitator=accountName==='ifa' && activeRoles.includes('FACILITATOR');
+    const isIfaFacilitator=accountName==='ifa' && activeRoles.includes('FASILITATOR');
     if(isIfaFacilitator){
       const onlyTyo=rows=>(rows||[]).filter(r=>String(r.creator_name||'').trim().toLowerCase()==='tyo');
       const tyoToday=onlyTyo(creatorToday),tyoMonth=onlyTyo(creatorMonth);

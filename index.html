@@ -3324,7 +3324,6 @@ function hmOpenFollowupTemplateInline(){
   ['after','❤️ After Sales','Follow-up setelah customer membeli']
  ];
  body.innerHTML='<div class="box"><h3 style="margin-top:0">💬 TEMPLATE FOLLOW-UP</h3><div class="small">Pilih template sesuai kondisi customer. Setelah itu template dapat langsung dibagikan ke WhatsApp.</div><div id="hmFollowupTemplateList" style="margin-top:12px">'+templates.map(t=>'<button type="button" style="width:100%;text-align:left;margin:5px 0;background:#f8fafc;color:#101828;border:1px solid #e4e7ec!important;border-radius:12px!important;padding:12px!important" onclick="sendFollowupTemplateWA(\''+t[0]+'\')"><b>'+t[1]+'</b><span style="display:block;font-size:11px;color:#667085;margin-top:3px">'+t[2]+'</span></button>').join('')+'</div><div class="small" style="margin-top:12px">Template dikirim kosong agar Sales dapat menyesuaikan nama customer, produk, harga, dan konteks percakapan.</div></div>';
- requestAnimationFrame(()=>requestAnimationFrame(()=>{if(typeof hmMoveViewsInline==='function')hmMoveViewsInline('Template Follow-up');panel.scrollIntoView({behavior:'smooth',block:'start'});}));
 }
 function sendFollowupTemplateWA(type){
  const nl=String.fromCharCode(10);

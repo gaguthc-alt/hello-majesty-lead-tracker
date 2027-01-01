@@ -229,22 +229,20 @@ async function shareBrochure(id){
 }
 async function openBrochureLeadChat(id){
   const b=hmBrochures.find(x=>x.id===id);if(!b)return;
-  const roles=typeof window.getActiveRoles==='function'?window.getActiveRoles():[];
-  const isSales=roles.some(x=>String(x).includes('SALES'));
-  const isManagement=!!profile?.is_management||roles.some(x=>['MANAGEMENT','DIVISI','DEVELOPER','DEVELOPER APLIKASI'].includes(String(x).toUpperCase()));
-  if(!isSales&&!isManagement)return alert('Fitur Kirim ke Lead Chat hanya untuk Sales atau Management.');
+  // Semua anggota tim yang berhasil login boleh menyiapkan brosur untuk Lead Chat.
+  // Jangan membatasi berdasarkan role Sales/Management; RLS database tetap menjadi batas akses data.
   const query=sb.from('chat_conversations')
     .select('id,customer_name,status,claimed_by,claimed_name,sales_claimed_by,sales_claimed_name,updated_at')
     .order('updated_at',{ascending:false}).limit(100);
-  const {data,error}=isManagement?await query:await query.or('sales_claimed_by.eq.'+profile.user_id+',claimed_by.eq.'+profile.user_id);
+  const {data,error}=await query;
   if(error)return alert('Daftar Lead Chat gagal dimuat: '+error.message);
-  const chats=isManagement?(data||[]):(data||[]).filter(c=>c.sales_claimed_by===profile.user_id||(!c.sales_claimed_by&&c.claimed_by===profile.user_id));
+  const chats=data||[];
   if(!chats.length)return alert(isManagement?'Belum ada percakapan Lead Chat.':'Belum ada Lead Chat yang sedang menjadi tanggung jawab Anda.');
   const url=hmBrochureUrl(b.storage_path);
   const nl=String.fromCharCode(10);
   const message='📖 Brosur '+(b.brand||'')+(b.title?' — '+b.title:'')+nl+nl+url+nl+nl+'Hello Majesty';
   $('mt').textContent='💬 Kirim Brosur ke Lead Chat';
-  $('mb').innerHTML='<div class="small" style="margin-bottom:10px">'+(isManagement?'Management dapat memilih seluruh percakapan tanpa mengambil alih kepemilikan lead. Pesan disiapkan atas nama MANAGEMENT. ':'Pilih pelanggan yang sedang Anda tangani. Brosur akan dimasukkan sebagai draft pesan. ')+'</div><input id="hmBrochureChatSearch" placeholder="Cari nama pelanggan..." style="margin-bottom:10px"><div id="hmBrochureChatList">'+chats.map(c=>'<button type="button" class="secondary" style="display:block;width:100%;text-align:left;margin:6px 0;padding:12px;color:#17202a" data-chat-id="'+esc(c.id)+'"><b>'+esc(c.customer_name||'Customer')+'</b><div class="small">'+esc(c.status||'NEW')+' · CS: '+esc(c.claimed_name||'Belum ada')+' · Sales: '+esc(c.sales_claimed_name||'Belum ada')+'</div></button>').join('')+'</div>';
+  $('mb').innerHTML='<div class="small" style="margin-bottom:10px">'+'Pilih percakapan pelanggan. Brosur akan dimasukkan sebagai draft pesan; kepemilikan lead tidak berubah. '+'</div><input id="hmBrochureChatSearch" placeholder="Cari nama pelanggan..." style="margin-bottom:10px"><div id="hmBrochureChatList">'+chats.map(c=>'<button type="button" class="secondary" style="display:block;width:100%;text-align:left;margin:6px 0;padding:12px;color:#17202a" data-chat-id="'+esc(c.id)+'"><b>'+esc(c.customer_name||'Customer')+'</b><div class="small">'+esc(c.status||'NEW')+' · CS: '+esc(c.claimed_name||'Belum ada')+' · Sales: '+esc(c.sales_claimed_name||'Belum ada')+'</div></button>').join('')+'</div>';
   const search=$('hmBrochureChatSearch'),list=$('hmBrochureChatList');
   if(search)search.oninput=()=>{const q=search.value.toLowerCase();list.querySelectorAll('button').forEach(btn=>btn.style.display=btn.textContent.toLowerCase().includes(q)?'block':'none');};
   list?.querySelectorAll('button[data-chat-id]').forEach(btn=>btn.onclick=()=>{

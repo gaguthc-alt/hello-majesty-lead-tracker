@@ -394,29 +394,43 @@
     let host=document.getElementById('performance');
     if(!host)throw new Error('Panel performa belum tersedia.');
     host.classList.remove('hidden');
-    host.innerHTML='<h3 style="margin-top:0">🏆 RANKING INDIVIDU</h3><div class="small">Peringkat berdasarkan kontribusi aktual pada periode berjalan. Data historis tidak diubah.</div><div class="row" style="margin:12px 0;gap:7px"><select id="hmRankRegion" style="flex:1;min-width:130px"><option value="JATIM">HELLO MAJESTY JATIM</option><option value="BALI">HELLO MAJESTY BALI</option><option value="ALL">Gabungan</option></select><select id="hmRankMetric" style="flex:1;min-width:130px"><option value="handover">CS • Handover</option><option value="total_closing">Sales • Total Closing</option><option value="walkin_closing">Walk-in Closing</option></select><select id="hmRankPeriod" style="flex:1;min-width:130px"><option value="month">Bulan Ini</option><option value="last_month">Bulan Kemarin</option></select></div><div id="hmRankBody"><div class="small">Memuat ranking…</div></div>';
+    host.innerHTML='<h3 style="margin-top:0">🏆 RANKING INDIVIDU</h3><div class="small">Ranking hanya untuk Content Creator, CS, dan Sales. Fasilitator belum dimasukkan ke peringkat. Sumber Content Creator berasal dari data bisnis pada funnel Content Performance.</div><div class="row" style="margin:12px 0;gap:7px"><select id="hmRankRegion" style="flex:1;min-width:130px"><option value="JATIM">HELLO MAJESTY JATIM</option><option value="BALI">HELLO MAJESTY BALI</option><option value="ALL">Gabungan</option></select><select id="hmRankMetric" style="flex:1;min-width:130px"><option value="handover">CS • Handover</option><option value="total_closing">Sales • Closing</option><option value="content_leads">Content Creator • Leads Bisnis</option></select><select id="hmRankPeriod" style="flex:1;min-width:130px"><option value="month">Bulan Ini</option><option value="last_month">Bulan Kemarin</option></select></div><div id="hmRankBody"><div class="small">Memuat ranking…</div></div>';
     const region=document.getElementById('hmRankRegion'),metric=document.getElementById('hmRankMetric'),period=document.getElementById('hmRankPeriod'),body=document.getElementById('hmRankBody');
     const renderRank=async()=>{
       body.innerHTML='<div class="small">⏳ Memuat ranking…</div>';
       try{
-        const rows=await getFunnel(period.value);
-        const selected=region.value, key=metric.value;
-        const isJatim=o=>String(o||'').trim().toUpperCase()==='HELLO MAJESTY JATIM';
-        const isBali=o=>String(o||'').trim().toUpperCase()==='HELLO MAJESTY BALI';
-        const filtered=rows.filter(r=>selected==='ALL'||(selected==='JATIM'?isJatim(r.outlet):isBali(r.outlet)));
-        const people=new Map();
-        filtered.forEach(r=>{
-          const name=String(r.employee_name||'').trim();if(!name||name==='-')return;
-          const roleKey=key==='handover'?'handover':key==='walkin_closing'?'walkin_closing':'total_closing';
-          const value=Number(r[roleKey]||0);
-          const old=people.get(name)||{name,value:0};
-          old.value+=value;people.set(name,old);
-        });
-        const sorted=[...people.values()].filter(r=>r.value>0).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'id'));
-        const label=key==='handover'?'Handover berhasil':key==='walkin_closing'?'Walk-in Closing':'Total Closing';
-        body.innerHTML='<div class="small" style="margin:4px 0 10px">'+escP(region.options[region.selectedIndex].text)+' • '+escP(period.value==='month'?monthLabel('month'):monthLabel('last_month'))+' • Urut berdasarkan '+label+'</div>'+
-          (sorted.length?sorted.map((r,i)=>'<div class="lead" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 0"><div><b>'+(i+1)+'. '+escP(r.name)+'</b><div class="small">'+(i===0&&r.value>0?'Peringkat tertinggi':'Kontribusi '+label.toLowerCase())+'</div></div><div style="font-size:22px;font-weight:850">'+fmt(r.value)+'</div></div>').join(''):'<div class="lead">Belum ada aktivitas pada periode ini.</div>')+
-          '<div class="small" style="margin-top:10px">Catatan: Walk-in ditampilkan terpisah dari Closing Lead. Data Bali hanya dibaca untuk laporan; tidak ada perubahan pada tim, izin, atribusi, atau operasional Bali.</div>';
+        const key=metric.value, selected=region.value;
+        let sorted=[],label='';
+        if(key==='content_leads'){
+          const start=monthStart(period.value).toISOString(),end=monthEnd(period.value).toISOString();
+          const q=await sb.rpc('get_content_creator_whatsapp_funnel',{p_start:start,p_end:end});
+          if(q.error)throw q.error;
+          const creatorRows=Array.isArray(q.data)?q.data:[];
+          const people=new Map();
+          creatorRows.forEach(r=>{
+            const name=String(r.content_creator||'').trim();if(!name||name==='-')return;
+            const value=Number(r.leads||0);
+            const old=people.get(name)||{name,value:0};old.value+=value;people.set(name,old);
+          });
+          sorted=[...people.values()].filter(r=>r.value>0).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'id'));
+          label='Leads dari bisnis';
+        }else{
+          const rows=await getFunnel(period.value);
+          const isJatim=o=>String(o||'').trim().toUpperCase()==='HELLO MAJESTY JATIM';
+          const isBali=o=>String(o||'').trim().toUpperCase()==='HELLO MAJESTY BALI';
+          const filtered=rows.filter(r=>selected==='ALL'||(selected==='JATIM'?isJatim(r.outlet):isBali(r.outlet)));
+          const people=new Map();
+          filtered.forEach(r=>{
+            const name=String(r.employee_name||'').trim();if(!name||name==='-')return;
+            const value=Number(r[key==='handover'?'handover':'total_closing']||0);
+            const old=people.get(name)||{name,value:0};old.value+=value;people.set(name,old);
+          });
+          sorted=[...people.values()].filter(r=>r.value>0).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'id'));
+          label=key==='handover'?'Handover berhasil':'Closing Sales';
+        }
+        body.innerHTML='<div class="small" style="margin:4px 0 10px">'+escP(key==='content_leads'?'Sumber: data bisnis Content Performance':region.options[region.selectedIndex].text)+' • '+escP(period.value==='month'?monthLabel('month'):monthLabel('last_month'))+' • Urut berdasarkan '+label+'</div>'+
+          (sorted.length?sorted.map((r,i)=>'<div class="lead" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 0"><div><b>'+(i+1)+'. '+escP(r.name)+'</b><div class="small">'+(i===0?'Peringkat tertinggi':'Kontribusi '+label.toLowerCase())+'</div></div><div style="font-size:22px;font-weight:850">'+fmt(r.value)+'</div></div>').join(''):'<div class="lead">Belum ada aktivitas pada periode ini.</div>')+
+          '<div class="small" style="margin-top:10px">Ranking mencakup Content Creator (berdasarkan Leads pada data bisnis), CS (Handover), dan Sales (Closing). Walk-in dan Fasilitator tidak dimasukkan.</div>';
       }catch(e){body.innerHTML='<div class="lead"><b>Ranking gagal dimuat</b><div class="small">'+escP(e?.message||e)+'</div></div>';}
     };
     [region,metric,period].forEach(el=>el.addEventListener('change',renderRank));

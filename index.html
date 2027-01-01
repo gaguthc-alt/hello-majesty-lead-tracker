@@ -3571,8 +3571,8 @@ window.hmOpenPerformanceInline=hmOpenPerformanceInline;
 
 async function hmOpenTeamConversionInline(){
  const roles=typeof getActiveRoles==='function'?getActiveRoles():[];
- const allowed=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('DEVELOPER')||roles.includes('DEVELOPER APLIKASI')||!!window.isDeveloper;
- if(!allowed){alert('Konversi Tim hanya tersedia untuk Management.');return;}
+ const allowed=!!profile?.active || !!profile?.user_id || !!window.currentUser || roles.length>0;
+ if(!allowed){alert('Silakan login dengan akun anggota tim Hello Majesty yang aktif.');return;}
  const panel=document.getElementById('hmMenuPanel');
  const body=document.getElementById('hmMenuPanelBody');
  const title=document.getElementById('hmMenuPanelTitle');

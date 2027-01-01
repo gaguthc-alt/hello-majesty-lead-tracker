@@ -90,19 +90,43 @@
     if(!from||!to||from===to)return;
     const btn=[...document.querySelectorAll('#hmMenuPanelBody button')].find(b=>String(b.getAttribute('onclick')||'').includes("hmDoMutasi('"+id+"'"));
     if(btn?.disabled)return;
-    const stockCheck=await sb.from('stock_units').select('source_type,partner_name,ownership_entity').eq('id',id).maybeSingle();
+    const stockCheck=await sb.from('stock_units').select('id,product_id,source_type,partner_name,ownership_entity,supplier,imei_1,imei_2,eid,cost,asking_price,color,grade,battery_health').eq('id',id).maybeSingle();
     if(stockCheck.error)throw stockCheck.error;
-    const isStockist=['STOCKIST','MAJESTY_CELL','MAJESTY_GADGET','MAJESTY_STORE'].includes(String(stockCheck.data?.source_type||'').trim().toUpperCase());
-    const ownerCheck=String(stockCheck.data?.partner_name||stockCheck.data?.ownership_entity||'').trim().toUpperCase();if((isPartnerLocation(from)||isStockist)&&isPartnerLocation(to)&&(!ownerCheck||ownerCheck!==to.trim().toUpperCase()))return alert('Mutasi dari Mitra Stockist ke Mitra Stockist lain tidak diperbolehkan. Pilih lokasi milik stockist yang sama, Central Stock, atau outlet internal.');
+    if(!stockCheck.data)throw new Error('Data stok tidak ditemukan.');
+    const isStockist=['STOCKIST','MAJESTY_CELL','MAJESTY_GADGET','MAJESTY_STORE'].includes(String(stockCheck.data.source_type||'').trim().toUpperCase());
+    const ownerCheck=String(stockCheck.data.partner_name||stockCheck.data.ownership_entity||'').trim().toUpperCase();if((isPartnerLocation(from)||isStockist)&&isPartnerLocation(to)&&(!ownerCheck||ownerCheck!==to.trim().toUpperCase()))return alert('Mutasi dari Mitra Stockist ke Mitra Stockist lain tidak diperbolehkan. Pilih lokasi milik stockist yang sama, Central Stock, atau outlet internal.');
     const transferType=window.profile?.is_management?(document.getElementById('hmMutasiType')?.value||'LOCATION_ONLY'):'LOCATION_ONLY';
     if(transferType==='OWNERSHIP_TRANSFER'&&!confirm('Alihkan kepemilikan stok kepada '+to+'? Setelah disetujui, sistem akan membuat kewajiban settlement modal kepada pemilik sebelumnya.'))return;
     if(btn){btn.disabled=true;btn.textContent='⏳ Memproses mutasi...';}
+    const waWindow=window.open('about:blank','_blank');
     try{
       const r=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:id,p_to_outlet:to.trim(),p_transfer_type:transferType});
       if(r.error)throw r.error;
+      const stock=stockCheck.data;
+      const pm=await products([stock.product_id]);
+      const product=pm[stock.product_id]||{};
+      const source=stock.partner_name||stock.ownership_entity||stock.supplier||'Management';
+      const requester=window.profile?.name||window.profile?.full_name||'Admin';
+      const link='https://app.hello-majesty.com/?open=inventory-approvals&transfer_id='+encodeURIComponent(r.data?.transfer_id||'');
+      const msg='🔔 *PENGAJUAN PERSETUJUAN MUTASI STOK*\\n*Tujuan persetujuan: ADMIN '+to.trim().toUpperCase()+'*\\n\\n'+
+        'Penginput: '+requester+'\\n'+
+        'Produk: '+(product.product||'Produk')+(product.variant?' — '+product.variant:'')+(stock.color?' — '+stock.color:'')+'\\n'+
+        'IMEI: '+(stock.imei_1||'-')+'\\n'+
+        'IMEI 2/EID: '+(stock.imei_2||stock.eid||'-')+'\\n'+
+        'Modal: '+money(stock.cost)+'\\n'+
+        'Lokasi asal: '+from+'\\n'+
+        'Outlet tujuan: '+to+'\\n'+
+        'Kepemilikan: '+(transferType==='OWNERSHIP_TRANSFER'?'Dialihkan ke '+to:'Tetap '+source)+'\\n'+
+        'Nomor pengajuan: '+(r.data?.transfer_no||'-')+'\\n'+
+        'Status: *MENUNGGU PERSETUJUAN*\\n\\n'+
+        '🔗 *LINK PERSETUJUAN MUTASI STOK*\\n'+link+'\\n\\n'+
+        'Mohon Admin '+to.trim().toUpperCase()+' membuka tautan di atas untuk memeriksa dan memproses pengajuan Mutasi Stok.';
+      if(waWindow)waWindow.location.href='https://wa.me/?text='+encodeURIComponent(msg);
+      else alert('Pengajuan mutasi terkirim. Browser memblokir pembukaan WhatsApp; izinkan pop-up lalu kirim pesan persetujuan secara manual.');
       alert((transferType==='OWNERSHIP_TRANSFER'?'Permintaan pengalihan kepemilikan':'Permintaan mutasi lokasi')+' terkirim dan menunggu persetujuan Admin lokasi asal: '+(r.data?.transfer_no||'OK'));
       await window.hmReloadMutasi();
     }catch(e){
+      if(waWindow)waWindow.close();
       alert('Mutasi gagal: '+(e?.message||e));
       if(btn){btn.disabled=false;btn.textContent='🔄 Mutasikan ke '+to;}
     }

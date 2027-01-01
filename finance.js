@@ -909,7 +909,7 @@ window.openFinanceSection=async function(section){
       try{
         const canonical=document.getElementById('hmPayrollPeriodFilter');
         const normalizePeriodLabel=btn=>String(btn.textContent||'')
-          .replace(/[📅↻🔄↩️]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+          .toLowerCase().replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
         document.querySelectorAll('button').forEach(btn=>{
           const label=normalizePeriodLabel(btn);
           if(label!=='bulan ini'&&label!=='bulan kemarin')return;

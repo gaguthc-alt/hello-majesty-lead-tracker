@@ -7191,7 +7191,7 @@ async function renderTargetBoard(){
   const closing=sum('closing_actual'), closingTarget=sum('closing_target');
   const money=sum('nominal_target');
   const rewardAmount=sum('bonus_amount');
-  const rewardName=rows.map(o=>String(o.bonus_label||'').trim()).find(Boolean)||'Reward';
+  const rewardName='Reward Target Area';
   const achieved=rows.reduce((n,o)=>n+Number(labaByOutlet[o.outlet]||(o.outlet==='Hello Majesty'?labaByOutlet['Majesty Refill Phone']:0)||0),0);
   const leadsOK=waTarget>0&&actual>=waTarget;
   const handoverOK=handoverTarget>0&&handover>=handoverTarget;

@@ -4561,15 +4561,22 @@ async function hmRenderHomePerformance(){
    const {data,error}=await db.rpc('home_performance_dashboard',{p_start:monthStart.toISOString(),p_end:monthEnd.toISOString()});
    if(error)throw error;
    if(!data||!Array.isArray(data.outlets))throw new Error('Format data performa tidak valid');
+   // WA masuk dihitung dari percakapan unik dengan inbound pertama pada periode yang sama.
+   let waByArea={};
+   try{
+     const waRes=await db.rpc('hm_team_wa_inbound_by_area_period_v1',{p_start:monthStart.toISOString(),p_end:monthEnd.toISOString()});
+     if(waRes.error)throw waRes.error;
+     (waRes.data||[]).forEach(row=>{waByArea[String(row.area_name||'').trim().toUpperCase()]=Number(row.wa_inbound||0);});
+   }catch(waErr){console.warn('[HM] WA masuk per area belum dapat dibaca:',waErr);}
    // Satu sumber kebenaran untuk kartu area: hasil home_performance_dashboard.
    // Jangan mencampur RPC area yang mengikuti area login dengan agregat Management.
    let personalSections='',teamSections='',overallSection='';
    const regionalGroups={
-     'HELLO MAJESTY JATIM':{names:['HELLO MAJESTY JATIM','JATIM'],team:{},targets:{}},
-     'HELLO MAJESTY BALI':{names:['HELLO MAJESTY BALI','MAJESTY PLAZA IPHONE'],team:{},targets:{}}
+     'HELLO MAJESTY JATIM':{names:['HELLO MAJESTY JATIM','JATIM'],team:{wa_inbound:0},targets:{}},
+     'HELLO MAJESTY BALI':{names:['HELLO MAJESTY BALI','MAJESTY PLAZA IPHONE'],team:{wa_inbound:0},targets:{}}
    };
    const addMetrics=(target,source)=>{
-     ['claim_cs','handover','sales_closing'].forEach(key=>{target[key]=Number(target[key]||0)+Number(source?.[key]||0);});
+     ['wa_inbound','claim_cs','handover','sales_closing'].forEach(key=>{target[key]=Number(target[key]||0)+Number(source?.[key]||0);});
    };
    for(const item of data.outlets){
      const outlet=String(item?.outlet||'').trim();
@@ -4582,6 +4589,7 @@ async function hmRenderHomePerformance(){
      const region=Object.entries(regionalGroups).find(([,g])=>g.names.includes(normalized));
      if(region){
        region[1].team={
+         wa_inbound:Number(waByArea[region[0]]||0),
          claim_cs:Number(item.team?.claim_cs||0),
          handover:Number(item.team?.handover||0),
          sales_closing:Number(item.team?.sales_closing||0)
@@ -4616,7 +4624,7 @@ async function hmRenderHomePerformance(){
    let conversionSection='';
    {
      const pct=(a,b)=>b>0?Math.round((a/b)*100):0;
-     const conversionCard=(name,metrics)=>'<div style="background:rgba(31,65,94,.58);border:1px solid rgba(117,177,225,.45);border-radius:12px;padding:10px;margin-top:8px"><b>'+escH(name)+'</b><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px"><div><div class="small">Leads → Handover</div><b>'+pct(metrics.handover,metrics.claim_cs)+'%</b><div class="small">'+fmt(metrics.handover)+' / '+fmt(metrics.claim_cs)+'</div></div><div><div class="small">Handover → Closing</div><b>'+pct(metrics.sales_closing,metrics.handover)+'%</b><div class="small">'+fmt(metrics.sales_closing)+' / '+fmt(metrics.handover)+'</div></div><div><div class="small">Leads → Closing</div><b>'+pct(metrics.sales_closing,metrics.claim_cs)+'%</b><div class="small">'+fmt(metrics.sales_closing)+' / '+fmt(metrics.claim_cs)+'</div></div></div></div>';
+     const conversionCard=(name,metrics)=>'<div style="background:rgba(31,65,94,.58);border:1px solid rgba(117,177,225,.45);border-radius:12px;padding:10px;margin-top:8px"><b>'+escH(name)+'</b><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px"><div><div class="small">WA Masuk → Leads</div><b>'+pct(metrics.claim_cs,metrics.wa_inbound)+'%</b><div class="small">'+fmt(metrics.claim_cs)+' / '+fmt(metrics.wa_inbound)+' leads / WA</div></div><div><div class="small">Leads → Handover</div><b>'+pct(metrics.handover,metrics.claim_cs)+'%</b><div class="small">'+fmt(metrics.handover)+' / '+fmt(metrics.claim_cs)+'</div></div><div><div class="small">Handover → Closing</div><b>'+pct(metrics.sales_closing,metrics.handover)+'%</b><div class="small">'+fmt(metrics.sales_closing)+' / '+fmt(metrics.handover)+'</div></div><div><div class="small">Leads → Closing</div><b>'+pct(metrics.sales_closing,metrics.claim_cs)+'%</b><div class="small">'+fmt(metrics.sales_closing)+' / '+fmt(metrics.claim_cs)+'</div></div></div></div>';
      const visibleRegions=Object.entries(regionalGroups).filter(([name,g])=>g.names.some(alias=>data.outlets.some(item=>String(item?.outlet||'').trim().toUpperCase().replace(/\\s+/g,' ').trim()===alias)));
      const regionalCards=visibleRegions.map(([name,group])=>conversionCard(name,group.team)).join('');
      const totalConversion={claim_cs:0,handover:0,sales_closing:0};

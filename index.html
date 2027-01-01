@@ -5849,7 +5849,7 @@ window.hmRunStockistJournalReclass = async function(){
    const isAtmaditaMenuAccount = String(profile?.name||'').trim().toLowerCase()==='atmadita';
    const hideAtmaditaGroups = isAtmaditaMenuAccount || (typeof getActiveRoles==='function'&&getActiveRoles().some(r=>String(r).includes('ADMIN FINANCE')));
    // Admin Outlet adalah penugasan scope OUTLET yang aktif; berlaku juga untuk akun multi-role.
-   const hmAdminOutletAssignments=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).filter(a=>String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN ')&&String(a.scope_value||'').trim());
+   const hmAdminOutletAssignments=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).filter(a=>['OUTLET','STOCKIST'].includes(String(a.scope_type||'').trim().toUpperCase())&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN')&&String(a.scope_value||'').trim());
    const hmIsAdminOutlet=hmAdminOutletAssignments.length>0;
    if(hideAtmaditaGroups && (g[1]==='CONTENT & PROMOTION' || g[1]==='KOMISI'))return '';
    // Atmadita menangani Admin Finance, jadi tidak perlu menu aktivitas/performa lead.

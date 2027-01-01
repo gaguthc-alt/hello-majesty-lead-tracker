@@ -450,8 +450,10 @@
           '📥 Claim Sales: '+fmt(x.salesClaims)+' ('+people(x.sales)+')'+NL+
           '🏆 Closing: '+fmt(x.closings);
       }).join(NL+NL):'Belum ada aktivitas pada periode ini.';
+      const facilitatorName=String(profile?.name||profile?.full_name||profile?.employee_name||profile?.display_name||'Fasilitator').trim();
       const facilitatorMessage='📊 *LAPORAN PENGAWALAN LEADS — FASILITATOR*'+NL+
-        '📅 '+new Date().toLocaleDateString('id-ID')+NL+
+        '🧑‍💼 Nama Fasilitator: *'+facilitatorName+'*'+NL+
+        '📅 Tanggal: '+new Date().toLocaleDateString('id-ID')+NL+
         '━━━━━━━━━━━━━━'+NL+'🗓️ *HARI INI*'+NL+lines(dayCreators)+NL+NL+
         '📅 *BULAN BERJALAN — '+monthLabel('month').toUpperCase()+'*'+NL+lines(monthCreators)+NL+
         '━━━━━━━━━━━━━━'+NL+'*Hello Majesty*'+NL+'*Built on Trust*';

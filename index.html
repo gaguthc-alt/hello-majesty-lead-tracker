@@ -5776,10 +5776,10 @@ window.hmRunStockistJournalReclass = async function(){
    ['📑','LAPORAN',[
      ['📊','Laporan Performa','Leads, handover & closing per anggota tim','openPerformance()'],
      ['📈','Laporan Penjualan','Rekap transaksi bulan berjalan dan report per unit → WhatsApp','openInventorySection(\'sales\')'],
+     ['📋','Closing Saya','Semua closing saya: Lead, Walk-In & Closing Stock','openMyClosings()'],
      ['📦','Stock READY','Daftar stok READY sesuai cakupan outlet → WhatsApp','hmShareFacilitatorStock()']
    ]],
    ['🛒','SALES & PENJUALAN',[
-     ['📋','Closing Saya','Semua closing saya: Lead, Walk-In & Closing Stock','openMyClosings()'],
      ['🔄','Form Tukar Tambah','Form tukar tambah','hmOpenTradeInline()'],
      ['📱','Form Jual HP','Kirim form jual HP ke customer','hmOpenSellPhoneInline()'],
      ['💬','Template Follow-up','Template follow-up customer','hmOpenFollowupTemplateInline()']
@@ -5911,7 +5911,7 @@ window.hmRunStockistJournalReclass = async function(){
    let allowed=(forceVisible || isAccountingGroup || g[1]==='KINERJA DIVISI') ? g[2] : g[2].filter(item=>cards.some(x=>x[1]===item[1]));
    // Admin Outlet hanya mendapat menu Stock READY pada kelompok LAPORAN; bukan laporan lintas outlet.
    if(g[1]==='LAPORAN' && hmIsAdminOutlet && !mg && !developer && !facilitator){
-     allowed=g[2].filter(item=>item[1]==='Stock READY');
+     allowed=g[2].filter(item=>['Stock READY','Closing Saya'].includes(item[1]));
    }
    // CS juga berhak melihat Laporan Penjualan. Visibilitas data tetap dibatasi
    // oleh RPC dan outlet profil, bukan dengan menyembunyikan menu berdasarkan role Sales.

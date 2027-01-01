@@ -2298,7 +2298,7 @@ async function openSalesReport(){
  const profileArea=hmSalesAreaForOutlet(profile?.outlet);
  window.hmSalesReportArea=profile?.is_management?(window.hmSalesReportArea||'ALL'):(profileArea||'ALL');
  if(window.hmSalesReportArea!=='ALL'&&!window.hmSalesReportAreas.includes(window.hmSalesReportArea))window.hmSalesReportArea=profileArea||'ALL';
- window.hmSalesReportPeriod=window.hmSalesReportPeriod||'MONTH';
+ window.hmSalesReportPeriod='TODAY';
  // Filter outlet selalu dimulai dari Semua Outlet saat laporan dibuka.
  window.hmSalesReportOutlet='ALL';
  inventoryView='sales';
@@ -2330,10 +2330,10 @@ function renderInventorySalesReport(){
  const outletOptions=['<option value="ALL" '+(selectedOutlet==='ALL'?'selected':'')+'>Semua Outlet</option>',...outletNames.map(o=>'<option value="'+esc(o)+'" '+(o===selectedOutlet?'selected':'')+'>'+esc(o)+'</option>')].join('');
  const d=buildSalesReportData();
  const period=window.hmSalesReportPeriod||'TODAY',x=d[period==='MONTH'?'month':'today'];
- body.innerHTML='<div class="box"><h3 style="margin-top:0">📊 LAPORAN PENJUALAN</h3>'+
+ body.innerHTML='<div class="box"><h3 style="margin-top:0">📊 REPORT PENJUALAN</h3>'+
  '<label>Area</label><select id="hmSalesReportArea" '+(lockedArea?'disabled':'')+' onchange="changeSalesReportArea(this.value)">'+options+'</select>'+
  '<label style="display:block;margin-top:10px">Outlet</label><select id="hmSalesReportOutlet" onchange="changeSalesReportOutlet(this.value)">'+outletOptions+'</select>'+
- '<div class="row" style="margin:12px 0"><button class="'+(period==='TODAY'?'':'secondary')+'" onclick="showSalesReportPeriod(\'TODAY\')">📅 Hari Ini</button><button class="'+(period==='MONTH'?'':'secondary')+'" onclick="showSalesReportPeriod(\'MONTH\')">📆 Bulan Ini</button></div>'+
+ '<div class="row" style="margin:12px 0"><button type="button">📅 Hari Ini</button></div>'+
  '<div class="small">Area aktif: <b>'+esc((window.hmSalesReportArea||'ALL')==='ALL'?'Semua Area':window.hmSalesReportArea)+'</b> • Outlet aktif: <b>'+esc(selectedOutlet==='ALL'?'Semua Outlet':selectedOutlet)+'</b></div>'+
  '<div class="stats" style="margin-top:8px">'+invStat('Omzet',x.total)+(canViewProfit?invStat('Laba',x.profit):'')+'</div>'+
  (x.rows.length?x.rows.map(r=>'<div class="lead"><div class="row" style="justify-content:space-between"><b>'+esc(r.display_product||'-')+'</b><span>'+new Date(r.sold_at).toLocaleDateString('id-ID')+'</span></div>'+(r.display_product_details?'<div class="small" style="margin-top:4px">🔎 '+esc(r.display_product_details)+'</div>':'')+'<div class="small">Outlet: <b>'+esc(r.outlet||'-')+'</b></div><div class="small">CS: <b>'+esc(r.display_cs||'-')+'</b> • Sales: <b>'+esc(r.display_sales||'-')+'</b></div>'+(r.display_sales_invited?'<div class="small">🤝 Sales Pendamping: <b>'+esc(r.display_sales_invited)+'</b></div>':'')+'<div class="small">Sumber: '+(r.customer_source==='WALK-IN'?'🚶 WALK-IN':'📱 DIGITAL')+'</div><div>Harga jual Rp'+(Number(r.sale_price||0)-Number(r.discount||0)).toLocaleString('id-ID')+(canViewProfit?' • Harga beli/Modal Rp'+Number(r.cost||0).toLocaleString('id-ID')+' • Laba Rp'+Number(r.gross_profit||0).toLocaleString('id-ID'):'')+'</div>'+(profile?.is_management?'<button class="secondary" style="margin-top:8px" onclick="openSalesTransactionEdit(&quot;'+r.id+'&quot;)">✏️ Edit Transaksi</button>':'')+'</div>').join(''):'<p class="small">Belum ada penjualan pada periode ini.</p>')+'</div>';

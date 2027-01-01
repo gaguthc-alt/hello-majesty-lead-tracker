@@ -150,16 +150,49 @@ window.payPartnerCapitalSettlement=async function(){
   window.openPartnerSettlement();
 };
 window.loadPartnerProfitSettlement=async function(){
-  const p=window.profile||{};const roles=[...new Set([...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')).filter(Boolean))];
-  if(!p.is_management&&roles.some(role=>role==='MITRA STOCKIST'||role==='ADMIN FINANCE MAJESTY CELL')){alert('Rincian profit sharing tidak tersedia pada akun mitra stockist.');return;}
+  const profile=window.profile||{};
+  const roles=[...new Set([...(Array.isArray(window.hmRoles)?window.hmRoles:[]),...(typeof window.getActiveRoles==='function'?window.getActiveRoles():[])].map(x=>String(x||'').trim().toUpperCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ')).filter(Boolean))];
+  if(!profile.is_management&&roles.some(role=>role==='MITRA STOCKIST'||role==='ADMIN FINANCE MAJESTY CELL')){alert('Rincian profit sharing tidak tersedia pada akun mitra stockist.');return;}
   const box=document.getElementById('partnerSettlementDetail');if(!box)return;
   const now=new Date(),start=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
-  const {data:r}=await sb.rpc('partner_profit_share_monthly_row',{p_outlet:'Majesty Refill Phone',p_partner:'Majesty Cell',p_period_start:start});
-  const isMasked=String((window.profile||{}).name||'').trim().toLowerCase()==='saka'||(typeof window.getActiveRoles==='function'&&window.getActiveRoles().includes('FASILITATOR'));
-  const gross=Number(r?.partner_profit_share||0);
-  const {data:settlements}=await sb.from('partner_settlements').select('amount').eq('partner_name','Majesty Cell').eq('outlet','Majesty Refill Phone').eq('settlement_type','PROFIT_SHARING').eq('status','PAID').eq('period_start',start);
-  const paid=(p||[]).reduce((s,x)=>s+Number(x.amount||0),0),due=Math.max(gross-paid,0);
-  box.innerHTML='<div class="lead"><b>Profit Sharing '+start+'</b><br>Hak Majesty Cell: '+(isMasked?'xxxxxxxxxx':hmRp(gross))+'<br>Sudah disetor: '+(isMasked?'xxxxxxxxxx':hmRp(paid))+'<br><b>Sisa: '+(isMasked?'xxxxxxxxxx':hmRp(due))+'</b>'+(due>0?'<div style="margin-top:10px"><button class="success" onclick="window.payPartnerProfitSettlement(\''+start+'\')">💸 Setor Sekarang</button></div>':'<div class="small" style="margin-top:8px">Tidak ada profit sharing yang perlu disetor.</div>')+'</div>';
+  box.innerHTML='<div class="small">Memuat rincian Sharing Profit...</div>';
+  const {data:r,error:summaryError}=await sb.rpc('partner_profit_share_monthly_row',{p_outlet:'Majesty Refill Phone',p_partner:'Majesty Cell',p_period_start:start});
+  if(summaryError){box.innerHTML='<div class="small">Gagal memuat rekap Sharing Profit: '+esc(String(summaryError.message||summaryError))+'</div>';return;}
+  const {data:rows,error:detailError}=await sb.from('partner_profit_share_transaction_detail')
+    .select('sales_transaction_id,sold_at,product_name,product_variant,imei_1,transaction_profit,stockist_share_rate,stockist_share_gross,hunter_name,hunter_commission,checker_name,checker_commission,total_commission_deduction,stockist_share_net,status')
+    .eq('partner_name','Majesty Cell').eq('outlet','Majesty Refill Phone')
+    .gte('sold_at',start+'T00:00:00+08:00').lt('sold_at',new Date(now.getFullYear(),now.getMonth()+1,1).toISOString())
+    .neq('status','REVERSED').order('sold_at',{ascending:false});
+  if(detailError){box.innerHTML='<div class="small">Gagal memuat rincian komisi Hunter/Checker: '+esc(String(detailError.message||detailError))+'</div>';return;}
+  const {data:settlements,error:settlementError}=await sb.from('partner_settlements').select('amount')
+    .eq('partner_name','Majesty Cell').eq('outlet','Majesty Refill Phone')
+    .eq('settlement_type','PROFIT_SHARING').in('status',['PAID','RECEIVED']).eq('period_start',start);
+  if(settlementError){box.innerHTML='<div class="small">Gagal memuat riwayat setoran: '+esc(String(settlementError.message||settlementError))+'</div>';return;}
+  const detail=rows||[],paid=(settlements||[]).reduce((sum,x)=>sum+Number(x.amount||0),0);
+  const gross=Number(r?.partner_profit_share||0),deduction=Number(r?.hunter_checker_deduction||0);
+  const net=Number(r?.net_partner_profit_share??(gross-deduction)),due=Math.max(net-paid,0);
+  const isMasked=String(profile.name||'').trim().toLowerCase()==='saka'||(typeof window.getActiveRoles==='function'&&window.getActiveRoles().includes('FASILITATOR'));
+  const money=v=>isMasked?'xxxxxxxxxx':hmRp(Number(v||0));
+  const cards=detail.map((x,i)=>{
+    const date=x.sold_at?new Date(x.sold_at).toLocaleString('id-ID',{timeZone:'Asia/Makassar'}):'-';
+    const product=[x.product_name||'Produk',x.product_variant||''].filter(Boolean).join(' · ');
+    return '<div style="border:1px solid #e4e7ec;border-radius:12px;padding:12px;margin-top:9px;background:#fff">'+
+      '<b>'+String(i+1)+'. '+esc(product)+'</b><div class="small">'+esc(date)+' · IMEI '+esc(String(x.imei_1||'-'))+'</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px">'+
+      '<div class="small">Laba transaksi<br><b>'+money(x.transaction_profit)+'</b></div>'+
+      '<div class="small">Hak Stockist '+(Number(x.stockist_share_rate||0)*100).toFixed(0)+'%<br><b>'+money(x.stockist_share_gross)+'</b></div>'+
+      '<div class="small">Hunter: '+esc(String(x.hunter_name||'Tidak tercatat'))+'<br><b>− '+money(x.hunter_commission)+'</b></div>'+
+      '<div class="small">Checker: '+esc(String(x.checker_name||'Tidak tercatat'))+'<br><b>− '+money(x.checker_commission)+'</b></div>'+
+      '</div><div style="border-top:1px solid #eaecf0;margin-top:9px;padding-top:8px;display:flex;justify-content:space-between;gap:8px"><span><b>Total potongan</b><br>'+money(x.total_commission_deduction)+'</span><span style="text-align:right"><b>Hak bersih Stockist</b><br>'+money(x.stockist_share_net)+'</span></div></div>';
+  }).join('');
+  box.innerHTML='<div class="lead"><b>Sharing Profit — Majesty Cell</b><br>Outlet: Majesty Refill Phone · Periode '+start+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'+
+    '<div>Hak kotor 30%<br><b>'+money(gross)+'</b></div><div>Potongan Hunter + Checker<br><b>− '+money(deduction)+'</b></div>'+
+    '<div>Hak bersih Stockist<br><b>'+money(net)+'</b></div><div>Sudah dibayar<br><b>'+money(paid)+'</b></div></div>'+
+    '<div style="border-top:1px solid #ffffff55;margin-top:10px;padding-top:9px"><b>Sisa yang perlu disetor: '+money(due)+'</b></div>'+
+    (due>0?'<div style="margin-top:10px"><button class="success" onclick="window.payPartnerProfitSettlement(\\''+start+'\\')">💸 Buat Draft Setoran Bersih</button></div>':'<div class="small" style="margin-top:8px">Tidak ada Sharing Profit bersih yang perlu disetor.</div>')+'</div>'+
+    '<div style="font-weight:800;margin-top:14px">Rincian per transaksi ('+detail.length+')</div>'+
+    (cards||'<div class="small" style="margin-top:8px">Belum ada transaksi Sharing Profit pada periode ini.</div>');
 };
 window.payPartnerProfitSettlement=async function(start){
   if(!confirm('Setor profit sharing Majesty Cell periode '+start+' sekarang?'))return;

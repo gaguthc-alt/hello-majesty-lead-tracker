@@ -5760,18 +5760,19 @@ window.hmRunStockistJournalReclass = async function(){
      ['🕘','Riwayat Stok','Riwayat aktivitas barang masuk, keluar dan mutasi',"hmOpenInventoryFeature('riwayat')"],
      ['🏦','Financial Control Central Stock','Kewajiban, settlement, profit & loss, dan riwayat transaksi Central Stock','hmOpenCentralStockFinancial()']
    ]],
+   ['✅','PERSETUJUAN',[
+     ['🔔','Persetujuan Barang Masuk','Verifikasi barang yang sudah diinput dan menunggu persetujuan','window.openFinanceInventoryApprovals()'],
+     ['✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan perpindahan stok antar outlet',"hmOpenInventoryFeature('persetujuan-mutasi')"],
+     ['🚶','Persetujuan Walk-In','Semua penjualan tanpa Lead & CS yang menunggu persetujuan','openWalkinApprovals()']
+   ]],
    ['📦','INVENTORY & STOCK',[
      ['📊','Dashboard Inventory','Ringkasan stok dan inventory seluruh outlet','openInventoryDashboard()'],
           ['🧾','Master Produk','Database produk dan data master',"openInventorySection('products')"],
      ['📦','Stok Siap Jual','Stok READY yang tersedia per outlet',"openInventorySection('stock')"],
      ['⏳','Umur Stock','Analisis usia stok berdasarkan tanggal barang masuk','openStockAgeReport()'],
      ['📥','Barang Masuk','Penerimaan dan input barang ke inventory','openReceiveStock()'],
-   ['🗂️','Daftar Barang Masuk','Lihat, periksa, dan edit riwayat penerimaan stok (Management)','hmOpenReceivedStockList()'],
-     ['🔔','Persetujuan Barang Masuk','Verifikasi barang yang sudah diinput dan menunggu persetujuan','window.openFinanceInventoryApprovals()'],
      ['🧑‍💼','Stock Hunter & Checker','Daftar stok Hunter (komisi 10%) dan Checker (komisi 5%) yang masih READY','openHunterStock()'],
-     ['🚶','Persetujuan Walk-In','Semua penjualan tanpa Lead & CS yang menunggu persetujuan','openWalkinApprovals()'],
      ['🔄','Mutasi Stok','Pengajuan perpindahan stok dari Majesty Cell ke outlet tujuan',"hmOpenInventoryFeature('mutasi')"],
-     ['✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan perpindahan stok antar outlet',"hmOpenInventoryFeature('persetujuan-mutasi')"],
         ['🔎','Stock Opname','Pengecekan stok fisik vs sistem',"hmOpenInventoryFeature('opname')"]
    ]],
    ['🎬','CONTENT & PROMOTION',[
@@ -5846,7 +5847,7 @@ window.hmRunStockistJournalReclass = async function(){
    const isAtmaditaAccount = String(profile?.name||'').trim().toLowerCase()==='atmadita';
    const isDivisiAccount = roles.includes('DIVISI');
    const isSakaAccount = String(profile?.name||'').trim().toLowerCase()==='saka';
-   const forceVisible = (g[1]==='AUDIT & KONTROL INVENTORY' && hmIsAdminOutlet) || (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')) || roles.some(r=>r.includes('MITRA STOCKIST')) || roles.some(r=>r.includes('STOCKIST')))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || facilitator || cards.some(x=>x[1]==='Target Area') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))) || (g[1]==='LAPORAN' && (mg || developer || facilitator)));
+   const forceVisible = (g[1]==='PERSETUJUAN' && (mg || developer)) || (g[1]==='AUDIT & KONTROL INVENTORY' && hmIsAdminOutlet) || (g[1]==='CONTENT & PROMOTION' || (g[1]==='TOOLS' && !hideAtmaditaGroups) || (g[1]==='ACCURATE' && (developer || mg)) || (g[1]==='PUSAT PERSEDIAAN' && (developer || mg || facilitator || isAtmaditaAccount || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')) || roles.some(r=>r.includes('MITRA STOCKIST')) || roles.some(r=>r.includes('STOCKIST')))) || (g[1]==='KOORDINASI ANTARUNIT BISNIS' && (developer || mg || facilitator || isAtmaditaAccount || stockistUser || isDivisiAccount || isSakaAccount || roles.some(r=>r.includes('ADMIN FINANCE MAJESTY CELL')))) || (g[1]==='SALES & PENJUALAN' && sales) || (g[1]==='KINERJA & TARGET' && (mg || developer || isDivisiAccount || facilitator || cards.some(x=>x[1]==='Target Area') || cards.some(x=>x[1]==='Pengaturan Target Organisasi') || cards.some(x=>x[1]==='Laporan Performa') || cards.some(x=>x[1]==='Ranking Individu'))) || (g[1]==='LAPORAN' && (mg || developer || facilitator)));
    if(g[1]==='ACCURATE' && !developer && !mg)return '';
    // Accounting ditampilkan kembali khusus Management.
    if(g[1]==='ACCOUNTING' && !mg)return '';
@@ -5922,7 +5923,7 @@ window.hmRunStockistJournalReclass = async function(){
      if((mg||developer)&&!cards.some(x=>x[1]==='Persetujuan Mutasi Stok')){
        cards.push(['✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan perpindahan stok antar outlet',"hmOpenInventoryFeature('persetujuan-mutasi')"]);
      }
-     const order=['Dashboard Inventory','Master Produk','Stok Siap Jual','Umur Stock','Barang Masuk','Persetujuan Barang Masuk','Mutasi Stok','Persetujuan Mutasi Stok','Stock Hunter & Checker','Persetujuan Walk-In'];
+     const order=['Dashboard Inventory','Master Produk','Stok Siap Jual','Umur Stock','Barang Masuk','Mutasi Stok','Stock Hunter & Checker'];
      if((mg||facilitator)&&!cards.some(x=>x[1]==='Umur Stock'))cards.push(['⏳','Umur Stock','Analisis usia stok berdasarkan tanggal barang masuk','openStockAgeReport()']);
      allowed=order.map(name=>g[2].find(x=>x[1]===name)).filter(Boolean).filter(item=>cards.some(x=>x[1]===item[1]));
    }

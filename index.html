@@ -7104,7 +7104,16 @@ async function renderTargetBoard(){
  }
  const x=await sb.rpc('dashboard_target_summary');
  if(x.error)return;
- const d=x.data||{}, outlets=d.outlets||[];
+ const d=x.data||{}, outlets=[...(d.outlets||[])];
+  // Pastikan kedua kartu area tetap ada saat bulan baru belum memiliki baris target.
+  // Sebelumnya outletCards bergantung sepenuhnya pada d.outlets; Januari kosong sehingga hanya tombol pengaturan tampil.
+  const regionFallbacks=[
+   {outlet:'Hello Majesty Jatim',target_scope:'REGION',wa_target:0,qualified_target:0,closing_target:0,nominal_target:22000000,bonus_label:'Reward Target Area',bonus_amount:0,wa_actual:0,handover_actual:0,closing_actual:0},
+   {outlet:'Hello Majesty Bali',target_scope:'REGION',wa_target:0,qualified_target:0,closing_target:0,nominal_target:0,bonus_label:'Reward Target Area',bonus_amount:0,wa_actual:0,handover_actual:0,closing_actual:0}
+  ];
+  regionFallbacks.forEach(fallback=>{
+   if(!outlets.some(o=>String(o.outlet||'').trim().toUpperCase()===fallback.outlet.toUpperCase()))outlets.push(fallback);
+  });
  // Jatim memakai outlet operasional 'Jatim', bukan label target 'Hello Majesty'.
  // Samakan realisasi Target Area dengan sumber performa organisasi agar kedua panel konsisten.
  try{
@@ -7160,14 +7169,14 @@ async function renderTargetBoard(){
  const own=d.own_contribution||{};
  // Persentase pencapaian harus menunjukkan realisasi sebenarnya, termasuk jika melampaui target (>100%).
  const pct=(a,t)=>Number(t)>0?Math.round((Number(a)||0)/Number(t)*100):0;
- const bar=(label,a,t,icon)=>'<div class="stat"><div class="small">'+icon+' '+label+'</div><div class="num">'+a+' / '+t+'</div><div class="small">'+pct(a,t)+'%</div></div>';
+ const bar=(label,a,t,icon)=>'<div class="stat"><div class="small">'+icon+' '+label+'</div><div class="num">'+a+' / '+(Number(t)>0?t:'—')+'</div><div class="small">'+(Number(t)>0?pct(a,t)+'%':'Target belum diatur')+'</div></div>';
  const labaPct=(a,t)=>Number(t)>0?Math.round(Number(a||0)/Number(t)*100):0;
  const targetFor=(...names)=>outlets.find(o=>names.includes(String(o.outlet||'').trim()));
  const renderOutletTarget=(o,label)=>{
   if(!o)return d.management?'<div class="box"><h3>🏪 '+esc(label)+'</h3><div class="small">Target belum dikonfigurasi untuk outlet ini. Angka tidak dibuat atau diperkirakan.</div></div>':'';
   const targetLaba=Number(o.nominal_target||0);
   const actualLaba=Number(labaByOutlet[o.outlet]||(label==='Majesty Refill Phone'?labaByOutlet['Hello Majesty']:0)||0);
-  return '<div class="box"><h3>🎯 '+esc(label)+'</h3><div class="stats">'+bar('LEADS',o.wa_actual,o.wa_target,'📲')+bar('Handover',o.handover_actual,o.qualified_target,'🤝')+bar('Closing',o.closing_actual,o.closing_target,'🏆')+'<div class="stat"><div class="small">📈 Target Laba</div><div class="num">'+shortNominal(targetLaba)+'</div><div class="small">Realisasi '+(accurateProfitLoaded?accountingRp(actualLaba):'Data Accurate belum tersedia')+' • '+(accurateProfitLoaded?labaPct(actualLaba,targetLaba)+'%':'—')+'</div></div></div><div style="margin-top:10px;font-weight:700">🎁 Bonus: '+esc(o.bonus_label)+' Rp'+Number(o.bonus_amount||0).toLocaleString('id-ID')+'</div><div class="small" style="margin-top:6px">Sisa: Leads '+Math.max(0,Number(o.wa_target||0)-Number(o.wa_actual||0))+' • Handover '+Math.max(0,Number(o.qualified_target||0)-Number(o.handover_actual||0))+' • Closing '+Math.max(0,Number(o.closing_target||0)-Number(o.closing_actual||0))+' • Laba '+shortNominal(Math.max(0,targetLaba-actualLaba))+'</div></div>';
+  return '<div class="box"><h3>🎯 '+esc(label)+'</h3><div class="stats">'+bar('LEADS',o.wa_actual,o.wa_target,'📲')+bar('Handover',o.handover_actual,o.qualified_target,'🤝')+bar('Closing',o.closing_actual,o.closing_target,'🏆')+'<div class="stat"><div class="small">📈 Target Laba</div><div class="num">'+(targetLaba>0?shortNominal(targetLaba):'Belum diatur')+'</div><div class="small">Realisasi '+(accurateProfitLoaded?accountingRp(actualLaba):'Data Accurate belum tersedia')+' • '+(accurateProfitLoaded&&targetLaba>0?labaPct(actualLaba,targetLaba)+'%':'—')+'</div></div></div><div style="margin-top:10px;font-weight:700">🎁 Bonus: '+esc(o.bonus_label)+' Rp'+Number(o.bonus_amount||0).toLocaleString('id-ID')+'</div><div class="small" style="margin-top:6px">Sisa: Leads '+Math.max(0,Number(o.wa_target||0)-Number(o.wa_actual||0))+' • Handover '+Math.max(0,Number(o.qualified_target||0)-Number(o.handover_actual||0))+' • Closing '+Math.max(0,Number(o.closing_target||0)-Number(o.closing_actual||0))+' • Laba '+shortNominal(Math.max(0,targetLaba-actualLaba))+'</div></div>';
  };
  const regionalGroups=[
   {title:'HELLO MAJESTY JATIM',items:[['Hello Majesty Jatim',targetFor('Hello Majesty Jatim','Hello Majesty')]]},
@@ -7192,7 +7201,7 @@ async function renderTargetBoard(){
   const rewardStatus=rewardOK?'🎉 REWARD TERCAPAI':'⏳ REWARD BELUM TERCAPAI';
   const rewardDetail='Leads '+(leadsOK?'✓':'✗')+' · Handover '+(handoverOK?'✓':'✗')+' · Closing '+(closingOK?'✓':'✗')+' · Laba '+(profitOK?'✓':'✗');
   const barSummary=(label,a,t,icon)=>'<div class="stat"><div class="small">'+icon+' '+label+'</div><div class="num">'+a+' / '+t+'</div><div class="small">'+pct(a,t)+'%</div></div>';
-  return '<section class="box" style="border:1px solid #d0d5dd;padding:12px;margin-top:12px"><h2 style="font-size:17px;margin:0 0 10px">'+esc(group.title)+'</h2><div class="stats">'+barSummary('LEADS',actual,waTarget,'📲')+barSummary('Handover',handover,handoverTarget,'🤝')+barSummary('Closing',closing,closingTarget,'🏆')+'<div class="stat"><div class="small">📈 Target Laba</div><div class="num">'+shortNominal(money)+'</div><div class="small">Pencapaian '+(accurateProfitLoaded?accountingRp(achieved):'Data Accurate belum tersedia')+' • '+(accurateProfitLoaded?pct(achieved,money)+'%':'—')+'</div></div></div><div style="margin-top:12px;padding:11px;border:1px solid '+(rewardOK?'#16a34a':'#d97706')+';border-radius:12px;background:'+(rewardOK?'#f0fdf4':'#fffbeb')+'"><b>'+rewardStatus+'</b><div class="small" style="margin-top:5px">Syarat: seluruh target wajib mencapai minimal 100%.</div><div class="small" style="margin-top:4px">'+rewardDetail+'</div><div style="margin-top:10px;padding-top:9px;border-top:1px solid '+(rewardOK?'#86efac':'#fcd34d')+'"><div class="small">🎁 Reward: '+esc(rewardName)+'</div><div style="font-size:20px;font-weight:800;margin-top:2px">'+(rewardAmount>0?accountingRp(rewardAmount):'Nominal belum diatur')+'</div><div class="small">'+(rewardOK?'Reward berhak diterima karena seluruh target tercapai.':'Reward belum dapat diterima sebelum seluruh target tercapai.')+'</div></div></div></section>';
+  return '<section class="box" style="border:1px solid #d0d5dd;padding:12px;margin-top:12px"><h2 style="font-size:17px;margin:0 0 10px">'+esc(group.title)+'</h2><div class="stats">'+barSummary('LEADS',actual,waTarget,'📲')+barSummary('Handover',handover,handoverTarget,'🤝')+barSummary('Closing',closing,closingTarget,'🏆')+'<div class="stat"><div class="small">📈 Target Laba</div><div class="num">'+(money>0?shortNominal(money):'Belum diatur')+'</div><div class="small">Pencapaian '+(accurateProfitLoaded?accountingRp(achieved):'Data Accurate belum tersedia')+' • '+(accurateProfitLoaded&&money>0?pct(achieved,money)+'%':'—')+'</div></div></div><div style="margin-top:12px;padding:11px;border:1px solid '+(rewardOK?'#16a34a':'#d97706')+';border-radius:12px;background:'+(rewardOK?'#f0fdf4':'#fffbeb')+'"><b>'+rewardStatus+'</b><div class="small" style="margin-top:5px">Syarat: seluruh target wajib mencapai minimal 100%.</div><div class="small" style="margin-top:4px">'+rewardDetail+'</div><div style="margin-top:10px;padding-top:9px;border-top:1px solid '+(rewardOK?'#86efac':'#fcd34d')+'"><div class="small">🎁 Reward: '+esc(rewardName)+'</div><div style="font-size:20px;font-weight:800;margin-top:2px">'+(rewardAmount>0?accountingRp(rewardAmount):'Nominal belum diatur')+'</div><div class="small">'+(rewardOK?'Reward berhak diterima karena seluruh target tercapai.':'Reward belum dapat diterima sebelum seluruh target tercapai.')+'</div></div></div></section>';
  }).join('');
  const roleText=roles.length?roles.map(r=>'• '+esc(r)).join('<br>'):'• Belum ada peran operasional';
  const manageBtn=d.management?'<button class="secondary" onclick="openTargetSettings()">⚙️ Atur Target Area</button>':''; const facilitatorBtn='';

@@ -6092,6 +6092,30 @@ window.hmRunStockistJournalReclass = async function(){
        });
        return;
      }
+     // APPROVAL MENU: satu jalur eksplisit untuk semua admin outlet; muat Inventory sebelum menjalankan fungsi.
+     if(['Persetujuan Barang Masuk','Persetujuan Mutasi Stok','Persetujuan Walk-In'].includes(title)){
+       hmCloseMainMenu();
+       hmActiveMainMenu=title;
+       hmSetMainMenuButtonOpen(title);
+       const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),titleEl=document.getElementById('hmMenuPanelTitle');
+       if(panel&&body){if(titleEl)titleEl.textContent=title;body.innerHTML='<div class="box">Memuat '+esc(title)+'…</div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+       void (async()=>{
+         await hmLoadModule('inventory');
+         let fn=null;
+         if(title==='Persetujuan Barang Masuk') fn=window.openInventoryApprovals;
+         else if(title==='Persetujuan Mutasi Stok') fn=window.hmOpenInventoryFeature;
+         else fn=window.openWalkinApprovals;
+         if(typeof fn!=='function')throw new Error('Fungsi '+title+' tidak ditemukan setelah modul Inventory dimuat.');
+         if(title==='Persetujuan Mutasi Stok') await fn('persetujuan-mutasi');
+         else await fn();
+         if(panel&&!panel.classList.contains('hidden'))panel.scrollIntoView({behavior:'smooth',block:'start'});
+       })().catch(ex=>{
+         console.error('[HM] '+title+' gagal dibuka:',ex);
+         if(panel&&body){body.innerHTML='<div class="box" style="color:#b42318"><b>'+esc(title)+' gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="location.reload()">Muat ulang aplikasi</button></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');}
+         else alert(title+' gagal dibuka: '+(ex?.message||ex));
+       });
+       return;
+     }
      // APPROVAL MENU: samakan jalur Barang Masuk dengan Walk-In.
      // Loader Inventory dipanggil bila fungsi belum tersedia, lalu panel inline dibuka oleh modul yang sama.
      if(title==='Persetujuan Barang Masuk'){

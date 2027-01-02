@@ -2553,7 +2553,7 @@ window.openStockAgeReport=async function(){
  try{
   await loadInventoryData();
   const now=new Date();
-  const eligible=(inventoryStock||[]).filter(s=>!['SOLD','CANCELLED','RETURNED'].includes(String(s.status||'').trim().toUpperCase()));
+  const eligible=(inventoryStock||[]).filter(s=>String(s.status||'').trim().toUpperCase()==='READY');
   const rows=eligible.map(s=>{
    const raw=s.received_at||s.created_at||s.stock_in_at||null;
    const date=raw?new Date(raw):null;

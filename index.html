@@ -5969,6 +5969,9 @@ window.hmRunStockistJournalReclass = async function(){
    if(g[1]==='KINERJA & TARGET' && !mg && !developer && !isDivisiAccount){
      allowed=allowed.filter(item=>item[1]!=='Pengaturan Target Organisasi');
    }
+   // Grup LAPORAN wajib tampil untuk seluruh akun tim, termasuk Sales/CS dan Admin Outlet.
+   // Akses isi data tetap dibatasi oleh RPC dan validasi outlet pada modul laporan.
+   if(g[1]==='LAPORAN') allowed=g[2];
    // Laporan Performa berada di grup LAPORAN.
    // Fungsi inventory utama wajib tampil dengan urutan yang sama seperti menu utama.
    if(inventoryAccess && g[1]==='INVENTORY & STOCK'){

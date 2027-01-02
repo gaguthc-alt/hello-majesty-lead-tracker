@@ -90,19 +90,22 @@
     if(!from||!to||from===to)return;
     const btn=[...document.querySelectorAll('#hmMenuPanelBody button')].find(b=>String(b.getAttribute('onclick')||'').includes("hmDoMutasi('"+id+"'"));
     if(btn?.disabled)return;
-    const stockCheck=await sb.from('stock_units').select('id,product_id,source_type,partner_name,ownership_entity,supplier,imei_1,imei_2,cost,asking_price,color,grade,battery_health').eq('id',id).maybeSingle();
-    if(stockCheck.error)throw stockCheck.error;
-    if(!stockCheck.data)throw new Error('Data stok tidak ditemukan.');
-    const isStockist=['STOCKIST','MAJESTY_CELL','MAJESTY_GADGET','MAJESTY_STORE'].includes(String(stockCheck.data.source_type||'').trim().toUpperCase());
-    const ownerCheck=String(stockCheck.data.partner_name||stockCheck.data.ownership_entity||'').trim().toUpperCase();if((isPartnerLocation(from)||isStockist)&&isPartnerLocation(to)&&(!ownerCheck||ownerCheck!==to.trim().toUpperCase()))return alert('Mutasi dari Mitra Stockist ke Mitra Stockist lain tidak diperbolehkan. Pilih lokasi milik stockist yang sama, Central Stock, atau outlet internal.');
     const transferType=window.profile?.is_management?(document.getElementById('hmMutasiType')?.value||'LOCATION_ONLY'):'LOCATION_ONLY';
     if(transferType==='OWNERSHIP_TRANSFER'&&!confirm('Alihkan kepemilikan stok kepada '+to+'? Setelah disetujui, sistem akan membuat kewajiban settlement modal kepada pemilik sebelumnya.'))return;
     if(btn){btn.disabled=true;btn.textContent='⏳ Memproses mutasi...';}
     const waWindow=window.open('about:blank','_blank');
+    let stage='memeriksa data stok';
     try{
+      const stockCheck=await sb.from('stock_units').select('id,product_id,source_type,partner_name,ownership_entity,supplier,imei_1,imei_2,cost,asking_price,color,grade,battery_health').eq('id',id).maybeSingle();
+      if(stockCheck.error)throw stockCheck.error;
+      if(!stockCheck.data)throw new Error('Data stok tidak ditemukan.');
+      const isStockist=['STOCKIST','MAJESTY_CELL','MAJESTY_GADGET','MAJESTY_STORE'].includes(String(stockCheck.data.source_type||'').trim().toUpperCase());
+      const ownerCheck=String(stockCheck.data.partner_name||stockCheck.data.ownership_entity||'').trim().toUpperCase();if((isPartnerLocation(from)||isStockist)&&isPartnerLocation(to)&&(!ownerCheck||ownerCheck!==to.trim().toUpperCase()))throw new Error('Mutasi dari Mitra Stockist ke Mitra Stockist lain tidak diperbolehkan. Pilih lokasi milik stockist yang sama, Central Stock, atau outlet internal.');
+      stage='mengirim permintaan ke server';
       const r=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:id,p_to_outlet:to.trim(),p_transfer_type:transferType});
       if(r.error)throw r.error;
       const stock=stockCheck.data;
+      stage='menyiapkan notifikasi';
       // Mutasi sudah berhasil dicatat oleh RPC. Lookup nama produk hanya pelengkap pesan WA;
       // kegagalan lookup tidak boleh membatalkan/menampilkan mutasi sebagai gagal.
       let product={};
@@ -134,7 +137,7 @@
       await window.hmReloadMutasi();
     }catch(e){
       if(waWindow)waWindow.close();
-      alert('Mutasi gagal: '+(e?.message||e));
+      alert('Mutasi gagal saat '+stage+': '+(e?.message||e));
       if(btn){btn.disabled=false;btn.textContent='🔄 Mutasikan ke '+to;}
     }
   };

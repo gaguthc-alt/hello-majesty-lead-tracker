@@ -136,7 +136,7 @@
         'Nomor pengajuan: '+(r.data?.transfer_no||'-')+'\\n'+
         'Status: *MENUNGGU PERSETUJUAN*\\n\\n'+
         '🔗 *LINK PERSETUJUAN MUTASI STOK*\\n'+link+'\\n\\n'+
-        'Mohon Admin '+to.trim().toUpperCase()+' membuka tautan di atas untuk memeriksa dan memproses pengajuan Mutasi Stok.';
+        'Mohon Admin '+from.trim().toUpperCase()+' membuka tautan di atas untuk memeriksa dan memproses pengajuan Mutasi Stok.';
       if(waWindow)waWindow.location.href='https://wa.me/?text='+encodeURIComponent(msg);
       else alert('Pengajuan mutasi terkirim. Browser memblokir pembukaan WhatsApp; izinkan pop-up lalu kirim pesan persetujuan secara manual.');
       alert((transferType==='OWNERSHIP_TRANSFER'?'Permintaan pengalihan kepemilikan':'Permintaan mutasi lokasi')+' terkirim dan menunggu persetujuan Admin lokasi asal: '+(r.data?.transfer_no||'OK'));

@@ -5926,7 +5926,7 @@ window.hmRunStockistJournalReclass = async function(){
    }
    // Admin Stockist hanya melihat Persetujuan Barang Masuk dalam grup PERSETUJUAN.
    if(g[1]==='PERSETUJUAN' && hmHasStockistAdminAssignment && !mg && !developer){
-     allowed=g[2].filter(item=>['Persetujuan Barang Masuk','Persetujuan Mutasi Stok'].includes(item[1]));
+     allowed=g[2].filter(item=>['Persetujuan Barang Masuk','Persetujuan Mutasi Stok','Persetujuan Walk-In'].includes(item[1]));
    }
    // Atmadita adalah MITRA STOCKIST Majesty Cell, bukan pengelola semua stockist.
    // Batasi menu yang tampil sesuai lingkup mitra.

@@ -4011,7 +4011,7 @@ function hmRunMainMenuAction(action){
   case 'openFinanceSection("cashbank")': return (typeof window.openFinanceSection==='function' ? window.openFinanceSection('cashbank') : hmLoadModule('finance').then(()=>window.openFinanceSection('cashbank')));
   case 'openFinanceSection("payable")': return (typeof window.openFinanceSection==='function' ? window.openFinanceSection('payable') : hmLoadModule('finance').then(()=>window.openFinanceSection('payable')));
   case 'openFinanceSection("payroll")': return (typeof window.openFinanceSection==='function' ? window.openFinanceSection('payroll') : hmLoadModule('finance').then(()=>window.openFinanceSection('payroll')));
-  case 'openInventoryDashboard()': return window.openInventoryDashboard();
+  case 'openInventoryDashboard()': return (typeof window.openInventoryDashboard==='function' ? window.openInventoryDashboard() : hmLoadModule('inventory').then(()=>{if(typeof window.openInventoryDashboard!=='function')throw new Error('Fungsi Dashboard Inventory belum tersedia setelah modul dimuat.');return window.openInventoryDashboard();}));
   case 'hmOpenCentralStockFinancial()': return (typeof window.hmOpenCentralStockFinancial==='function' ? window.hmOpenCentralStockFinancial() : hmLoadModule('inventory').then(()=>{if(typeof window.hmOpenCentralStockFinancial!=='function')throw new Error('Modul Financial Control Central Stock belum siap.');return window.hmOpenCentralStockFinancial();}));
   case 'openHunterStock()': return window.openHunterStock();
   case 'hmOpenTargetOutlet()': return hmOpenTargetOutlet();
@@ -4037,8 +4037,8 @@ function hmRunMainMenuAction(action){
    return (typeof window.openWalkinApprovals==='function' ? window.openWalkinApprovals() : hmLoadModule('inventory').then(()=>window.openWalkinApprovals()));
   case 'openStockSaleApprovals()':
    return (typeof window.openStockSaleApprovals==='function' ? window.openStockSaleApprovals() : hmLoadModule('finance').then(()=>window.openStockSaleApprovals()));
-  case "hmOpenInventoryFeature('mutasi')": return window.hmOpenInventoryFeature('mutasi');
-  case "hmOpenInventoryFeature('persetujuan-mutasi')": return window.hmOpenInventoryFeature('persetujuan-mutasi');
+  case "hmOpenInventoryFeature('mutasi')": return (typeof window.hmOpenInventoryFeature==='function' ? window.hmOpenInventoryFeature('mutasi') : hmLoadModule('inventory').then(()=>{if(typeof window.hmOpenInventoryFeature!=='function')throw new Error('Modul Mutasi Stok belum siap.');return window.hmOpenInventoryFeature('mutasi');}));
+  case "hmOpenInventoryFeature('persetujuan-mutasi')": return (typeof window.hmOpenInventoryFeature==='function' ? window.hmOpenInventoryFeature('persetujuan-mutasi') : hmLoadModule('inventory').then(()=>{if(typeof window.hmOpenInventoryFeature!=='function')throw new Error('Modul Persetujuan Mutasi Stok belum siap.');return window.hmOpenInventoryFeature('persetujuan-mutasi');}));
   case "hmOpenInventoryFeature('riwayat')": return window.hmOpenInventoryFeature('riwayat');
   case "hmOpenInventoryFeature('penyesuaian')": return window.hmOpenInventoryFeature('penyesuaian');
   case "hmOpenInventoryFeature('opname')": return window.hmOpenInventoryFeature('opname');
@@ -4063,7 +4063,7 @@ function hmRunMainMenuAction(action){
   case 'window.openCellFinanceReport()': return window.openCellFinanceReport();
   case 'window.openStockOutReport()': return (async()=>{if(typeof window.openStockOutReport!=='function'){await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='stock-out-report.js?v=20261120-price-correction-2';sc.onload=resolve;sc.onerror=()=>reject(new Error('Modul Laporan Stock Keluar gagal dimuat.'));document.head.appendChild(sc);});}if(typeof window.openStockOutReport!=='function')throw new Error('Fungsi Laporan Stock Keluar tidak tersedia.');return window.openStockOutReport();})();
   case 'window.openPartnerSettlement()': return window.openPartnerSettlement();
-  case 'window.openFinanceInventoryApprovals()': return (typeof window.openInventoryApprovals==='function'?window.openInventoryApprovals():window.openFinanceInventoryApprovals());
+  case 'window.openFinanceInventoryApprovals()': return (typeof window.openInventoryApprovals==='function'?window.openInventoryApprovals():(typeof window.openFinanceInventoryApprovals==='function'?window.openFinanceInventoryApprovals():hmLoadModule('finance').then(()=>{const fn=typeof window.openInventoryApprovals==='function'?window.openInventoryApprovals:window.openFinanceInventoryApprovals;if(typeof fn!=='function')throw new Error('Modul Persetujuan Barang Masuk belum siap.');return fn();})));
   case 'hmOpenQuickAction()': return hmOpenQuickAction();
   case "hmOpenFollowupInline('TODAY')": return hmOpenFollowupInline('TODAY');
   case "showFollowupToday('TODAY')": return showFollowupToday('TODAY');

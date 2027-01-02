@@ -4772,6 +4772,7 @@ function renderRoleHome(){
  const roles=getActiveRoles(),mg=!!profile?.is_management||roles.includes('MANAGEMENT')||roles.includes('BUSINESS LEADER')||roles.includes('DIVISI'),developer=roles.includes('DEVELOPER APLIKASI')||roles.includes('DEVELOPER'),has=r=>roles.includes(r);
  // Hanya akun MITRA STOCKIST yang memakai menu khusus mitra. ADMIN STOCKIST adalah role admin tambahan yang harus tetap mewarisi menu role operasional lain.
  const stockistUser=!mg&&!developer&&has('MITRA STOCKIST');
+  const hmIsAdminStockist=!mg&&!developer&&(roles.some(r=>r.replace(/[_-]+/g,' ').startsWith('ADMIN STOCKIST'))||(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).some(a=>a&&a.active!==false&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN STOCKIST')&&String(a.scope_type||'').trim().toUpperCase()==='STOCKIST'));
  const refillAdminAssignment=(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).find(a=>String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ')==='ADMIN MAJESTY REFILL PHONE'&&String(a.scope_type||'').trim().toUpperCase()==='OUTLET'&&String(a.scope_value||'').trim().toUpperCase()==='MAJESTY REFILL PHONE');
  const isRefillOutletAdmin=!!refillAdminAssignment;
  const facilitator=has('FASILITATOR')||!!window.hmCanFacilitator,sales=has('SALES')||has('SALES CORE'),cs=(has('CS')||has('CUSTOMER SERVICE'))&&!stockistUser,creator=has('CONTENT CREATOR'),hunter=has('HUNTER'),checker=has('CHECKER'),technician=!!window.hmCanTechnician||has('TECHNICIAN')||has('TEKNISI');
@@ -5933,7 +5934,7 @@ window.hmRunStockistJournalReclass = async function(){
      else return '';
    }
    // Admin Outlet dan Admin Stockist hanya melihat menu persetujuan; hak data/transaksi tetap dibatasi berdasarkan outlet pada modul dan database.
-   if(g[1]==='PERSETUJUAN' && hmIsAdminOutlet && !mg && !developer){
+   if(g[1]==='PERSETUJUAN' && (hmIsAdminOutlet || hmIsAdminStockist) && !mg && !developer){
      allowed=g[2].filter(item=>['Persetujuan Barang Masuk','Persetujuan Mutasi Stok','Persetujuan Walk-In'].includes(item[1]));
    }
    // Atmadita adalah MITRA STOCKIST Majesty Cell, bukan pengelola semua stockist.

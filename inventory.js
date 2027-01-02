@@ -2331,7 +2331,7 @@ async function openSalesReport(){
  const profileArea=hmSalesAreaForOutlet(profile?.outlet);
  window.hmSalesReportArea=profile?.is_management?(window.hmSalesReportArea||'ALL'):(profileArea||'ALL');
  if(window.hmSalesReportArea!=='ALL'&&!window.hmSalesReportAreas.includes(window.hmSalesReportArea))window.hmSalesReportArea=profileArea||'ALL';
- window.hmSalesReportPeriod='TODAY';
+ window.hmSalesReportPeriod='MONTH';
  // Filter outlet selalu dimulai dari Semua Outlet saat laporan dibuka.
  window.hmSalesReportOutlet='ALL';
  inventoryView='sales';

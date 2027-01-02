@@ -977,7 +977,8 @@ function toggleHunterField(){
  const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const destination=norm($('stoutlet')?.value||profile?.outlet||'');
  const stockistDest=['majestycell','cell','majestygadget','gadget','majestystore','store'].includes(destination);
- // Per Januari 2027, Admin outlet Stockist Jatim juga dapat memilih Hunter/Checker area yang diizinkan.\n  const showAssignments=true;
+ // Per Januari 2027, Admin outlet Stockist Jatim juga dapat memilih Hunter/Checker area yang diizinkan.
+  const showAssignments=true;
  if(!showAssignments){
   for(const id of ['sthunterList','stcheckerList']){const list=$(id);if(list)list.querySelectorAll('input[type="checkbox"]').forEach(x=>x.checked=false);}
   window.hmReceiveSelectedHunters=[];window.hmReceiveSelectedCheckers=[];
@@ -1792,7 +1793,9 @@ window.openReceiveStock=async function openReceiveStock(){
  window.hmIsOutletAdmin=isOutletAdmin;
  window.hmIsPlazaOutletAdmin=outletAdminScopes.some(x=>x.toUpperCase()==='MAJESTY PLAZA IPHONE');
  // Admin outlet mengikuti scope_value jabatan, bukan profile.outlet/area.
- const scopedReceiveOutlet=outletAdminScopes[0]||receiveProfileOutlet||null;\n  const isJatimStockistAdmin=['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'].includes(String(scopedReceiveOutlet||'').trim().toUpperCase());\n  const receiveTeamOutlet=profile?.is_management?null:(isJatimStockistAdmin?'Hello Majesty Jatim':scopedReceiveOutlet);
+ const scopedReceiveOutlet=outletAdminScopes[0]||receiveProfileOutlet||null;
+  const isJatimStockistAdmin=['MAJESTY CELL','MAJESTY GADGET','MAJESTY STORE'].includes(String(scopedReceiveOutlet||'').trim().toUpperCase());
+  const receiveTeamOutlet=profile?.is_management?null:(isJatimStockistAdmin?'Hello Majesty Jatim':scopedReceiveOutlet);
  const isStockist=hmInventoryActiveRoles().includes('MITRA STOCKIST');
  const teamOptionsResult=isStockist?{data:[],error:null}:await sb.rpc('get_inventory_receive_team_options',{p_outlet:receiveTeamOutlet});
  if(teamOptionsResult.error)throw teamOptionsResult.error;

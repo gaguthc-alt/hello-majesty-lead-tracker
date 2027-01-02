@@ -7805,6 +7805,17 @@ function hmShareSingleSalesTransaction(id){
  hmOpenReportShare(msg);
 }
 window.hmShareSingleSalesTransaction=hmShareSingleSalesTransaction;
+async function hmShareClosingSale(id){
+ try{
+  const saleId=String(id||'').trim();
+  if(!saleId)return alert('ID transaksi tidak tersedia.');
+  await openSalesReport();
+  const row=(window.hmSalesReportRows||[]).find(x=>String(x.id)===saleId);
+  if(!row)return alert('Transaksi ini belum tersedia pada data Report Penjualan akun Anda.');
+  hmShareSingleSalesTransaction(saleId);
+ }catch(e){console.error('[HM] Share Closing Saya sale:',e);alert('Gagal menyiapkan Report Penjualan: '+(e?.message||e));}
+}
+window.hmShareClosingSale=hmShareClosingSale;
 async function shareFacilitatorStock(){
  try{
   // Endpoint khusus Stock READY: hak Admin Outlet dan cakupan outlet diverifikasi di database.

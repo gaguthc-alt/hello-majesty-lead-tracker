@@ -115,7 +115,7 @@ async function loadInventoryData(){
     inventoryStock=inventoryStock.map(x=>({...x,...(byId[x.id]||{})}));
   }else if(photoRows?.error)console.warn('[HM] Foto READY tidak dapat dimuat:',photoRows.error);
 }
-function canViewInventoryDashboard(){const roles=hmInventoryActiveRoles();const developer=roles.some(r=>['DEVELOPER APLIKASI','DEVELOPER'].includes(r));const facilitator=roles.some(r=>['FASILITATOR','DIVISI'].includes(r))||inventoryCanFacilitator;const finance=roles.includes('ADMIN FINANCE');const restrictedOnly=roles.length>0&&roles.every(r=>r==='MITRA STOCKIST'||r==='ADMIN FINANCE MAJESTY CELL');return !restrictedOnly&&(!!profile?.is_management||finance||developer||facilitator||inventoryCanOutletAdmin);}
+function canViewInventoryDashboard(){return !!profile?.is_management||!!inventoryCanOutletAdmin;}
 
 async function loadWalkinApprovalCount(){
  const roles=hmInventoryActiveRoles(),isAdmin=roles.some(r=>r.startsWith('ADMIN ')),can=!!profile?.is_management||isAdmin;
@@ -813,7 +813,7 @@ async function renderStandaloneInventoryDashboard(){
 }
 async function openInventoryDashboard(){
  try{await window.hmLoadActiveRoleAssignments?.();const allowed=await sb.rpc('get_inventory_receive_allowed_outlets');if(!allowed.error){inventoryReceiveAllowedOutlets=(allowed.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean);inventoryCanOutletAdmin=inventoryReceiveAllowedOutlets.length>0;}}catch(e){console.warn('[HM] Dashboard permission refresh failed:',e);}
- if(!canViewInventoryDashboard()){alert('Dashboard Inventory hanya dapat diakses Management dan Admin Finance.');return;}
+ if(!canViewInventoryDashboard()){alert('Dashboard Inventory hanya dapat diakses Management dan Admin outlet sesuai penugasannya.');return;}
 
  // Dashboard Inventory adalah halaman/panel mandiri.
  // Tutup overlay lama (mis. "Closing Saya — Bulan Ini") agar tidak terjadi
@@ -1053,17 +1053,18 @@ async function openInventoryReturnDetail(){
 function renderInventoryDashboardBody(){
  const body=document.getElementById('inventoryBody');if(!body)return;
  if(!canViewInventoryDashboard()){inventoryView='stock';renderInventoryBody();return;}
- const isAdminFinance=hmInventoryHasRole('ADMIN FINANCE');
- const dashboardRoles=hmInventoryActiveRoles();
- const hasFreelanceInternal=dashboardRoles.includes('FREELANCE INTERNAL');
- const canViewCost=!!profile?.is_management||dashboardRoles.some(r=>['FASILITATOR','DIVISI'].includes(r))||inventoryCanFacilitator||hasFreelanceInternal;
- const outletSel=isAdminFinance?(profile?.outlet||''):($('invDashOutlet')?.value||'');
+ const isManagement=!!profile?.is_management;
+ const allowedOutletSet=new Set((inventoryReceiveAllowedOutlets||[]).map(x=>String(x||'').trim().toLowerCase()).filter(Boolean));
+ const dashboardRows=isManagement?inventoryStock:inventoryStock.filter(s=>allowedOutletSet.has(String(s.outlet||'').trim().toLowerCase()));
+ const canViewCost=isManagement;
+ const selectedOutlet=String($('invDashOutlet')?.value||'').trim();
+ const outletSel=isManagement?selectedOutlet:(selectedOutlet&&allowedOutletSet.has(selectedOutlet.toLowerCase())?selectedOutlet:((inventoryReceiveAllowedOutlets||[]).length===1?inventoryReceiveAllowedOutlets[0]:''));
  const catSel=$('invDashCat')?.value||'';
  const sourceSel=$('invDashSource')?.value||'';
  const partnerSel=sourceSel==='STOCKIST'?($('invDashPartner')?.value||''):'';
  const statusSel=$('invDashStatus')?.value||'READY';
  const query=String($('invDashSearch')?.value||'').trim().toLowerCase();
- const allRows=inventoryStock.filter(s=>
+ const allRows=dashboardRows.filter(s=>
    (!outletSel||s.outlet===outletSel)&&(!catSel||s.category===catSel)&&
    (!sourceSel||String(s.source_type||'').toUpperCase()===sourceSel)&&
    (!partnerSel||String(s.partner_name||'').trim()===partnerSel)
@@ -1074,8 +1075,8 @@ function renderInventoryDashboardBody(){
  const now=new Date(),sameDay=d=>{const x=new Date(d||0);return x.getFullYear()===now.getFullYear()&&x.getMonth()===now.getMonth()&&x.getDate()===now.getDate()};
  const age=s=>Math.max(0,Math.floor((Date.now()-new Date(s.received_at||s.created_at).getTime())/86400000));
  const receivedToday=ready.filter(s=>sameDay(s.received_at||s.created_at)).length,old30=ready.filter(s=>age(s)>30).length,old60=ready.filter(s=>age(s)>60).length;
- const outlets=[...new Set(['Central Stock','Majesty Cell','Majesty Gadget','Majesty Store','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space',...inventoryStock.map(s=>String(s.outlet||'').trim()).filter(x=>x&&x.toLowerCase()!=='hello majesty')])].sort((a,b)=>a.localeCompare(b,'id'));
- const partners=[...new Set(inventoryStock.filter(s=>String(s.source_type||'').toUpperCase()==='STOCKIST').map(s=>String(s.partner_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+ const outlets=[...new Set(isManagement?['Central Stock','Majesty Cell','Majesty Gadget','Majesty Store','Majesty Plaza iPhone','Majesty Refill Phone','Majesty Space',...dashboardRows.map(s=>String(s.outlet||'').trim()).filter(x=>x&&x.toLowerCase()!=='hello majesty')]:[...allowedOutletSet].map(x=>(inventoryReceiveAllowedOutlets||[]).find(o=>String(o).trim().toLowerCase()===x)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+ const partners=[...new Set(dashboardRows.filter(s=>String(s.source_type||'').toUpperCase()==='STOCKIST').map(s=>String(s.partner_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  const cats=['IPHONE_NEW','IPHONE_SECOND','ANDROID_NEW','ANDROID_SECOND'];
  const byCategory=cats.map(cat=>{const a=ready.filter(s=>s.category===cat);return {cat,units:a.length,cost:a.reduce((x,s)=>x+inventoryNumber(s.cost),0),jual:a.reduce((x,s)=>x+inventoryNumber(s.asking_price),0)}}).filter(x=>x.units);
  const byOutlet=outlets.map(o=>{const a=ready.filter(s=>s.outlet===o);return {o,units:a.length,cost:a.reduce((x,s)=>x+inventoryNumber(s.cost),0),jual:a.reduce((x,s)=>x+inventoryNumber(s.asking_price),0)}}).filter(x=>!outletSel||x.o===outletSel);

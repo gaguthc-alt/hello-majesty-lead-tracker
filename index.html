@@ -9116,7 +9116,11 @@ async function saveS(id){
      const multi=await sb.rpc('hm_set_multi_product_sales_closing',{
        p_lead_id:String(leadRow?.lead_id||leadId),p_outlet:selectedSalesOutlet,p_items:multiItems,
        p_team_member_ids:teamMemberIds,p_payment_account_id:paymentAccount,
-       p_payment_method_id:paymentMethod,p_pay_now:payNow
+       p_payment_method_id:paymentMethod,p_pay_now:payNow,
+       p_finance_estimated_fee:Math.max(Number(document.getElementById('financeEstimatedFee')?.value||0),0),
+       p_finance_notes:document.getElementById('financeNotes')?.value?.trim()||null,
+       p_finance_cash_payment:Math.max(Number(document.getElementById('financeCashPayment')?.value||0),0),
+       p_finance_cashout_amount:Math.max(Number(document.getElementById('financeCashoutAmount')?.value||0),0)
      });
      if(multi.error)return alert('Closing multi-produk gagal: '+multi.error.message);
      const result=multi.data||{};

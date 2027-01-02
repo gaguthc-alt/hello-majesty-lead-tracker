@@ -20,7 +20,13 @@
   function panel(title,html){
     const p=document.getElementById('hmMenuPanel'),b=document.getElementById('hmMenuPanelBody'),t=document.getElementById('hmMenuPanelTitle');
     if(!p||!b) throw new Error('Panel Menu Utama belum siap.');
-    if(t)t.textContent=title;b.innerHTML=html;p.classList.remove('hidden');
+    if(t)t.textContent=title;
+    b.innerHTML=html;
+    // Menu sebelumnya dapat menutup panel dengan inline display:none.
+    // Menghapus class hidden saja tidak cukup untuk menampilkannya kembali.
+    p.style.removeProperty('display');
+    p.classList.remove('hidden');
+    p.style.zIndex='1200';
     requestAnimationFrame(()=>p.scrollIntoView({behavior:'smooth',block:'start'}));
   }
   async function products(ids){

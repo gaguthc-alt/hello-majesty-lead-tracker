@@ -136,6 +136,8 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
    if(!allowed.error){
      inventoryReceiveAllowedOutlets=(allowed.data||[]).map(x=>String(x.outlet||'').trim()).filter(Boolean);
      inventoryCanOutletAdmin=inventoryReceiveAllowedOutlets.length>0;
+     const stockistCellAdmin=hmInventoryActiveRoles().some(r=>['ADMIN STOCKIST MAJESTY CELL','ADMIN MAJESTY CELL'].includes(String(r||'').trim().toUpperCase()));
+     if(stockistCellAdmin&&!inventoryReceiveAllowedOutlets.some(x=>String(x||'').trim().toUpperCase()==='MAJESTY CELL'))inventoryReceiveAllowedOutlets.push('Majesty Cell');
    }
  }catch(e){console.warn('[HM] Refresh cakupan Admin Walk-In gagal:',e);}
  // Walk-In selalu memakai satu panel inline; jangan buka modal lama bersamaan.
@@ -172,7 +174,7 @@ window.openWalkinApprovals=async function(targetStockUnitId=''){
  const stocks=s.data||[];
  const allowedStockIds=new Set(
    reviewerOutletSet.size
-     ? stocks.filter(x=>reviewerOutletSet.has(String(x.outlet||'').trim().toUpperCase())).map(x=>x.id)
+     ? stocks.filter(x=>reviewerOutletSet.has(String(x.outlet||'').trim().toUpperCase())&&String(x.status||'').trim().toUpperCase()==='READY').map(x=>x.id)
      : (profile?.is_management?stocks.map(x=>x.id):[])
  );
  const rows=allRows.filter(x=>profile?.is_management||allowedStockIds.has(x.stock_unit_id));

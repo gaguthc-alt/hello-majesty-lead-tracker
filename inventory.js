@@ -2292,7 +2292,7 @@ async function openSalesReport(){
 
  const attributionIds=[...new Set(rows.flatMap(r=>[r.facilitator_user_id,r.content_creator_user_id,r.sales_user_id,r.hunter_user_id,r.checker_user_id,...(Array.isArray(r.hunter_user_ids)?r.hunter_user_ids:[]),...(Array.isArray(r.checker_user_ids)?r.checker_user_ids:[])]).filter(x=>x&&typeof x==='string'&&/^[0-9a-f-]{36}$/i.test(x)))];
  let attributionNames={};
- if(attributionIds.length){try{const ar=await sb.from('team_profiles').select('user_id,name').in('user_id',attributionIds);if(!ar.error)attributionNames=Object.fromEntries((ar.data||[]).map(p=>[String(p.user_id),p.name]));}catch(e){console.warn('[HM] Attribution names unavailable:',e);}}
+ if(attributionIds.length){try{const ar=await sb.rpc('get_sales_report_attribution_names',{p_transaction_ids:rows.map(r=>r.id).filter(Boolean)});if(!ar.error)attributionNames=Object.fromEntries((ar.data||[]).map(p=>[String(p.user_id),p.name]));else console.warn('[HM] Attribution names RPC unavailable:',ar.error);}catch(e){console.warn('[HM] Attribution names unavailable:',e);}}
  const attrName=id=>id?(attributionNames[String(id)]||'Tidak Ada'):'Tidak Ada';
  const attrNames=ids=>(Array.isArray(ids)?ids:ids?[ids]:[]).map(attrName).join(', ')||'Tidak Ada';
  const paymentMethodIds=[...new Set(rows.map(r=>r.finance_payment_method_id).filter(Boolean))];

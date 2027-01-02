@@ -570,6 +570,9 @@ if(!sb||(!p.is_management&&!['FASILITATOR','ADMIN FINANCE','ADMIN FINANCE MAJEST
     if(window.hmStockClosingApprovalMode)return window.__hmOriginalSaveS(id);
     const result=document.getElementById('sr')?.value;
     if(result!=='CLOSING') return window.__hmOriginalSaveS(id);
+    // Multi-product Lead Closing is handled by the atomic basket RPC in index.html.
+    // Do not let the single-stock Finance wrapper collapse the basket to product one.
+    if(document.querySelectorAll('.closingProductRow').length>1) return window.__hmOriginalSaveS(id);
     const stockId=document.getElementById('ss')?.value;
     const salePrice=Number(document.getElementById('sap')?.value||0);
     const teamMemberIds=[...document.querySelectorAll('.closingSalesMember:checked')].map(x=>x.value);

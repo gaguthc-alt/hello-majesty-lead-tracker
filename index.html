@@ -3167,7 +3167,7 @@ if(!window.__hmStockistClickCapture){
   if(!btn)return;
   const title=String(btn.getAttribute('data-hm-menu-title')||'').trim();
   const isReceive=title==='Ajukan Barang Masuk Unit Bisnis';
-  const isApproval=title==='Persetujuan Barang Masuk';
+  const isApproval=['Persetujuan Barang Masuk','Persetujuan Mutasi Stok','Persetujuan Walk-In'].includes(title);
   const isPartnerInfo=title==='Majesty Gadget'||title==='Majesty Store';
   if(!isReceive&&!isPartnerInfo&&!isApproval)return;
   e.preventDefault();
@@ -3175,21 +3175,29 @@ if(!window.__hmStockistClickCapture){
   if(e.stopImmediatePropagation)e.stopImmediatePropagation();
   if(isApproval){
    try{if(typeof hmCloseMainMenu==='function')hmCloseMainMenu();}catch(_){}
-   hmActiveMainMenu='Persetujuan Barang Masuk';
-   if(typeof hmSetMainMenuButtonOpen==='function')hmSetMainMenuButtonOpen('Persetujuan Barang Masuk');
-   if(!window.__hmApprovalOpenPromise){
-    window.__hmApprovalOpenPromise=(async()=>{
-     if(typeof window.openInventoryApprovals!=='function')await hmLoadModule('inventory');
+   hmActiveMainMenu=title;
+   if(typeof hmSetMainMenuButtonOpen==='function')hmSetMainMenuButtonOpen(title);
+   const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),pt=document.getElementById('hmMenuPanelTitle');
+   if(panel&&body){if(pt)pt.textContent=title;body.innerHTML='<div class="box">Memuat '+esc(title)+'…</div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+   const runApproval=async()=>{
+    await hmLoadModule('inventory');
+    if(title==='Persetujuan Barang Masuk'){
      const fn=typeof window.openInventoryApprovals==='function'?window.openInventoryApprovals:window.openFinanceInventoryApprovals;
-     if(typeof fn!=='function')throw new Error('Fungsi Persetujuan Barang Masuk belum tersedia setelah modul dimuat.');
-     await fn();
-    })().catch(ex=>{
-     console.error('[HM] Persetujuan Barang Masuk single-click gagal:',ex);
-     const panel=document.getElementById('hmMenuPanel'),body=document.getElementById('hmMenuPanelBody'),pt=document.getElementById('hmMenuPanelTitle');
-     if(panel&&body){if(pt)pt.textContent='⚠️ Persetujuan Barang Masuk';body.innerHTML='<div class="box"><b>Persetujuan Barang Masuk gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
-     else alert('Persetujuan Barang Masuk gagal dibuka: '+(ex?.message||ex));
-    }).finally(()=>{window.__hmApprovalOpenPromise=null;});
-   }
+     if(typeof fn!=='function')throw new Error('Fungsi Persetujuan Barang Masuk tidak tersedia setelah modul Inventory dimuat.');
+     return await fn();
+    }
+    if(title==='Persetujuan Mutasi Stok'){
+     if(typeof window.hmOpenInventoryFeature!=='function')throw new Error('Fungsi Persetujuan Mutasi Stok tidak tersedia setelah modul Inventory dimuat.');
+     return await window.hmOpenInventoryFeature('persetujuan-mutasi');
+    }
+    if(typeof window.openWalkinApprovals!=='function')throw new Error('Fungsi Persetujuan Walk-In tidak tersedia setelah modul Inventory dimuat.');
+    return await window.openWalkinApprovals();
+   };
+   void runApproval().catch(ex=>{
+    console.error('[HM] '+title+' single-click gagal:',ex);
+    if(panel&&body){if(pt)pt.textContent='⚠️ '+title;body.innerHTML='<div class="box"><b>'+esc(title)+' gagal dibuka</b><div style="margin-top:6px">'+esc(ex?.message||String(ex))+'</div><button type="button" class="secondary" style="margin-top:10px" onclick="window.location.reload()">Muat ulang aplikasi</button></div>';panel.style.removeProperty('display');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});}
+    else alert(title+' gagal dibuka: '+(ex?.message||ex));
+   });
    return;
   }
   if(isReceive){

@@ -7778,27 +7778,6 @@ async function shareFacilitatorReport(period,withStock){
    hmOpenReportShare(text);
  }catch(e){alert('Laporan error: '+(e?.message||e));}
 }
-function hmShareSalesReportSummary(){
- const rows=(window.hmSalesReportRows||[]).filter(r=>!r.is_cancelled&&!r.cancelled_at&&String(r.status||'').toUpperCase()!=='CANCELLED');
- const area=window.hmSalesReportArea||'ALL',outlet=window.hmSalesReportOutlet||'ALL';
- const now=new Date(),parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar',year:'numeric',month:'2-digit',day:'2-digit'}).format(now).split('-').map(Number);
- const [y,m,d]=parts,monthStart=Date.UTC(y,m-1,1)-8*3600000,nextDay=Date.UTC(y,m-1,d)-8*3600000+86400000;
- const filtered=rows.filter(r=>{
-  const t=new Date(r.sold_at).getTime();if(!Number.isFinite(t)||t<monthStart||t>=nextDay)return false;
-  if(area!=='ALL'&&r.area!==area)return false;
-  if(outlet!=='ALL'&&String(r.outlet||'')!==outlet)return false;
-  return true;
- }).sort((a,b)=>new Date(a.sold_at)-new Date(b.sold_at));
- const sum=key=>filtered.reduce((s,r)=>s+Number(r[key]||0),0),money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
- const canViewProfit=!(typeof hmInventoryHasRole==='function'&&hmInventoryHasRole('MITRA STOCKIST'));
- const omzet=filtered.reduce((s,r)=>s+Number(r.sale_price||0)-Number(r.discount||0),0);
- const lines=['*REKAP PENJUALAN HELLO MAJESTY*','Periode: Bulan Berjalan (1 s.d. '+String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y+')','Area: '+(area==='ALL'?'Semua Area':area),'Outlet: '+(outlet==='ALL'?'Semua Outlet':outlet),'','Total unit: *'+filtered.length+'*','Omzet: *'+money(omzet)+'*',...(canViewProfit?['Modal: *'+money(sum('cost'))+'*','Laba: *'+money(sum('gross_profit'))+'*']:[]),'','*RINCIAN TRANSAKSI*'];
- filtered.forEach((r,i)=>lines.push((i+1)+'. '+(r.display_product||r.product_name||'Produk')+' — '+(r.outlet||'-')+' — '+money(Number(r.sale_price||0)-Number(r.discount||0))));
- if(!filtered.length)lines.push('Belum ada transaksi pada bulan berjalan.');
- lines.push('','— *HELLO MAJESTY*','_Built on Trust._');
- hmOpenReportShare(lines.join('\\n'));
-}
-window.hmShareSalesReportSummary=hmShareSalesReportSummary;
 function hmShareSingleSalesTransaction(id){
  const canViewProfit=!(typeof hmInventoryHasRole==='function'&&hmInventoryHasRole('MITRA STOCKIST'));
  const r=(window.hmSalesReportRows||[]).find(x=>String(x.id)===String(id));

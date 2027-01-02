@@ -369,11 +369,11 @@ function shareCSTable(kind){
  const title=kind==='ranking'?'🏆 RANKING KINERJA CUSTOMER SERVICE':'💰 RANKING KOMISI CUSTOMER SERVICE';
  const lines=[title,'HELLO MAJESTY','Periode: '+period,''];
  rows.forEach((tr,i)=>{
-  const cells=[...tr.querySelectorAll('td')].map(td=>td.textContent.trim().replace(/\\s+/g,' '));
+  const cells=[...tr.querySelectorAll('td')].map(td=>td.textContent.trim().replace(/\s+/g,' '));
   lines.push(...cells.map((v,j)=>headers[j]+': '+v),'');
  });
  lines.push('Data diambil dari Portal Customer Service Hello Majesty.');
- const url='https://wa.me/?text='+encodeURIComponent(lines.join('\\n'));
+ const url='https://wa.me/?text='+encodeURIComponent(lines.join('\n'));
  window.open(url,'_blank','noopener,noreferrer');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share-cs-table]');if(!b)return;shareCSTable(b.dataset.shareCsTable);});

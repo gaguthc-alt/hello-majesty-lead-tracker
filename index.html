@@ -4809,7 +4809,10 @@ function renderRoleHome(){
  add('💵','Kas & Bank','Saldo, mutasi & perpindahan dana','openFinanceSection("cashbank")');
  // Admin outlet dan Admin Stockist juga harus dapat membuka antrean persetujuan mutasi.
  const stockMutationAdmin=roles.some(r=>r.startsWith('ADMIN '))||(Array.isArray(window.hmRoleAssignments)?window.hmRoleAssignments:[]).some(a=>a&&a.active!==false&&String(a.role||'').trim().toUpperCase().replace(/[_-]+/g,' ').startsWith('ADMIN ')&&['OUTLET','STOCKIST'].includes(String(a.scope_type||'').trim().toUpperCase()));
- if(!mg&&!developer&&stockMutationAdmin)add('✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan mutasi dari lokasi stok yang menjadi kewenangan admin',"hmOpenInventoryFeature('persetujuan-mutasi')");
+ if(!mg&&!developer&&stockMutationAdmin){
+   add('🔄','Mutasi Stok','Ajukan perpindahan stok dari atau ke outlet yang menjadi kewenangan admin',"hmOpenInventoryFeature('mutasi')");
+   add('✅','Persetujuan Mutasi Stok','Setujui atau tolak pengajuan mutasi dari lokasi stok yang menjadi kewenangan admin',"hmOpenInventoryFeature('persetujuan-mutasi')");
+ }
  
 
  if((cs||sales||window.hmCanSales) && !mg && !developer){

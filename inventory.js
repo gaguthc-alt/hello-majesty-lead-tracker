@@ -2292,6 +2292,15 @@ async function openSalesReport(){
  if(attributionIds.length){try{const ar=await sb.from('team_profiles').select('user_id,name').in('user_id',attributionIds);if(!ar.error)attributionNames=Object.fromEntries((ar.data||[]).map(p=>[String(p.user_id),p.name]));}catch(e){console.warn('[HM] Attribution names unavailable:',e);}}
  const attrName=id=>id?(attributionNames[String(id)]||'Tidak Ada'):'Tidak Ada';
  const attrNames=ids=>(Array.isArray(ids)?ids:ids?[ids]:[]).map(attrName).join(', ')||'Tidak Ada';
+ const paymentMethodIds=[...new Set(rows.map(r=>r.finance_payment_method_id).filter(Boolean))];
+ let paymentMethodNames={};
+ if(paymentMethodIds.length){
+   try{
+     const paymentMethodRes=await sb.from('payment_methods').select('id,name,code').in('id',paymentMethodIds);
+     if(!paymentMethodRes.error)paymentMethodNames=Object.fromEntries((paymentMethodRes.data||[]).map(p=>[String(p.id),p.name||p.code||'']));
+     else console.warn('[HM] Sales report payment methods unavailable:',paymentMethodRes.error);
+   }catch(e){console.warn('[HM] Sales report payment methods lookup skipped:',e);}
+ }
  const stockMap=Object.fromEntries(stocks.map(s=>[s.id,s]));
  window.hmSalesReportRows=rows.map(r=>{
    const st=stockMap[r.stock_unit_id]||{},pm=productMap[st.product_id]||{},lead=leadMap[hmNormalizePhone(r.customer_phone)]||null;
@@ -2300,8 +2309,8 @@ async function openSalesReport(){
      area:hmSalesAreaForOutlet(r.outlet),
      display_stock_location:r.stock_location_outlet||r.stock_outlet||r.stock_owner_outlet||r.stockist_outlet||r.outlet||'-',
      display_stock_owner:r.stock_owner_outlet||r.stock_owner||r.stockist_name||r.owner_name||'-',
-     display_payment_method:r.payment_method||r.payment_type||r.payment_channel||'-',
-     display_payment_status:r.payment_status||r.payment_state||'-',
+     display_payment_method:r.payment_method||r.payment_type||r.payment_channel||paymentMethodNames[String(r.finance_payment_method_id)]||'-',
+     display_payment_status:r.payment_status||r.payment_state||r.finance_status||'-',
      display_payment_receiver:r.payment_received_by_outlet||r.payment_received_by||'-',
      display_facilitator:attrName(r.facilitator_user_id),
      display_content_creator:attrName(r.content_creator_user_id),

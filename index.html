@@ -3636,14 +3636,14 @@ async function hmOpenContentPerformance(){
     // prevent the corrected module from replacing it.
     await new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='content-performance-v4.js?v=20261212-wa-readable-6';
+      s.src='content-performance-v4.js?v=20270102-leads-funnel-audit-1';
       s.onload=resolve;
       s.onerror=()=>reject(new Error('Modul Pencapaian Content Creator gagal dimuat.'));
       document.head.appendChild(s);
     });
     await new Promise((resolve,reject)=>{
       const f=document.createElement('script');
-      f.src='content-performance-funnel.js?v=20261212-full-funnel-4';
+      f.src='content-performance-funnel.js?v=20270102-leads-funnel-audit-1';
       f.onload=resolve;
       f.onerror=()=>reject(new Error('Modul Content Performance Funnel gagal dimuat.'));
       document.head.appendChild(f);
@@ -10921,7 +10921,7 @@ html body :is(.small,.muted,.text-muted,small) { color:#cbd5e1!important; opacit
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="hm-web-push-client.js?v=20261118-1"></script>
-<script src="buzz-creative-commission.js?v=20261121-owner-1"></script>
+
 
 
 

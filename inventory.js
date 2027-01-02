@@ -1054,6 +1054,7 @@ function renderInventoryDashboardBody(){
  const body=document.getElementById('inventoryBody');if(!body)return;
  if(!canViewInventoryDashboard()){inventoryView='stock';renderInventoryBody();return;}
  const isManagement=!!profile?.is_management;
+ const isAdminFinance=!isManagement; // Semua Admin outlet dikunci pada outlet yang ditugaskan.
  const allowedOutletSet=new Set((inventoryReceiveAllowedOutlets||[]).map(x=>String(x||'').trim().toLowerCase()).filter(Boolean));
  const dashboardRows=isManagement?inventoryStock:inventoryStock.filter(s=>allowedOutletSet.has(String(s.outlet||'').trim().toLowerCase()));
  const canViewCost=isManagement;
@@ -1085,7 +1086,7 @@ function renderInventoryDashboardBody(){
  const sourceLabel=s=>String(s.source_type||'').toUpperCase()==='STOCKIST'?'Stockist':'Management';
  const statusLabel=s=>({'READY':'READY','RESERVED':'RESERVED','SOLD':'SOLD','RETURN':'RETURN','MISSING':'MISSING'})[s]||s||'-';
  body.innerHTML=
-  '<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">📊 DASHBOARD INVENTORY</h3><div class="small" style="margin-top:5px">Kontrol stock, kepemilikan, dan pergerakan unit untuk Management.</div></div><button class="secondary" type="button" onclick="refreshStandaloneInventoryDashboard(this)">↻ Refresh</button></div>'+
+  '<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">📊 DASHBOARD INVENTORY</h3><div class="small" style="margin-top:5px">Kontrol stok per outlet dan informasi kepemilikan/sumber stok.</div></div><button class="secondary" type="button" onclick="refreshStandaloneInventoryDashboard(this)">↻ Refresh</button></div>'+
   '<div class="row" style="margin-top:10px"><select id="invDashOutlet"'+(isAdminFinance?' disabled':'')+'>'+(isAdminFinance?'':'<option value="">📍 Semua Outlet</option>')+outlets.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('')+'</select>'+
   '<select id="invDashCat"><option value="">Semua Kategori</option>'+cats.map(x=>'<option value="'+x+'">'+invCategory(x)+'</option>').join('')+'</select>'+
   '<select id="invDashSource"><option value="">Semua Sumber Stok</option><option value="MANAGEMENT">Management — Modal Sendiri</option><option value="STOCKIST">Stockist — Titipan/Mitra</option></select>'+

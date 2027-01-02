@@ -7782,6 +7782,7 @@ function hmShareSalesReportSummary(){
 }
 window.hmShareSalesReportSummary=hmShareSalesReportSummary;
 function hmShareSingleSalesTransaction(id){
+ const canViewProfit=!(typeof hmInventoryHasRole==='function'&&hmInventoryHasRole('MITRA STOCKIST'));
  const r=(window.hmSalesReportRows||[]).find(x=>String(x.id)===String(id));
  if(!r)return alert('Transaksi tidak ditemukan. Muat ulang laporan.');
  const money=n=>'Rp'+Number(n||0).toLocaleString('id-ID');

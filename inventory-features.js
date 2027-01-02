@@ -103,8 +103,15 @@
       const r=await sb.rpc('hm_request_stock_transfer',{p_stock_unit_id:id,p_to_outlet:to.trim(),p_transfer_type:transferType});
       if(r.error)throw r.error;
       const stock=stockCheck.data;
-      const pm=await products([stock.product_id]);
-      const product=pm[stock.product_id]||{};
+      // Mutasi sudah berhasil dicatat oleh RPC. Lookup nama produk hanya pelengkap pesan WA;
+      // kegagalan lookup tidak boleh membatalkan/menampilkan mutasi sebagai gagal.
+      let product={};
+      try{
+        const pm=await products([stock.product_id]);
+        product=pm[stock.product_id]||{};
+      }catch(lookupError){
+        console.warn('Mutasi berhasil; lookup detail produk untuk pesan WA gagal:',lookupError);
+      }
       const source=stock.partner_name||stock.ownership_entity||stock.supplier||'Management';
       const requester=window.profile?.name||window.profile?.full_name||'Admin';
       const link='https://app.hello-majesty.com/?open=inventory-approvals&transfer_id='+encodeURIComponent(r.data?.transfer_id||'');
